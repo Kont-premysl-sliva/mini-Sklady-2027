@@ -1,0 +1,226 @@
+{
+  "entities": {
+    "Sklad": {
+      "title": "Sklad",
+      "description": "Skladová budova nebo sekce obsahující skladovací kóje.",
+      "type": "object",
+      "properties": {
+        "oznaceni": {
+          "type": "string",
+          "description": "Název nebo označení skladu (např. Sklad A - Centrální)."
+        },
+        "barva": {
+          "type": "string",
+          "description": "Hex kód barvy skladu."
+        },
+        "popis": {
+          "type": "string",
+          "description": "Adresa nebo poznámka ke skladu."
+        },
+        "obrazekUri": {
+          "type": "string",
+          "description": "Volitelný komprimovaný náhled půdorysu nebo fotky skladu (Data URI nebo URL)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko vytvoření (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko poslední změny (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["oznaceni", "barva", "popis", "createdAt", "updatedAt"]
+    },
+    "Koje": {
+      "title": "Koje",
+      "description": "Jednotlivá skladovací kóje / kontejner k pronájmu.",
+      "type": "object",
+      "properties": {
+        "znaceni": {
+          "type": "string",
+          "description": "Označení kóje (např. A01)."
+        },
+        "kod": {
+          "type": "string",
+          "description": "PIN kód zámku nebo přístupový kód kóje."
+        },
+        "typ": {
+          "type": "string",
+          "description": "Velikostní typ kóje (S, M, L, L+, XL)."
+        },
+        "popis": {
+          "type": "string",
+          "description": "Popis rozměrů, umístění nebo poznámka."
+        },
+        "stav": {
+          "type": "string",
+          "description": "Aktuální stav kóje (Volná, Obsazeno, Oprava)."
+        },
+        "obsazeno": {
+          "type": "boolean",
+          "description": "Zda je kóje aktuálně pronajatá."
+        },
+        "najemceJmeno": {
+          "type": "string",
+          "description": "Volitelné jméno aktuálního nájemce."
+        },
+        "najemceKontakt": {
+          "type": "string",
+          "description": "Volitelný telefon nebo email nájemce."
+        },
+        "najemci": {
+          "type": "array",
+          "description": "Seznam nájemců a historie pronájmů kóje (Název, Předáno, Vráceno, Kontejner).",
+          "items": {
+            "type": "object",
+            "properties": {
+              "nazev": { "type": "string" },
+              "predano": { "type": "string" },
+              "vraceno": { "type": "string" },
+              "kontejner": { "type": "string" }
+            }
+          }
+        },
+        "obrazekUri": {
+          "type": "string",
+          "description": "Volitelná komprimovaná fotografie kóje."
+        },
+        "skladId": {
+          "type": "string",
+          "description": "ID nadřazeného skladu."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko vytvoření (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko poslední změny (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["znaceni", "kod", "typ", "popis", "stav", "obsazeno", "skladId", "createdAt", "updatedAt"]
+    },
+    "Rezervace": {
+      "title": "Rezervace",
+      "description": "Poptávka, rezervace nebo smluvní záznam zákazníka.",
+      "type": "object",
+      "properties": {
+        "jmeno": {
+          "type": "string",
+          "description": "Jméno zákazníka."
+        },
+        "email": {
+          "type": "string",
+          "description": "E-mail zákazníka."
+        },
+        "telefon": {
+          "type": "string",
+          "description": "Telefonní kontakt."
+        },
+        "pozadovanyTyp": {
+          "type": "string",
+          "description": "Požadovaná velikost kóje."
+        },
+        "zprava": {
+          "type": "string",
+          "description": "Poznámka nebo zpráva od zákazníka."
+        },
+        "datumZahajeni": {
+          "type": "integer",
+          "description": "Volitelný čas zahájení pronájmu v milisekundách."
+        },
+        "ukonceniPronajmu": {
+          "type": "integer",
+          "description": "Volitelný čas ukončení pronájmu v milisekundách."
+        },
+        "datumSchuzky": {
+          "type": "integer",
+          "description": "Volitelný čas domluvené schůzky v milisekundách."
+        },
+        "op": {
+          "type": "string",
+          "description": "Číslo dokladu totožnosti / OP."
+        },
+        "platceDph": {
+          "type": "boolean",
+          "description": "Zda je zákazník plátce DPH."
+        },
+        "smlouvaOdeslana": {
+          "type": "boolean",
+          "description": "Zda již byla odeslána smlouva."
+        },
+        "stav": {
+          "type": "string",
+          "description": "Stav rezervace (Nová, Vyřizuje se, Dokončena, Stornována)."
+        },
+        "datumVytvoreni": {
+          "type": "integer",
+          "description": "Čas vytvoření záznamu v milisekundách."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko vytvoření (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko poslední změny (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["jmeno", "email", "telefon", "pozadovanyTyp", "zprava", "op", "platceDph", "smlouvaOdeslana", "stav", "datumVytvoreni", "createdAt", "updatedAt"]
+    },
+    "Udalost": {
+      "title": "Udalost",
+      "description": "Záznam historie změn a provozních událostí.",
+      "type": "object",
+      "properties": {
+        "uzivatel": {
+          "type": "string",
+          "description": "Jméno uživatele nebo zdroj změny (Android / PC)."
+        },
+        "typZmeny": {
+          "type": "string",
+          "description": "Typ události (Vložení, Úprava, Smazání, Synchronizace)."
+        },
+        "popis": {
+          "type": "string",
+          "description": "Detailní popis události."
+        },
+        "datumCas": {
+          "type": "integer",
+          "description": "Čas události v milisekundách."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Serverové časové razítko vytvoření (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": ["uzivatel", "typZmeny", "popis", "datumCas", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/sklady/{skladId}": {
+      "schema": { "$ref": "#/entities/Sklad" },
+      "description": "Sklady vlastněné přihlášeným uživatelem, synchronizované mezi Androidem a PC."
+    },
+    "/users/{userId}/koje/{kojeId}": {
+      "schema": { "$ref": "#/entities/Koje" },
+      "description": "Kóje vlastněné přihlášeným uživatelem, synchronizované mezi Androidem a PC."
+    },
+    "/users/{userId}/rezervace/{rezervaceId}": {
+      "schema": { "$ref": "#/entities/Rezervace" },
+      "description": "Rezervace a zákazníci vlastnění přihlášeným uživatelem."
+    },
+    "/users/{userId}/udalosti/{udalostId}": {
+      "schema": { "$ref": "#/entities/Udalost" },
+      "description": "Historie provozních událostí přihlášeného uživatele."
+    }
+  }
+}

@@ -1,0 +1,245 @@
+name: Vydání aktuální verze (APK + PC + Pages)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      release_notes:
+        description: 'Poznámka k vydání (volitelné)'
+        required: false
+        default: ''
+        type: string
+      publish_github_release:
+        description: 'Vytvořit / aktualizovat GitHub Release'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'minisklady-pages-and-release'
+  cancel-in-progress: false
+
+jobs:
+  build-and-publish:
+    name: Sestavení APK a aktualizace verzí
+    runs-on: ubuntu-latest
+    outputs:
+      version_tag: ${{ steps.meta.outputs.version_tag }}
+    steps:
+      - name: Stažení repozitáře
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Kontrola synchronní verze (Android vs. PC)
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION_NAME=$(grep -E '^\s*versionName\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep -E '^\s*versionCode\s*=' app/build.gradle.kts | head -n1 | sed -E 's/.*=\s*([0-9]+).*/\1/')
+          PC_VERSION=$(grep -E 'const APP_VERSION\s*=' minisklady_pc.html | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          RELEASE_DATE=$(date -u +%Y-%m-%d)
+
+          if [ -z "$VERSION_NAME" ] || [ -z "$VERSION_CODE" ] || [ -z "$PC_VERSION" ]; then
+            echo "::error::Nepodařilo se načíst verzi z app/build.gradle.kts nebo minisklady_pc.html."
+            exit 1
+          fi
+
+          EXPECTED_TAG="v${VERSION_NAME}"
+          if [ "$PC_VERSION" != "$EXPECTED_TAG" ]; then
+            echo "::error::Nesoulad verzí: Android má '${EXPECTED_TAG}', ale PC aplikace má '${PC_VERSION}'. Sjednoťte verze před vydáním."
+            exit 1
+          fi
+
+          echo "version_name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "version_tag=${EXPECTED_TAG}" >> "$GITHUB_OUTPUT"
+          echo "release_date=${RELEASE_DATE}" >> "$GITHUB_OUTPUT"
+          echo "Ověřena shodná verze ${EXPECTED_TAG} (versionCode=${VERSION_CODE})."
+
+      - name: Nastavení Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Nastavení Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Akceptace licencí Android SDK
+        shell: bash
+        run: |
+          yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+
+      - name: Nastavení Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Obnovení podpisového klíče (shodný SHA-1 pro Firebase)
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
+            base64 --decode debug.keystore.base64 > debug.keystore
+            echo "Soubor debug.keystore byl úspěšně obnoven z debug.keystore.base64."
+          fi
+
+      - name: Příprava volitelného GEMINI_API_KEY
+        shell: bash
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -n "${GEMINI_API_KEY}" ]; then
+            printf 'GEMINI_API_KEY=%s\n' "${GEMINI_API_KEY}" > .env
+            echo "GEMINI_API_KEY byl načten z GitHub Secrets."
+          else
+            echo "GEMINI_API_KEY není nastaven v GitHub Secrets – použije se výchozí .env.example."
+          fi
+
+      - name: Sestavení podepsaného Android APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon
+
+      - name: Příprava výstupů pro aktualni-verze, Release a Pages
+        id: pack
+        shell: bash
+        env:
+          VERSION_NAME: ${{ steps.meta.outputs.version_name }}
+          VERSION_CODE: ${{ steps.meta.outputs.version_code }}
+          VERSION_TAG: ${{ steps.meta.outputs.version_tag }}
+          RELEASE_DATE: ${{ steps.meta.outputs.release_date }}
+          CUSTOM_NOTES: ${{ inputs.release_notes }}
+        run: |
+          set -euo pipefail
+          APK_SRC="app/build/outputs/apk/debug/app-debug.apk"
+          if [ ! -f "$APK_SRC" ]; then
+            echo "::error::Soubor $APK_SRC nebyl po sestavení nalezen."
+            exit 1
+          fi
+
+          mkdir -p /tmp/release-out /tmp/pages-dist
+          cp "$APK_SRC" "/tmp/release-out/Minisklady-aktualni.apk"
+          cp "$APK_SRC" "/tmp/release-out/Minisklady-${VERSION_TAG}.apk"
+          cp minisklady_pc.html "/tmp/release-out/minisklady_pc.html"
+
+          APK_SIZE=$(stat -c%s "$APK_SRC")
+          APK_SHA256=$(sha256sum "$APK_SRC" | awk '{print $1}')
+          NOTES_TEXT="${CUSTOM_NOTES:-Automatické vydání verze ${VERSION_TAG} (Android APK + PC webová verze s Cloud Firestore synchronizací).}"
+
+          jq -n \
+            --arg appName "Minisklady" \
+            --arg version "$VERSION_TAG" \
+            --arg versionName "$VERSION_NAME" \
+            --argjson versionCode "$VERSION_CODE" \
+            --arg releaseDate "$RELEASE_DATE" \
+            --arg pcFile "minisklady_pc.html" \
+            --arg apkFile "Minisklady-aktualni.apk" \
+            --argjson apkReady true \
+            --argjson apkSizeBytes "$APK_SIZE" \
+            --arg apkSha256 "$APK_SHA256" \
+            --arg firebaseProjectId "gen-lang-client-0922742151" \
+            --arg firestoreDatabaseId "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804" \
+            --arg notes "$NOTES_TEXT" \
+            '{
+              appName: $appName,
+              version: $version,
+              versionName: $versionName,
+              versionCode: $versionCode,
+              releaseDate: $releaseDate,
+              pcFile: $pcFile,
+              apkFile: $apkFile,
+              apkReady: $apkReady,
+              apkSizeBytes: $apkSizeBytes,
+              apkSha256: $apkSha256,
+              firebaseProjectId: $firebaseProjectId,
+              firestoreDatabaseId: $firestoreDatabaseId,
+              notes: $notes
+            }' > /tmp/release-out/version.json
+
+          # Příprava statického obsahu pro GitHub Pages (HTTPS provoz PC verze + stažení APK)
+          cp minisklady_pc.html /tmp/pages-dist/index.html
+          cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp aktualni-verze/download.html /tmp/pages-dist/download.html
+          cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md
+          cp /tmp/release-out/version.json /tmp/pages-dist/version.json
+          cp /tmp/release-out/Minisklady-aktualni.apk /tmp/pages-dist/Minisklady-aktualni.apk
+          touch /tmp/pages-dist/.nojekyll
+
+          echo "notes_text=${NOTES_TEXT}" >> "$GITHUB_OUTPUT"
+
+      - name: Aktualizace adresáře aktualni-verze v repozitáři
+        shell: bash
+        env:
+          VERSION_TAG: ${{ steps.meta.outputs.version_tag }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git fetch origin "${DEFAULT_BRANCH}"
+          git checkout -B "${DEFAULT_BRANCH}" "origin/${DEFAULT_BRANCH}"
+
+          mkdir -p aktualni-verze
+          cp /tmp/release-out/Minisklady-aktualni.apk aktualni-verze/Minisklady-aktualni.apk
+          cp /tmp/release-out/minisklady_pc.html aktualni-verze/minisklady_pc.html
+          cp /tmp/release-out/version.json aktualni-verze/version.json
+
+          git add aktualni-verze/Minisklady-aktualni.apk aktualni-verze/minisklady_pc.html aktualni-verze/version.json
+          if git diff --cached --quiet; then
+            echo "Adresář aktualni-verze je již aktuální."
+          else
+            git commit -m "chore(release): aktualizace složky aktualni-verze na ${VERSION_TAG} [skip ci]"
+            git push origin "HEAD:${DEFAULT_BRANCH}"
+          fi
+
+      - name: Publikace GitHub Release
+        if: ${{ github.event_name == 'push' || inputs.publish_github_release == true }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_TAG: ${{ steps.meta.outputs.version_tag }}
+          NOTES_TEXT: ${{ steps.pack.outputs.notes_text }}
+        run: |
+          set -euo pipefail
+          if gh release view "${VERSION_TAG}" >/dev/null 2>&1; then
+            gh release upload "${VERSION_TAG}" \
+              "/tmp/release-out/Minisklady-${VERSION_TAG}.apk" \
+              "/tmp/release-out/Minisklady-aktualni.apk" \
+              "/tmp/release-out/minisklady_pc.html" \
+              --clobber
+          else
+            gh release create "${VERSION_TAG}" \
+              "/tmp/release-out/Minisklady-${VERSION_TAG}.apk" \
+              "/tmp/release-out/Minisklady-aktualni.apk" \
+              "/tmp/release-out/minisklady_pc.html" \
+              --title "Minisklady ${VERSION_TAG}" \
+              --notes "${NOTES_TEXT}"
+          fi
+
+      - name: Nahrání balíčku pro GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/pages-dist
+
+  deploy-pages:
+    name: Nasazení PC verze na GitHub Pages
+    needs: build-and-publish
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Nasazení na GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,222 @@
+package com.example
+
+import android.app.Application
+import android.os.Bundle
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.*
+import androidx.compose.ui.platform.LocalContext
+import androidx.credentials.CredentialManager
+import androidx.fragment.app.FragmentActivity
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.example.data.AuthManager
+import com.example.data.FirebaseManager
+import com.example.ui.AppViewModel
+import com.example.ui.DashboardScreen
+import com.example.ui.FloorPlanScreen
+import com.example.ui.KojeDetailScreen
+import com.example.ui.LoginScreen
+import com.example.ui.RezervaceDetailScreen
+import com.example.ui.RezervaceScreen
+import com.example.ui.SkladDetailScreen
+import com.example.ui.SkladyScreen
+import com.example.ui.UdalostiScreen
+import com.example.ui.theme.AppTheme
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
+
+class MainActivity : FragmentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        FirebaseManager.ensureInitialized(this)
+        enableEdgeToEdge()
+        setContent {
+            AppTheme {
+                MiniskladyAppRoot(application = application)
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniskladyAppRoot(application: Application) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    var firebaseUser by remember { mutableStateOf(Firebase.auth.currentUser) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            firebaseUser = auth.currentUser
+            AuthManager.syncFromFirebaseUser(context, auth.currentUser)
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        AuthManager.syncFromFirebaseUser(context, Firebase.auth.currentUser)
+        onDispose {
+            Firebase.auth.removeAuthStateListener(listener)
+        }
+    }
+
+    val signedInUser = firebaseUser
+    if (signedInUser == null) {
+        LoginScreen(
+            onLoginSuccess = {
+                firebaseUser = Firebase.auth.currentUser
+                AuthManager.syncFromFirebaseUser(context, firebaseUser)
+            }
+        )
+    } else {
+        val uid = signedInUser.uid
+        key(uid) {
+            val viewModel: AppViewModel = viewModel(
+                key = uid,
+                factory = AppViewModel.provideFactory(application, uid)
+            )
+            AuthenticatedAppNavigation(
+                viewModel = viewModel,
+                onSignOut = {
+                    AuthManager.signOut(
+                        credentialManager = credentialManager,
+                        scope = scope
+                    )
+                }
+            )
+        }
+    }
+}
+
+@Composable
+private fun AuthenticatedAppNavigation(
+    viewModel: AppViewModel,
+    onSignOut: () -> Unit
+) {
+    val navController = rememberNavController()
+
+    NavHost(navController = navController, startDestination = "dashboard") {
+        composable("dashboard") {
+            DashboardScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = { kojeId ->
+                    if (kojeId != null) {
+                        navController.navigate("detail/$kojeId")
+                    } else {
+                        navController.navigate("detail/-1")
+                    }
+                },
+                onNavigateToUdalosti = {
+                    navController.navigate("udalosti")
+                },
+                onNavigateToRezervace = {
+                    navController.navigate("rezervace")
+                },
+                onNavigateToSklady = {
+                    navController.navigate("sklady")
+                },
+                onNavigateToFloorPlan = {
+                    navController.navigate("floor_plan")
+                },
+                onLogout = onSignOut
+            )
+        }
+
+        composable("floor_plan") {
+            FloorPlanScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = { kojeId ->
+                    if (kojeId != null) {
+                        navController.navigate("detail/$kojeId")
+                    } else {
+                        navController.navigate("detail/-1")
+                    }
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("sklady") {
+            SkladyScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = { skladId ->
+                    if (skladId != null) {
+                        navController.navigate("sklad_detail/$skladId")
+                    } else {
+                        navController.navigate("sklad_detail/-1")
+                    }
+                },
+                onNavigateToKoje = {
+                    navController.navigate("dashboard") {
+                        popUpTo("dashboard") { inclusive = true }
+                    }
+                },
+                onNavigateToRezervace = {
+                    navController.navigate("rezervace")
+                },
+                onNavigateToUdalosti = {
+                    navController.navigate("udalosti")
+                }
+            )
+        }
+
+        composable(
+            "sklad_detail/{skladId}",
+            arguments = listOf(navArgument("skladId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("skladId")
+            val cleanId = if (id == null || id == "-1" || id == "new" || id.isBlank()) null else id
+            SkladDetailScreen(
+                skladId = cleanId,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "detail/{kojeId}",
+            arguments = listOf(navArgument("kojeId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("kojeId")
+            val cleanId = if (id == null || id == "-1" || id == "new" || id.isBlank()) null else id
+            KojeDetailScreen(
+                kojeId = cleanId,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("udalosti") {
+            UdalostiScreen(
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("rezervace") {
+            RezervaceScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = { rezervaceId ->
+                    navController.navigate("rezervace_detail/$rezervaceId")
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "rezervace_detail/{rezervaceId}",
+            arguments = listOf(navArgument("rezervaceId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val id = backStackEntry.arguments?.getString("rezervaceId")
+            RezervaceDetailScreen(
+                rezervaceId = id,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+    }
+}

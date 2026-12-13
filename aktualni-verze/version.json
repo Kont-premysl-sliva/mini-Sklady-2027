@@ -1,0 +1,15 @@
+{
+  "appName": "Minisklady",
+  "version": "v2.8",
+  "versionName": "2.8",
+  "versionCode": 9,
+  "releaseDate": "2026-12-13",
+  "pcFile": "minisklady_pc.html",
+  "apkFile": "Minisklady-aktualni.apk",
+  "apkReady": false,
+  "apkSizeBytes": 0,
+  "apkSha256": "",
+  "firebaseProjectId": "gen-lang-client-0922742151",
+  "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
+  "notes": "Úprava detailu kóje na Androidu i PC: odebrány položky Kód kóje / PIN zámku a Sklad, přidána synchronizovaná tabulka Nájemci (Název, Předáno, Vráceno, Kontejner)."
+}

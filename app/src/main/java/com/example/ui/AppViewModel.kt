@@ -1,0 +1,611 @@
+package com.example.ui
+
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
+import com.example.data.AuthManager
+import com.example.data.FirebaseManager
+import com.example.data.Koje
+import com.example.data.MiniskladyRepository
+import com.example.data.Rezervace
+import com.example.data.Sklad
+import com.example.data.Udalost
+import com.google.firebase.firestore.FirebaseFirestoreException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+class AppViewModel(
+    application: Application,
+    val userId: String = ""
+) : AndroidViewModel(application) {
+    private val repository = MiniskladyRepository(
+        context = application.applicationContext,
+        db = FirebaseManager.getFirestore(application.applicationContext)
+    )
+
+    val currentUser = AuthManager.currentUser
+    val isFirebaseConnected: StateFlow<Boolean> = FirebaseManager.isFirestoreConnected
+    val firestoreError: StateFlow<String?> = FirebaseManager.firestoreError
+
+    val firebaseProjectId: String = FirebaseManager.getProjectId(application.applicationContext)
+    val firestoreDatabaseId: String = FirebaseManager.getDatabaseId(application.applicationContext)
+
+    private fun <T> Flow<List<T>>.toSafeListState(): StateFlow<List<T>> = this
+        .catch { error ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) throw error
+            val rootError = firestoreError ?: error
+            FirebaseManager.updateFirestoreStatus(
+                false,
+                rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
+            )
+            emit(emptyList())
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = emptyList()
+        )
+
+    val vsechnyKoje: StateFlow<List<Koje>> = repository.vsechnyKoje.toSafeListState()
+    val vsechnyUdalosti: StateFlow<List<Udalost>> = repository.vsechnyUdalosti.toSafeListState()
+    val vsechnyRezervace: StateFlow<List<Rezervace>> = repository.vsechnyRezervace.toSafeListState()
+    val vsechnySklady: StateFlow<List<Sklad>> = repository.vsechnySklady.toSafeListState()
+
+    private val _isLoading = MutableStateFlow(false)
+    val isLoading: StateFlow<Boolean> = _isLoading
+
+    val aktualniUzivatel: String
+        get() = currentUser.value?.displayName?.takeIf { it.isNotBlank() }
+            ?: currentUser.value?.email?.takeIf { it.isNotBlank() }
+            ?: "Správce"
+
+    init {
+        if (userId.isNotBlank()) {
+            viewModelScope.launch {
+                repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
+            }
+        }
+    }
+
+    fun setBiometricEnabled(enabled: Boolean) {
+        AuthManager.setBiometricEnabled(getApplication<Application>().applicationContext, enabled)
+    }
+
+    fun nahrajVychoziData(onResult: (Boolean, String?) -> Unit) {
+        viewModelScope.launch {
+            val res = repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = false)
+            if (res.isSuccess) {
+                onResult(true, null)
+            } else {
+                onResult(false, res.exceptionOrNull()?.localizedMessage)
+            }
+        }
+    }
+
+    fun getKojeById(id: String) = repository.getKoje(id)
+    fun getSkladById(id: String) = repository.getSklad(id)
+
+    fun insertKoje(koje: Koje) = viewModelScope.launch { repository.insertKoje(koje, aktualniUzivatel) }
+    fun updateKoje(koje: Koje) = viewModelScope.launch { repository.updateKoje(koje, aktualniUzivatel) }
+    fun deleteKoje(koje: Koje) = viewModelScope.launch { repository.deleteKoje(koje, aktualniUzivatel) }
+
+    fun insertSklad(sklad: Sklad) = viewModelScope.launch { repository.insertSklad(sklad, aktualniUzivatel) }
+    fun updateSklad(sklad: Sklad) = viewModelScope.launch { repository.updateSklad(sklad, aktualniUzivatel) }
+    fun deleteSklad(sklad: Sklad) = viewModelScope.launch { repository.deleteSklad(sklad, aktualniUzivatel) }
+
+    fun updateRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.updateRezervace(rezervace, aktualniUzivatel) }
+    fun addRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.insertRezervace(rezervace, aktualniUzivatel) }
+    fun deleteRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.deleteRezervace(rezervace, aktualniUzivatel) }
+
+    companion object {
+        fun provideFactory(application: Application, userId: String): ViewModelProvider.Factory =
+            object : ViewModelProvider.Factory {
+                @Suppress("UNCHECKED_CAST")
+                override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                    return AppViewModel(application, userId) as T
+                }
+            }
+    }
+
+    fun processImageUriForRezervace(context: android.content.Context, uri: android.net.Uri) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            _isLoading.value = true
+            try {
+                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+                // 1. Get dimensions to avoid loading huge images into memory
+                val options = android.graphics.BitmapFactory.Options()
+                options.inJustDecodeBounds = true
+                var inputStream = context.contentResolver.openInputStream(uri)
+                android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                // Calculate inSampleSize
+                val maxDim = 1024
+                var inSampleSize = 1
+                if (options.outHeight > maxDim || options.outWidth > maxDim) {
+                    val halfHeight: Int = options.outHeight / 2
+                    val halfWidth: Int = options.outWidth / 2
+                    while (halfHeight / inSampleSize >= maxDim && halfWidth / inSampleSize >= maxDim) {
+                        inSampleSize *= 2
+                    }
+                }
+
+                // 2. Decode with inSampleSize
+                options.inJustDecodeBounds = false
+                options.inSampleSize = inSampleSize
+                inputStream = context.contentResolver.openInputStream(uri)
+                val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                if (bitmap != null) {
+                    val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
+                    val scaledBitmap = if (scale < 1f) {
+                        android.graphics.Bitmap.createScaledBitmap(
+                            bitmap,
+                            (bitmap.width * scale).toInt(),
+                            (bitmap.height * scale).toInt(),
+                            true
+                        )
+                    } else bitmap
+
+                    val outputStream = java.io.ByteArrayOutputStream()
+                    val compressFormat = if (mimeType.contains("png")) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG
+                    val outMimeType = if (mimeType.contains("png")) "image/png" else "image/jpeg"
+                    scaledBitmap.compress(compressFormat, 80, outputStream)
+                    val bytes = outputStream.toByteArray()
+                    val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    
+                    if (scaledBitmap != bitmap) {
+                        scaledBitmap.recycle()
+                    }
+                    bitmap.recycle()
+
+                    // Switch back to Main for parseImageToRezervace which updates _isLoading
+                    viewModelScope.launch {
+                        parseImageToRezervace(base64, outMimeType)
+                    }
+                } else {
+                    _isLoading.value = false
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                _isLoading.value = false
+            }
+        }
+    }
+
+    private fun validGeminiApiKey(): String? {
+        val key = com.example.BuildConfig.GEMINI_API_KEY.trim()
+        return if (key.isBlank() || key == "MY_GEMINI_API_KEY") null else key
+    }
+
+    fun parseImageToRezervace(base64Image: String, mimeType: String = "image/jpeg") {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val apiKey = validGeminiApiKey()
+                if (apiKey == null) {
+                    android.widget.Toast.makeText(getApplication(), "Chybí GEMINI_API_KEY v konfiguraci Secrets.", android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val requestBody = com.example.data.GenerateContentRequest(
+                    contents = listOf(com.example.data.Content(
+                        parts = listOf(
+                            com.example.data.Part(
+                                text = "Extract the reservation details from the following email screenshot. Format as JSON with keys: jmeno (String), email (String), telefon (String), pozadovanyTyp (String - extract just the size like S, M, L, L+, XL), zprava (String), platceDph (String - Ano/Ne), datumZahajeni (String), ukonceniPronajmu (String). Return ONLY JSON, no markdown."
+                            ),
+                            com.example.data.Part(
+                                inlineData = com.example.data.InlineData(
+                                    mimeType = mimeType,
+                                    data = base64Image
+                                )
+                            )
+                        )
+                    ))
+                )
+                val response = com.example.data.RetrofitClient.service.generateContent(apiKey, requestBody)
+                val responseText = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+                
+                val jsonRegex = Regex("\\{.*\\}", RegexOption.DOT_MATCHES_ALL)
+                val matchResult = jsonRegex.find(responseText)
+                if (matchResult != null) {
+                    val jsonString = matchResult.value
+                    try {
+                        val jsonObject = org.json.JSONObject(jsonString)
+                        val jmeno = jsonObject.optString("jmeno", "Neznámé")
+                        val email = jsonObject.optString("email", "")
+                        val telefon = jsonObject.optString("telefon", "")
+                        val pozadovanyTyp = jsonObject.optString("pozadovanyTyp", "S")
+                        val zprava = jsonObject.optString("zprava", "")
+                        val platceDph = jsonObject.optString("platceDph", "Ne")
+                        val datumZahajeni = jsonObject.optString("datumZahajeni", "")
+                        val ukonceniPronajmu = jsonObject.optString("ukonceniPronajmu", "")
+                        
+                        val novaRezervace = Rezervace(
+                            jmeno = jmeno,
+                            email = email,
+                            telefon = telefon,
+                            pozadovanyTyp = pozadovanyTyp,
+                            zprava = zprava,
+                        )
+                        repository.insertRezervace(novaRezervace, aktualniUzivatel)
+                        android.widget.Toast.makeText(getApplication(), "Obrázek úspěšně analyzován", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        android.widget.Toast.makeText(getApplication(), "Chyba při parsování JSON", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    android.widget.Toast.makeText(getApplication(), "AI nedokázala zpracovat obrázek", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: retrofit2.HttpException) {
+                e.printStackTrace()
+                val errorBody = e.response()?.errorBody()?.string() ?: ""
+                android.widget.Toast.makeText(getApplication(), "Chyba API (${e.code()}): $errorBody", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                android.widget.Toast.makeText(getApplication(), "Chyba komunikace s AI z galerie: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun parseEmailToRezervace(emailText: String) {
+        viewModelScope.launch {
+            _isLoading.value = true
+            try {
+                val apiKey = validGeminiApiKey()
+                if (apiKey == null) {
+                    android.widget.Toast.makeText(getApplication(), "Chybí GEMINI_API_KEY v konfiguraci Secrets.", android.widget.Toast.LENGTH_LONG).show()
+                    return@launch
+                }
+                val requestBody = com.example.data.GenerateContentRequest(
+                    contents = listOf(com.example.data.Content(
+                        parts = listOf(com.example.data.Part(
+                            text = "Extract the reservation details from the following email. Format as JSON with keys: jmeno (String), email (String), telefon (String), pozadovanyTyp (String - S, M, L, L+, XL), zprava (String). Return ONLY JSON, no markdown.\n\n$emailText"
+                        ))
+                    ))
+                )
+                val response = com.example.data.RetrofitClient.service.generateContent(apiKey, requestBody)
+                val responseText = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+                
+                // Parse JSON using org.json
+                val jsonRegex = Regex("\\{.*\\}", RegexOption.DOT_MATCHES_ALL)
+                val matchResult = jsonRegex.find(responseText)
+                if (matchResult != null) {
+                    val jsonString = matchResult.value
+                    try {
+                        val jsonObject = org.json.JSONObject(jsonString)
+                        val jmeno = jsonObject.optString("jmeno", "Neznámé")
+                        val email = jsonObject.optString("email", "")
+                        val telefon = jsonObject.optString("telefon", "")
+                        val pozadovanyTyp = jsonObject.optString("pozadovanyTyp", "S")
+                        val zprava = jsonObject.optString("zprava", "")
+                        
+                        val novaRezervace = Rezervace(
+                            jmeno = jmeno,
+                            email = email,
+                            telefon = telefon,
+                            pozadovanyTyp = pozadovanyTyp,
+                            zprava = zprava
+                        )
+                        repository.insertRezervace(novaRezervace, aktualniUzivatel)
+                        android.widget.Toast.makeText(getApplication(), "Zákazník úspěšně analyzován z textu", android.widget.Toast.LENGTH_SHORT).show()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                        android.widget.Toast.makeText(getApplication(), "Chyba při čtení dat z AI", android.widget.Toast.LENGTH_SHORT).show()
+                    }
+                } else {
+                    android.widget.Toast.makeText(getApplication(), "AI nedokázala extrahovat data v požadovaném formátu", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            } catch (e: retrofit2.HttpException) {
+                e.printStackTrace()
+                val errorBody = e.response()?.errorBody()?.string() ?: ""
+                android.widget.Toast.makeText(getApplication(), "Chyba API (${e.code()}): $errorBody", android.widget.Toast.LENGTH_LONG).show()
+            } catch (e: Exception) {
+                e.printStackTrace()
+                android.widget.Toast.makeText(getApplication(), "Chyba připojení nebo AI: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+    
+    suspend fun processAndCompressImageToDataUri(context: android.content.Context, uri: android.net.Uri): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val options = android.graphics.BitmapFactory.Options()
+            options.inJustDecodeBounds = true
+            var inputStream = context.contentResolver.openInputStream(uri)
+            android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+            inputStream?.close()
+
+            val maxDim = 800
+            var inSampleSize = 1
+            if (options.outHeight > maxDim || options.outWidth > maxDim) {
+                val halfHeight = options.outHeight / 2
+                val halfWidth = options.outWidth / 2
+                while (halfHeight / inSampleSize >= maxDim && halfWidth / inSampleSize >= maxDim) {
+                    inSampleSize *= 2
+                }
+            }
+
+            options.inJustDecodeBounds = false
+            options.inSampleSize = inSampleSize
+            inputStream = context.contentResolver.openInputStream(uri)
+            val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+            inputStream?.close()
+
+            if (bitmap != null) {
+                val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
+                val scaledBitmap = if (scale < 1f) {
+                    android.graphics.Bitmap.createScaledBitmap(
+                        bitmap,
+                        (bitmap.width * scale).toInt(),
+                        (bitmap.height * scale).toInt(),
+                        true
+                    )
+                } else bitmap
+
+                val outputStream = java.io.ByteArrayOutputStream()
+                scaledBitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, outputStream)
+                val bytes = outputStream.toByteArray()
+                val base64 = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+
+                if (scaledBitmap != bitmap) {
+                    scaledBitmap.recycle()
+                }
+                bitmap.recycle()
+
+                "data:image/jpeg;base64,$base64"
+            } else {
+                null
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            null
+        }
+    }
+
+    suspend fun copyUriToLocal(context: android.content.Context, uri: android.net.Uri): String? = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        try {
+            val inputStream = context.contentResolver.openInputStream(uri) ?: return@withContext null
+            val fileName = "koje_photo_${System.currentTimeMillis()}.jpg"
+            val file = java.io.File(context.filesDir, fileName)
+            val outputStream = java.io.FileOutputStream(file)
+            inputStream.copyTo(outputStream)
+            inputStream.close()
+            outputStream.close()
+            return@withContext android.net.Uri.fromFile(file).toString()
+        } catch (e: Exception) {
+            e.printStackTrace()
+            return@withContext null
+        }
+    }
+
+    fun parseImageToKojePopis(context: android.content.Context, uri: android.net.Uri, onResult: (String, String) -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            _isLoading.value = true
+            try {
+                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+                val options = android.graphics.BitmapFactory.Options()
+                options.inJustDecodeBounds = true
+                var inputStream = context.contentResolver.openInputStream(uri)
+                android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                val maxDim = 1024
+                var inSampleSize = 1
+                if (options.outHeight > maxDim || options.outWidth > maxDim) {
+                    val halfHeight: Int = options.outHeight / 2
+                    val halfWidth: Int = options.outWidth / 2
+                    while (halfHeight / inSampleSize >= maxDim && halfWidth / inSampleSize >= maxDim) {
+                        inSampleSize *= 2
+                    }
+                }
+
+                options.inJustDecodeBounds = false
+                options.inSampleSize = inSampleSize
+                inputStream = context.contentResolver.openInputStream(uri)
+                val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                if (bitmap != null) {
+                    val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
+                    val scaledBitmap = if (scale < 1f) {
+                        android.graphics.Bitmap.createScaledBitmap(
+                            bitmap,
+                            (bitmap.width * scale).toInt(),
+                            (bitmap.height * scale).toInt(),
+                            true
+                        )
+                    } else bitmap
+
+                    val outputStream = java.io.ByteArrayOutputStream()
+                    val compressFormat = if (mimeType.contains("png")) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG
+                    val outMimeType = if (mimeType.contains("png")) "image/png" else "image/jpeg"
+                    scaledBitmap.compress(compressFormat, 80, outputStream)
+                    val bytes = outputStream.toByteArray()
+                    val base64Image = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    
+                    if (scaledBitmap != bitmap) {
+                        scaledBitmap.recycle()
+                    }
+                    bitmap.recycle()
+
+                    val apiKey = validGeminiApiKey()
+                    if (apiKey == null) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            android.widget.Toast.makeText(context, "Chybí GEMINI_API_KEY pro AI analýzu.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        return@launch
+                    }
+                    val requestBody = com.example.data.GenerateContentRequest(
+                        contents = listOf(com.example.data.Content(
+                            parts = listOf(
+                                com.example.data.Part(
+                                    text = "Na tomto obrázku je pravděpodobně skladovací kontejner/kóje. Důkladně prohledej obrázek (zejména dveře, stěny nebo štítky) a najdi jakékoliv číslo/označení kóje. Zapiš jej. Pokud tam opravdu žádné není, zapiš 'Neznámé'. Kóji zároveň stručně popiš (barva, materiál, max 5 slov). Odpověz PŘESNĚ a POUZE v tomto formátu odděleném svislítkem: CISLO|POPIS. Příklad: 104|Modrý skladovací kontejner."
+                                ),
+                                com.example.data.Part(
+                                    inlineData = com.example.data.InlineData(
+                                        mimeType = outMimeType,
+                                        data = base64Image
+                                    )
+                                )
+                            )
+                        ))
+                    )
+                    
+                    val response = com.example.data.RetrofitClient.service.generateContent(apiKey, requestBody)
+                    val responseText = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+                    
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Analyzováno: ${responseText}", android.widget.Toast.LENGTH_SHORT).show()
+                        val parts = responseText.split("|").map { it.trim() }
+                        if (parts.size >= 2) {
+                            val extractedNumber = if (parts[0] == "Neznámé") "" else parts[0]
+                            onResult(extractedNumber, parts[1].take(50))
+                        } else {
+                            onResult("", responseText.trim().take(50))
+                        }
+                    }
+                } else {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Nelze dekódovat obrázek", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (e: retrofit2.HttpException) {
+                e.printStackTrace()
+                val errorBody = e.response()?.errorBody()?.string() ?: ""
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Chyba API (${e.code()}): $errorBody", android.widget.Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Chyba API: ${e.message ?: "Neznámá chyba"}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+
+    fun parseImageToSkladPopis(context: android.content.Context, uri: android.net.Uri, onResult: (String, String, String) -> Unit) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            _isLoading.value = true
+            try {
+                val mimeType = context.contentResolver.getType(uri) ?: "image/jpeg"
+                val options = android.graphics.BitmapFactory.Options()
+                options.inJustDecodeBounds = true
+                var inputStream = context.contentResolver.openInputStream(uri)
+                android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                val maxDim = 1024
+                var inSampleSize = 1
+                if (options.outHeight > maxDim || options.outWidth > maxDim) {
+                    val halfHeight: Int = options.outHeight / 2
+                    val halfWidth: Int = options.outWidth / 2
+                    while (halfHeight / inSampleSize >= maxDim && halfWidth / inSampleSize >= maxDim) {
+                        inSampleSize *= 2
+                    }
+                }
+
+                options.inJustDecodeBounds = false
+                options.inSampleSize = inSampleSize
+                inputStream = context.contentResolver.openInputStream(uri)
+                val bitmap = android.graphics.BitmapFactory.decodeStream(inputStream, null, options)
+                inputStream?.close()
+
+                if (bitmap != null) {
+                    val scale = Math.min(maxDim.toFloat() / bitmap.width, maxDim.toFloat() / bitmap.height)
+                    val scaledBitmap = if (scale < 1f) {
+                        android.graphics.Bitmap.createScaledBitmap(
+                            bitmap,
+                            (bitmap.width * scale).toInt(),
+                            (bitmap.height * scale).toInt(),
+                            true
+                        )
+                    } else bitmap
+
+                    val outputStream = java.io.ByteArrayOutputStream()
+                    val compressFormat = if (mimeType.contains("png")) android.graphics.Bitmap.CompressFormat.PNG else android.graphics.Bitmap.CompressFormat.JPEG
+                    val outMimeType = if (mimeType.contains("png")) "image/png" else "image/jpeg"
+                    scaledBitmap.compress(compressFormat, 80, outputStream)
+                    val bytes = outputStream.toByteArray()
+                    val base64Image = android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+                    
+                    if (scaledBitmap != bitmap) {
+                        scaledBitmap.recycle()
+                    }
+                    bitmap.recycle()
+
+                    val apiKey = validGeminiApiKey()
+                    if (apiKey == null) {
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            android.widget.Toast.makeText(context, "Chybí GEMINI_API_KEY pro AI analýzu.", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                        return@launch
+                    }
+                    val requestBody = com.example.data.GenerateContentRequest(
+                        contents = listOf(com.example.data.Content(
+                            parts = listOf(
+                                com.example.data.Part(
+                                    text = "Na tomto obrázku je sklad. Z obrázku vyčti: 1. Označení (pokud je vidět, jinak 'Neznámé'), 2. Barvu, 3. Stručný popis na max 6 slov. Odpověz přesně v tomto formátu odděleném svislítkem: Oznaceni|Barva|Popis"
+                                ),
+                                com.example.data.Part(
+                                    inlineData = com.example.data.InlineData(
+                                        mimeType = outMimeType,
+                                        data = base64Image
+                                    )
+                                )
+                            )
+                        ))
+                    )
+                    
+                    val response = com.example.data.RetrofitClient.service.generateContent(apiKey, requestBody)
+                    val responseText = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
+                    
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Analyzováno sklad: ${responseText}", android.widget.Toast.LENGTH_SHORT).show()
+                        val parts = responseText.split("|").map { it.trim() }
+                        if (parts.size >= 3) {
+                            val extractedNum = if (parts[0] == "Neznámé") "" else parts[0]
+                            onResult(extractedNum, parts[1], parts[2].take(50))
+                        } else {
+                            onResult("", "", responseText.trim().take(50))
+                        }
+                    }
+                } else {
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                        android.widget.Toast.makeText(context, "Nelze dekódovat obrázek", android.widget.Toast.LENGTH_LONG).show()
+                    }
+                }
+            } catch (e: retrofit2.HttpException) {
+                e.printStackTrace()
+                val errorBody = e.response()?.errorBody()?.string() ?: ""
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Chyba API (${e.code()}): $errorBody", android.widget.Toast.LENGTH_LONG).show()
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    android.widget.Toast.makeText(context, "Chyba API: ${e.message ?: "Neznámá chyba"}", android.widget.Toast.LENGTH_LONG).show()
+                }
+            } finally {
+                _isLoading.value = false
+            }
+        }
+    }
+}

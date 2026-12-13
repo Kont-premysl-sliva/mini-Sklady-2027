@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rezervace - Minisklady</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .form-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 600px;
+        }
+        h2 {
+            color: #E65100;
+            margin-top: 0;
+        }
+        p.info {
+            color: #666;
+            margin-bottom: 20px;
+        }
+        /* Toto je responzivní obal pro Google Form iframe */
+        .iframe-container {
+            position: relative;
+            width: 100%;
+            overflow: hidden;
+            padding-top: 120%; /* Poměr stran pro formulář, upravte podle délky */
+        }
+        .iframe-container iframe {
+            position: absolute;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            right: 0;
+            width: 100%;
+            height: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Nezávazná rezervace</h2>
+    <p class="info">Vyplňte prosím následující údaje a my se vám co nejdříve ozveme.</p>
+    
+    <!-- ZDE VLOŽTE IFRAME KÓD Z GOOGLE FORMULÁŘŮ -->
+    <!-- Návod:
+         1. Otevřete svůj Google Formulář.
+         2. Klikněte na tlačítko "Odeslat" vpravo nahoře.
+         3. Vyberte záložku "< >" (Vložení HTML).
+         4. Zkopírujte odkaz a nahraďte jím níže uvedený iframe.
+    -->
+    
+    <div class="iframe-container">
+        <iframe src="https://docs.google.com/forms/d/e/VAS_KOD_GOOGLE_FORMULARE/viewform?embedded=true" frameborder="0" marginheight="0" marginwidth="0">Načítání…</iframe>
+    </div>
+</div>
+
+</body>
+</html>

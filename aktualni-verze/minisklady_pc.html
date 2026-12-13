@@ -1,0 +1,3667 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Minisklady v2.5 - Správa kójí</title>
+<!-- Firebase Modular SDK (v10.12.0) loaded below in module script -->
+<style>
+:root {
+    --wine-950: #3c0615;
+    --wine-900: #560a1f;
+    --wine-800: #74102b;
+    --wine-700: #8c1435;
+    --wine-600: #a61b41;
+    --wine-500: #be264f;
+    --wine-300: #d199a8;
+    --wine-200: #e5c6cf;
+    --wine-100: #f3e4e8;
+    --wine-50:  #faf4f6;
+
+    --p: #8c1435;
+    --p-h: #6d0e28;
+    --p-bg: #fae8ed;
+    --gold: #f59e0b;
+    --gold-light: #fde68a;
+    --gold-border: #eab308;
+
+    --bg: #ece1e5;
+    --subbar: #f8f1f3;
+    --toolbar: #f1e4e8;
+    --card: #ffffff;
+    --text: #1c191d;
+    --muted: #66585d;
+    --border: #ccaeb7;
+    --border-light: #e2cfd5;
+
+    --ok: #15803d;
+    --ok-bg: #dcfce7;
+    --warn: #d97706;
+    --warn-bg: #fef3c7;
+    --err: #e11d48;
+    --err-bg: #fff1f2;
+    --err-border: #fecdd3;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: "Segoe UI", Tahoma, -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+}
+
+body {
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+}
+
+/* ===== 1. TOP APPLICATION HEADER BAR ===== */
+.app-header {
+    height: 48px;
+    background: linear-gradient(90deg, #4b081b 0%, #6d0f29 30%, #9b3550 66%, #cfa0ad 100%);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 12px;
+    border-bottom: 1px solid #3c0615;
+    flex-shrink: 0;
+    gap: 12px;
+}
+
+.hdr-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.app-logo {
+    width: 30px;
+    height: 30px;
+    background: #360513;
+    border: 1.5px solid rgba(255, 255, 255, 0.5);
+    border-radius: 6px;
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    letter-spacing: 0.02em;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 3px rgba(0,0,0,0.35);
+    flex-shrink: 0;
+}
+
+.app-title {
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 14.5px;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+}
+
+.ver-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #3d0615;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 5px;
+    padding: 3px 9px;
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.ver-pill:hover {
+    background: #52091d;
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #94a3b8;
+    display: inline-block;
+    flex-shrink: 0;
+}
+.dot.on { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+.dot.off { background: #ef4444; box-shadow: 0 0 5px #ef4444; }
+
+.hdr-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+}
+
+.backup-pill {
+    background: linear-gradient(180deg, #fef08a 0%, #fde047 100%);
+    border: 1px solid #ca8a04;
+    border-radius: 6px;
+    padding: 4px 12px;
+    color: #1c1917;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.16);
+    white-space: nowrap;
+    transition: filter 0.15s;
+}
+.backup-pill:hover { filter: brightness(0.96); }
+
+.user-info {
+    font-size: 12px;
+    color: #4a0819;
+    font-weight: 600;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.35);
+    padding: 4px 9px;
+    border-radius: 5px;
+}
+.user-info strong { font-weight: 800; color: #360513; }
+
+.hdr-glass-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.65);
+    border-radius: 6px;
+    padding: 5px 11px;
+    color: #3b0615;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s;
+}
+.hdr-glass-btn:hover {
+    background: rgba(255, 255, 255, 0.55);
+}
+
+/* ===== 2. MAIN HORIZONTAL MENU (GLOSSY TABS) ===== */
+.main-tabs-wrap {
+    background: linear-gradient(180deg, #eedee3 0%, #e4cfd6 100%);
+    padding: 7px 10px 0 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    overflow-x: auto;
+    flex-shrink: 0;
+}
+
+.main-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 13px 7px 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #f5e6ea 58%, #ebd5dc 100%);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 6px 6px 0 0;
+    color: #4d0a1d;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.85);
+    transition: background 0.12s, color 0.12s;
+    user-select: none;
+}
+
+.main-tab svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: currentColor;
+}
+
+.main-tab:hover:not(.active) {
+    background: linear-gradient(180deg, #ffffff 0%, #faeff2 65%, #f2dee4 100%);
+    color: var(--wine-700);
+}
+
+.main-tab.active {
+    background: linear-gradient(180deg, #fffaf0 0%, #ffffff 32%, #ffffff 100%);
+    color: #1c191d;
+    border-color: #c29da8;
+    border-top: 3px solid var(--gold);
+    padding-top: 6px;
+    padding-bottom: 8px;
+    margin-bottom: -1px;
+    z-index: 2;
+    box-shadow: 0 -1px 4px rgba(74, 8, 25, 0.08);
+}
+
+.tab-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: 9px;
+    background: var(--wine-700);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    line-height: 1;
+}
+
+.tab-count.green { background: #15803d; }
+.tab-count.amber { background: #d97706; }
+.tab-count.muted { background: #9d8b91; }
+.tab-count.new-yellow {
+    background: #fde047;
+    color: #422006;
+    border: 1px solid #eab308;
+    border-radius: 5px;
+    font-size: 9.5px;
+    letter-spacing: 0.03em;
+}
+
+/* ===== 3. SUB-MENU BAR (2ND HORIZONTAL TAB ROW) ===== */
+.sub-tabs-wrap {
+    background: var(--subbar);
+    padding: 6px 10px 0 10px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.sub-tabs-left {
+    display: flex;
+    align-items: flex-end;
+    gap: 4px;
+    overflow-x: auto;
+}
+
+.sub-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 13px 6px 13px;
+    background: linear-gradient(180deg, #ffffff 0%, #f4e6ea 55%, #ead4db 100%);
+    border: 1px solid var(--border);
+    border-bottom: none;
+    border-radius: 5px 5px 0 0;
+    color: #4d0a1d;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.sub-tab:hover:not(.active) {
+    background: linear-gradient(180deg, #ffffff 0%, #faf0f3 100%);
+}
+
+.sub-tab.active {
+    background: linear-gradient(180deg, #fffaf0 0%, #ffffff 35%, #ffffff 100%);
+    color: #1c191d;
+    border-top: 3px solid var(--gold);
+    padding-top: 4px;
+    padding-bottom: 7px;
+    margin-bottom: -1px;
+    z-index: 2;
+}
+
+.sub-tabs-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-bottom: 5px;
+}
+
+.chrome-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 10px;
+    background: linear-gradient(180deg, #ffffff 0%, #f3e6ea 100%);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    color: #3f0716;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 1px 2px rgba(74, 8, 25, 0.06);
+}
+.chrome-btn:hover {
+    background: linear-gradient(180deg, #ffffff 0%, #ebd7dd 100%);
+    border-color: var(--wine-600);
+}
+.chrome-btn.active {
+    background: linear-gradient(180deg, #ffffff 0%, #fae4ea 100%);
+    border-color: var(--wine-700);
+    color: var(--wine-800);
+    box-shadow: inset 0 1px 3px rgba(140, 20, 53, 0.14);
+}
+.chrome-btn svg {
+    width: 13px;
+    height: 13px;
+    fill: currentColor;
+}
+
+/* ===== 4. FILTER & ACTION TOOLBAR ===== */
+.filter-toolbar {
+    background: var(--toolbar);
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+}
+
+.depot-pill-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    background: linear-gradient(180deg, #9f183d 0%, #740f2a 100%);
+    border: 1px solid #590a1f;
+    border-radius: 9px;
+    padding: 0 10px 0 12px;
+    height: 36px;
+    color: #ffffff;
+    box-shadow: 0 2px 4px rgba(74, 8, 25, 0.22), inset 0 1px 0 rgba(255,255,255,0.2);
+}
+
+.depot-pill-wrap svg {
+    width: 15px;
+    height: 15px;
+    fill: #ffffff;
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.depot-select {
+    background: transparent;
+    border: none;
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    outline: none;
+    cursor: pointer;
+    padding-right: 4px;
+}
+.depot-select option {
+    background: #ffffff;
+    color: #1c191d;
+    font-weight: 700;
+    text-transform: none;
+}
+
+.search-wrap {
+    flex: 1;
+    min-width: 220px;
+    position: relative;
+    display: flex;
+    align-items: center;
+}
+
+.search-input {
+    width: 100%;
+    height: 34px;
+    padding: 0 32px 0 11px;
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-size: 12.5px;
+    color: var(--text);
+    outline: none;
+    box-shadow: inset 0 1px 2px rgba(74, 8, 25, 0.06);
+}
+.search-input:focus {
+    border-color: var(--wine-600);
+    box-shadow: 0 0 0 2px rgba(140, 20, 53, 0.16);
+}
+.search-input::placeholder { color: #8c7b81; }
+
+.search-icon {
+    position: absolute;
+    right: 9px;
+    width: 15px;
+    height: 15px;
+    fill: var(--wine-700);
+    pointer-events: none;
+}
+
+.view-switches {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.btn-cta-new {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 16px;
+    background: linear-gradient(180deg, #a91b42 0%, #780f2c 100%);
+    border: 1px solid #58091e;
+    border-radius: 10px;
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 5px rgba(74, 8, 25, 0.25), inset 0 1px 0 rgba(255,255,255,0.22);
+    transition: filter 0.15s, transform 0.08s;
+}
+.btn-cta-new:hover { filter: brightness(1.07); }
+.btn-cta-new:active { transform: translateY(1px); }
+.btn-cta-new svg { width: 15px; height: 15px; fill: #ffffff; }
+
+/* ===== 5. MAIN WORKSPACE CONTENT ===== */
+.content {
+    flex: 1;
+    padding: 14px 14px 28px 14px;
+    overflow-y: auto;
+}
+
+.banner {
+    padding: 10px 14px;
+    border-radius: 8px;
+    margin-bottom: 14px;
+    font-size: 13px;
+    line-height: 1.5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.banner-err {
+    background: #ffe4e6;
+    border: 1px solid #fda4af;
+    color: #881337;
+}
+.banner-warn {
+    background: #fef3c7;
+    border: 1px solid #f59e0b;
+    color: #78350f;
+}
+
+/* ===== SIGNATURE POHODA-STYLE BURGUNDY CARDS ===== */
+.pohoda-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 14px;
+}
+
+.p-card {
+    background: #ffffff;
+    border: 2px solid var(--wine-700);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(74, 8, 25, 0.14);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+.p-card:hover {
+    box-shadow: 0 6px 16px rgba(74, 8, 25, 0.2);
+}
+
+.p-card-hdr {
+    background: linear-gradient(180deg, #9c173c 0%, #720e29 100%);
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    flex-wrap: nowrap;
+}
+
+.p-card-num {
+    min-width: 24px;
+    height: 24px;
+    padding: 0 6px;
+    background: #ffffff;
+    color: #4f081c;
+    border-radius: 5px;
+    font-weight: 800;
+    font-size: 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+
+.p-card-code {
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13.5px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.p-hdr-sel {
+    height: 26px;
+    padding: 0 6px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    cursor: pointer;
+    outline: none;
+    max-width: 118px;
+}
+
+.p-hdr-sel.depot {
+    background: #4f081c;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.45);
+}
+.p-hdr-sel.depot option { background: #ffffff; color: #1c191d; text-transform: none; }
+
+.p-hdr-sel.status {
+    background: #b91c48;
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    margin-left: auto;
+}
+.p-hdr-sel.status.st-volna { background: #15803d; }
+.p-hdr-sel.status.st-obsazeno { background: #a61b41; }
+.p-hdr-sel.status.st-oprava { background: #d97706; }
+.p-hdr-sel.status.st-nova { background: #be123c; }
+.p-hdr-sel.status.st-vyrizuje { background: #d97706; }
+.p-hdr-sel.status.st-dokoncena { background: #15803d; }
+.p-hdr-sel.status.st-stornovana { background: #64748b; }
+.p-hdr-sel.status option { background: #ffffff; color: #1c191d; text-transform: none; }
+
+.p-card-body {
+    padding: 13px 14px 12px 14px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.p-card-photo {
+    width: 100%;
+    height: 118px;
+    border-radius: 7px;
+    overflow: hidden;
+    margin-bottom: 6px;
+    cursor: pointer;
+    position: relative;
+    background: var(--wine-50);
+    border: 1px solid var(--border-light);
+}
+.p-card-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.p-card-photo span {
+    position: absolute;
+    bottom: 5px;
+    right: 6px;
+    background: rgba(60, 6, 21, 0.78);
+    color: #ffffff;
+    padding: 2px 7px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 700;
+}
+
+.p-card-title {
+    color: var(--wine-700);
+    font-size: 14.5px;
+    font-weight: 800;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.p-card-meta {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #1f1a1d;
+    line-height: 1.35;
+}
+
+.p-card-sub {
+    color: var(--wine-700);
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.p-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 0 14px 12px 14px;
+    flex-wrap: wrap;
+}
+
+.c-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 30px;
+    padding: 0 11px;
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: filter 0.12s;
+    white-space: nowrap;
+}
+.c-btn:hover { filter: brightness(1.09); }
+.c-btn-detail { background: #6b0f27; color: #ffffff; }
+.c-btn-sec { background: #4c1738; color: #ffffff; }
+.c-btn-act { background: #a61b41; color: #ffffff; }
+.c-btn-ok { background: #15803d; color: #ffffff; }
+.c-btn-icon {
+    width: 32px;
+    padding: 0;
+    background: #2b2129;
+    color: #ffffff;
+}
+.c-btn-del {
+    width: 30px;
+    padding: 0;
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err);
+    font-weight: 800;
+    font-size: 13px;
+}
+.c-btn-del:hover { background: #ffe4e6; filter: none; }
+.c-btn svg { width: 14px; height: 14px; fill: currentColor; }
+
+/* ===== PANELS, STATS & TABLES (POHODA STYLE) ===== */
+.panel {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--wine-700);
+    border-radius: 8px;
+    padding: 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 6px rgba(74, 8, 25, 0.08);
+}
+
+.panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.panel-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--wine-900);
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.stat-box {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-left: 5px solid var(--wine-700);
+    border-radius: 8px;
+    padding: 13px 15px;
+    box-shadow: 0 2px 5px rgba(74, 8, 25, 0.07);
+}
+.stat-lbl {
+    font-size: 11px;
+    color: var(--muted);
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 3px;
+}
+.stat-num {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--wine-900);
+}
+
+.tbl-wrap {
+    overflow-x: auto;
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    box-shadow: 0 2px 6px rgba(74, 8, 25, 0.08);
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+
+thead th {
+    text-align: left;
+    padding: 9px 11px;
+    background: linear-gradient(180deg, #96163a 0%, #720e29 100%);
+    color: #ffffff;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    border-right: 1px solid rgba(255,255,255,0.16);
+    white-space: nowrap;
+}
+thead th:last-child { border-right: none; }
+
+tbody td {
+    padding: 9px 11px;
+    border-bottom: 1px solid var(--border-light);
+    vertical-align: middle;
+}
+tbody tr:nth-child(even) td { background: #fcf8f9; }
+tbody tr:hover td { background: #f8e8ed; }
+
+.badge {
+    display: inline-block;
+    padding: 3px 8px;
+    border-radius: 10px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.badge-volna { background: var(--ok-bg); color: #166534; }
+.badge-obsazeno { background: var(--p-bg); color: var(--wine-800); }
+.badge-oprava { background: var(--warn-bg); color: #92400e; }
+
+/* Standard buttons for panels & modals */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 7px 13px;
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: 0.14s;
+    white-space: nowrap;
+}
+.btn-p {
+    background: linear-gradient(180deg, #a1193f 0%, #770f2b 100%);
+    color: #ffffff;
+    border-color: #5b0a20;
+}
+.btn-p:hover { filter: brightness(1.08); }
+.btn-out {
+    background: linear-gradient(180deg, #ffffff 0%, #f5e9ed 100%);
+    border-color: var(--border);
+    color: #3f0716;
+}
+.btn-out:hover { background: #f2dfe5; border-color: var(--wine-600); }
+.btn-danger { background: var(--err); color: #ffffff; }
+.btn-danger:hover { filter: brightness(0.92); }
+.btn-success { background: var(--ok); color: #ffffff; }
+.btn-sm { padding: 4px 9px; font-size: 11.5px; }
+
+/* Forms & Modals */
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+.form-grp { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.form-grp label { font-size: 11.5px; font-weight: 800; color: var(--wine-900); text-transform: uppercase; letter-spacing: 0.02em; }
+.form-grp input, .form-grp select, .form-grp textarea {
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 13px;
+    outline: none;
+    background: #ffffff;
+}
+.form-grp input:focus, .form-grp select:focus, .form-grp textarea:focus {
+    border-color: var(--wine-600);
+    box-shadow: 0 0 0 2px rgba(140, 20, 53, 0.14);
+}
+
+.modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(45, 5, 16, 0.52);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: 0.18s;
+    padding: 16px;
+}
+.modal-bg.active { opacity: 1; pointer-events: auto; }
+.modal {
+    background: #ffffff;
+    width: 100%;
+    max-width: 520px;
+    border: 2px solid var(--wine-800);
+    border-radius: 10px;
+    overflow: hidden;
+    box-shadow: 0 14px 32px rgba(45, 5, 16, 0.35);
+}
+.m-head {
+    padding: 12px 16px;
+    background: linear-gradient(180deg, #98163b 0%, #6f0e28 100%);
+    color: #ffffff;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.m-head h3 { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.02em; }
+.m-close {
+    background: rgba(255,255,255,0.2);
+    border: 1px solid rgba(255,255,255,0.4);
+    color: #ffffff;
+    width: 26px;
+    height: 26px;
+    border-radius: 5px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+.m-close:hover { background: rgba(255,255,255,0.35); }
+.m-body { padding: 16px; max-height: 75vh; overflow-y: auto; }
+.m-foot {
+    padding: 11px 16px;
+    background: var(--subbar);
+    border-top: 1px solid var(--border-light);
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.najemci-box {
+    margin-top: 4px;
+    margin-bottom: 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    overflow: hidden;
+    background: #ffffff;
+}
+.najemci-hdr {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    background: #f8f4f6;
+    border-bottom: 1px solid #d1d5db;
+}
+.najemci-hdr-title {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--wine-900);
+}
+.najemci-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+.najemci-tbl th {
+    background: #ececec;
+    color: #1f2937;
+    font-weight: 700;
+    text-align: left;
+    padding: 6px 8px;
+    border-right: 1px solid #d1d5db;
+    border-bottom: 1px solid #c7ccd1;
+    white-space: nowrap;
+}
+.najemci-tbl th:last-child { border-right: none; }
+.najemci-tbl td {
+    padding: 6px 8px;
+    color: #374151;
+    border-right: 1px solid #e5e7eb;
+    border-bottom: 1px solid #e5e7eb;
+    vertical-align: middle;
+}
+.najemci-tbl td:last-child { border-right: none; text-align: right; white-space: nowrap; }
+.najemci-tbl tr.active-tenant td {
+    background: #fff9fb;
+    font-weight: 600;
+}
+.najemci-add-row {
+    display: grid;
+    grid-template-columns: 1.5fr 1fr 1fr 1.3fr auto;
+    gap: 6px;
+    padding: 8px;
+    background: #fafafa;
+    border-top: 1px solid #e5e7eb;
+    align-items: center;
+}
+.najemci-add-row input {
+    width: 100%;
+    padding: 6px 7px;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    font-size: 12px;
+}
+@media (max-width: 700px) {
+    .najemci-add-row { grid-template-columns: 1fr 1fr; }
+}
+
+.empty-state {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 38px 20px;
+    background: #ffffff;
+    border: 1.5px dashed var(--border);
+    border-radius: 10px;
+    color: var(--muted);
+    font-weight: 600;
+}
+
+/* Reorder tabs list */
+.order-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    background: var(--wine-50);
+    border: 1px solid var(--border-light);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--wine-900);
+}
+
+#contractSheet {
+    background: #ffffff;
+    border: 2px solid var(--wine-700);
+    padding: 36px;
+    border-radius: 10px;
+    max-width: 780px;
+    margin: 0 auto;
+    line-height: 1.65;
+    box-shadow: 0 4px 14px rgba(74, 8, 25, 0.1);
+}
+
+/* ===== INTERACTIVE ARCHITECTURAL FLOOR PLAN ===== */
+.fp-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.fp-facility {
+    background: #ffffff;
+    border: 2px solid var(--wine-800);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 14px rgba(74, 8, 25, 0.14);
+}
+
+.fp-fac-hdr {
+    background: linear-gradient(90deg, #560a1f 0%, #8c1435 55%, #a82047 100%);
+    color: #ffffff;
+    padding: 11px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.fp-fac-title {
+    font-size: 14.5px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+}
+
+.fp-fac-sub {
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.85);
+    margin-top: 2px;
+}
+
+.fp-legend {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.fp-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+}
+
+.fp-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+.fp-dot.volna { background: #22c55e; }
+.fp-dot.obsazeno { background: #fb7185; }
+.fp-dot.oprava { background: #fbbf24; }
+
+.fp-occ-bar {
+    height: 5px;
+    background: #eedee3;
+    width: 100%;
+}
+.fp-occ-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #8c1435 0%, #be264f 100%);
+    transition: width 0.25s ease;
+}
+
+.fp-blueprint {
+    padding: 16px;
+    background-color: #faf5f7;
+    background-image:
+        linear-gradient(to right, rgba(140, 20, 53, 0.07) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(140, 20, 53, 0.07) 1px, transparent 1px);
+    background-size: 24px 24px;
+}
+
+.fp-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.fp-corridor {
+    position: relative;
+    height: 30px;
+    margin: 10px 0 14px 0;
+    background: #ede1e5;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.fp-corridor::before {
+    content: "";
+    position: absolute;
+    left: 16px;
+    right: 16px;
+    top: 50%;
+    border-top: 2px dashed rgba(86, 10, 31, 0.26);
+}
+.fp-corridor span {
+    position: relative;
+    z-index: 1;
+    background: #ede1e5;
+    padding: 2px 12px;
+    font-size: 10.5px;
+    font-weight: 800;
+    letter-spacing: 0.1em;
+    color: #560a1f;
+    text-transform: uppercase;
+}
+
+.fp-unit {
+    position: relative;
+    border-radius: 10px;
+    padding: 10px 10px 14px 14px;
+    border: 2px solid var(--border);
+    background: #ffffff;
+    cursor: pointer;
+    transition: transform 0.12s, box-shadow 0.12s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: 104px;
+    overflow: hidden;
+}
+.fp-unit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(74, 8, 25, 0.18);
+}
+.fp-unit.span-2 {
+    grid-column: span 2;
+}
+.fp-unit::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 6px;
+}
+.fp-unit::after {
+    content: "";
+    position: absolute;
+    left: 28%;
+    right: 28%;
+    bottom: 3px;
+    height: 3px;
+    border-radius: 2px;
+}
+
+.fp-unit.st-volna {
+    background: #e9f9ef;
+    border-color: #15803d;
+}
+.fp-unit.st-volna::before, .fp-unit.st-volna::after { background: #15803d; }
+
+.fp-unit.st-obsazeno {
+    background: #fde9ef;
+    border-color: #9f1239;
+}
+.fp-unit.st-obsazeno::before, .fp-unit.st-obsazeno::after { background: #9f1239; }
+
+.fp-unit.st-oprava {
+    background: #fef3c7;
+    border-color: #d97706;
+}
+.fp-unit.st-oprava::before, .fp-unit.st-oprava::after { background: #d97706; }
+
+.fp-unit-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+}
+.fp-unit-code {
+    font-size: 16px;
+    font-weight: 800;
+    color: #1c191d;
+}
+.fp-unit-type {
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(28, 25, 29, 0.08);
+    color: #1c191d;
+}
+.fp-unit-tenant {
+    font-size: 12px;
+    font-weight: 700;
+    margin: 4px 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.fp-unit.st-volna .fp-unit-tenant { color: #166534; }
+.fp-unit.st-obsazeno .fp-unit-tenant { color: #881337; }
+.fp-unit.st-oprava .fp-unit-tenant { color: #92400e; }
+
+.fp-unit-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+    margin-top: 4px;
+}
+.fp-unit-pin {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #4a3d42;
+}
+.fp-quick-sel {
+    font-size: 10px;
+    font-weight: 800;
+    border-radius: 4px;
+    border: 1px solid rgba(0,0,0,0.2);
+    background: rgba(255,255,255,0.85);
+    color: #1c191d;
+    padding: 2px 4px;
+    cursor: pointer;
+}
+
+.fp-entrance {
+    margin-top: 8px;
+    display: flex;
+    justify-content: center;
+}
+.fp-entrance span {
+    background: #560a1f;
+    color: #ffffff;
+    padding: 5px 18px;
+    border-radius: 7px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 1100px) {
+    .fp-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+    .app-header { height: auto; padding: 8px 10px; flex-wrap: wrap; }
+    .form-row { grid-template-columns: 1fr; }
+    .pohoda-grid { grid-template-columns: 1fr; }
+    .fp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media print {
+    body { display: block; background: #ffffff; overflow: visible; }
+    .app-header, .main-tabs-wrap, .sub-tabs-wrap, .filter-toolbar, .no-print { display: none !important; }
+    .content { padding: 0; }
+    #contractSheet { border: none; padding: 0; max-width: 100%; box-shadow: none; }
+}
+
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<!-- 1. TOP HEADER BAR -->
+<header class="app-header">
+    <div class="hdr-left">
+        <div class="app-logo">M</div>
+        <div class="app-title">MINISKLADY - SPRÁVA</div>
+        <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
+            <span id="syncDot" class="dot"></span>
+            <span id="syncText">v2.8 • Připojování...</span>
+        </div>
+    </div>
+    <div class="hdr-right">
+        <button class="backup-pill" id="backupPill" onclick="exportDataJson()" title="Kliknutím stáhnete zálohu dat (JSON)">
+            Záloha : --.--.---- --:--:-- (0 KB)
+        </button>
+        <div class="user-info">Uživatel: <strong id="hdrUserName">Nepřihlášen</strong></div>
+        <button class="hdr-glass-btn" id="hdrSignInBtn" onclick="firebaseSignInGoogle()" title="Přihlásit se k Firebase účtem premysl.sliva@gmail.com">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+            PŘIHLÁSIT GOOGLE
+        </button>
+        <button class="hdr-glass-btn" onclick="downloadHtmlFile()" title="Stáhnout tuto PC aplikaci jako HTML soubor">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M5 20h14v-2H5v2zm7-18v12.17l3.59-3.58L17 12l-5 5-5-5 1.41-1.41L11 14.17V2h1z"/></svg>
+            STÁHNOUT PC
+        </button>
+    </div>
+</header>
+
+<!-- 2. MAIN HORIZONTAL MENU -->
+<nav class="main-tabs-wrap" id="mainTabsBar" aria-label="Hlavní menu"></nav>
+
+<!-- 3. SUB-MENU BAR -->
+<div class="sub-tabs-wrap" id="subTabsBar">
+    <div class="sub-tabs-left" id="subTabsLeft"></div>
+    <div class="sub-tabs-right">
+        <button class="chrome-btn" onclick="syncAllToCloud()" title="Odeslat aktuální data do cloudu">
+            <svg viewBox="0 0 24 24"><path d="M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z"/></svg>
+            CLOUD SYNC
+        </button>
+        <button class="chrome-btn" onclick="openTabOrderModal()" title="Upravit pořadí hlavních záložek">
+            <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+            POŘADÍ ZÁLOŽEK
+        </button>
+    </div>
+</div>
+
+<!-- 4. FILTER & ACTION TOOLBAR -->
+<div class="filter-toolbar" id="filterToolbar">
+    <div class="depot-pill-wrap">
+        <svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12h-5v-7H9v7H4z"/></svg>
+        <select id="globalSkladFilter" class="depot-select" onchange="onGlobalFilterChange()">
+            <option value="">VŠECHNY SKLADY — KÓJE</option>
+        </select>
+    </div>
+
+    <div class="search-wrap">
+        <input type="text" id="globalSearch" class="search-input" placeholder="Hledat označení kóje, PIN kód, jméno nájemce, telefon, e-mail, popis..." oninput="renderActiveView()">
+        <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+    </div>
+
+    <div class="view-switches">
+        <button class="chrome-btn active" id="modeBtnCards" onclick="setDisplayMode('cards')">
+            <svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm10 0h8v8h-8V3zM3 13h8v8H3v-8zm10 0h8v8h-8v-8z"/></svg>
+            KARTY
+        </button>
+        <button class="chrome-btn" id="modeBtnTable" onclick="setDisplayMode('table')">
+            <svg viewBox="0 0 24 24"><path d="M3 5h18v2H3V5zm0 6h18v2H3v-2zm0 6h18v2H3v-2z"/></svg>
+            TABULKA
+        </button>
+        <button class="chrome-btn" id="modeBtnFloorPlan" onclick="setDisplayMode('floorplan')" title="Interaktivní vizuální půdorys kójí">
+            <svg viewBox="0 0 24 24"><path d="M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-9h6v9zm0-11h-6V5h6v3z"/></svg>
+            PŮDORYS
+        </button>
+        <button class="chrome-btn" onclick="openModal('modalAiParse')" title="AI vytěžení zákazníka z textu e-mailu nebo SMS">
+            <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-5 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>
+            AI PARSER
+        </button>
+    </div>
+
+    <button class="btn-cta-new" id="primaryNewBtn" onclick="onPrimaryNewClick()">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        <span id="primaryNewLabel">NOVÁ</span>
+    </button>
+</div>
+
+<!-- 5. CONTENT AREA -->
+<main class="content">
+    <div id="firebaseBanner" class="banner banner-err hidden">
+        <div id="firebaseBannerText" style="flex:1;min-width:220px;"></div>
+        <button id="firebaseBannerBtn" class="btn btn-p btn-sm hidden" onclick="firebaseSignInGoogle()">Přihlásit se (premysl.sliva@gmail.com)</button>
+    </div>
+
+    <!-- VIEW: KÓJE -->
+    <div id="view-koje">
+        <div id="kojeCardsWrap" class="pohoda-grid"></div>
+        <div id="kojeFloorPlanWrap" class="fp-stack hidden"></div>
+        <div id="kojeTableWrap" class="tbl-wrap hidden">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Označení</th>
+                        <th>Typ</th>
+                        <th>Kód / PIN</th>
+                        <th>Sklad</th>
+                        <th>Stav</th>
+                        <th>Nájemce & Kontakt</th>
+                        <th>Popis</th>
+                        <th>Akce</th>
+                    </tr>
+                </thead>
+                <tbody id="kojeTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- VIEW: ZÁKAZNÍCI / REZERVACE -->
+    <div id="view-rezervace" class="hidden">
+        <div id="rezCardsWrap" class="pohoda-grid"></div>
+        <div id="rezTableWrap" class="tbl-wrap hidden">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Klient</th>
+                        <th>Kontakt</th>
+                        <th>Požadovaný typ</th>
+                        <th>Zpráva</th>
+                        <th>Stav</th>
+                        <th>Akce</th>
+                    </tr>
+                </thead>
+                <tbody id="rezTbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- VIEW: SKLADY -->
+    <div id="view-sklady" class="hidden">
+        <div class="pohoda-grid" id="skladyGrid"></div>
+    </div>
+
+    <!-- VIEW: PŘEHLED (DASHBOARD) -->
+    <div id="view-dashboard" class="hidden">
+        <div class="stats">
+            <div class="stat-box"><div class="stat-lbl">Celkem kójí</div><div class="stat-num" id="statCelkem">0</div></div>
+            <div class="stat-box" style="border-left-color:var(--ok);"><div class="stat-lbl">Volné kóje</div><div class="stat-num" style="color:var(--ok);" id="statVolne">0</div></div>
+            <div class="stat-box" style="border-left-color:var(--wine-600);"><div class="stat-lbl">Obsazené kóje</div><div class="stat-num" style="color:var(--wine-700);" id="statObsazene">0</div></div>
+            <div class="stat-box" style="border-left-color:var(--gold);"><div class="stat-lbl">Obsazenost</div><div class="stat-num" id="statProc">0%</div></div>
+            <div class="stat-box" style="border-left-color:var(--wine-900);"><div class="stat-lbl">Zákazníci & Poptávky</div><div class="stat-num" id="statSklady">0</div></div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">Rychlé akce</h3></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-p" onclick="openModal('modalKoje')">+ Přidat kóji</button>
+                <button class="btn btn-out" onclick="openModal('modalRezervace')">+ Nový zákazník / poptávka</button>
+                <button class="btn btn-out" onclick="openModal('modalAiParse')">Smart AI Text Parser</button>
+                <button class="btn btn-out" onclick="switchView('smlouva')">Vytvořit smlouvu</button>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">Nedávné změny a události</h3></div>
+            <div id="dashEvents"></div>
+        </div>
+    </div>
+
+    <!-- VIEW: SMLOUVA -->
+    <div id="view-smlouva" class="hidden">
+        <div class="panel no-print">
+            <div class="panel-head">
+                <h3 class="panel-title">Příprava smlouvy k tisku</h3>
+                <button class="btn btn-p" onclick="window.print()">Vytisknout / Uložit PDF</button>
+            </div>
+            <div class="form-row">
+                <div class="form-grp"><label>Kóje k pronájmu</label><select id="smlouvaKojeSel" onchange="updateContract()"></select></div>
+                <div class="form-grp"><label>Měsíční nájemné (Kč)</label><input type="number" id="smlouvaCena" value="1500" oninput="updateContract()"></div>
+            </div>
+        </div>
+        <div id="contractSheet">
+            <h2 style="text-align:center;margin-bottom:20px;color:var(--wine-800);text-transform:uppercase;letter-spacing:0.03em;">SMLOUVA O NÁJMU SKLADOVACÍ KÓJE</h2>
+            <p><strong>Pronajímatel:</strong> Minisklady s.r.o., IČO: 12345678, Průmyslová 12, Praha</p>
+            <p><strong>Nájemce:</strong> <span id="cntJmeno">Jan Novák</span>, Telefon: <span id="cntTel">+420 777 111 222</span></p>
+            <hr style="margin:16px 0;border:none;border-top:1px solid var(--border);">
+            <h4>I. Předmět nájmu</h4>
+            <p>Pronajímatel přenechává nájemci do užívání kóji <strong><span id="cntKoje">A01</span></strong> (<span id="cntTyp">Typ M</span>, přístupový kód: <strong><span id="cntKod">-</span></strong>) v areálu <strong><span id="cntSklad">Centrální sklad</span></strong>.</p>
+            <h4 style="margin-top:14px;">II. Nájemné</h4>
+            <p>Nájemné činí <strong><span id="cntCastka">1 500 Kč</span> / měsíčně</strong>.</p>
+            <div style="display:flex;justify-content:space-between;margin-top:35px;align-items:flex-end;flex-wrap:wrap;gap:20px;">
+                <div><p style="margin-bottom:30px;">V Praze dne: <span id="cntDatum"></span></p><div style="border-top:1px solid #333;width:180px;text-align:center;padding-top:4px;">Pronajímatel</div></div>
+                <div style="text-align:center;">
+                    <div class="no-print" style="margin-bottom:6px;">
+                        <canvas id="sigPad" width="220" height="75" style="border:1px dashed var(--border);background:#fcf8f9;border-radius:5px;"></canvas><br>
+                        <button class="btn btn-out btn-sm" onclick="clearSig()">Vymazat podpis</button>
+                    </div>
+                    <div style="border-top:1px solid #333;width:220px;text-align:center;padding-top:4px;">Nájemce</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: UDÁLOSTI -->
+    <div id="view-udalosti" class="hidden">
+        <div class="panel">
+            <div class="panel-head">
+                <h3 class="panel-title">Audit log operací</h3>
+                <button class="btn btn-danger btn-sm" onclick="clearEvents()">Vymazat historii</button>
+            </div>
+            <div class="tbl-wrap">
+                <table>
+                    <thead><tr><th>Čas</th><th>Uživatel</th><th>Akce</th><th>Popis</th></tr></thead>
+                    <tbody id="udalostiTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW: NASTAVENÍ -->
+    <div id="view-nastaveni" class="hidden">
+        <div class="panel">
+            <div class="panel-head">
+                <h3 class="panel-title">Firebase Cloud Firestore Synchronizace</h3>
+                <button class="btn btn-out btn-sm" onclick="syncFetchCloud()">Ověřit připojení</button>
+            </div>
+            <div id="fbAuthBox" style="background:#f8fafc;border:1px solid var(--border);padding:14px;border-radius:8px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                <div>
+                    <div style="font-weight:800;font-size:13.5px;" id="fbAuthTitle">Nepřihlášen k Firebase</div>
+                    <div style="font-size:12.5px;color:var(--muted);margin-top:2px;" id="fbAuthSubtitle">Přednastavený účet pro synchronizaci: <strong>premysl.sliva@gmail.com</strong></div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button id="btnGoogleSignIn" class="btn btn-p" onclick="firebaseSignInGoogle(false)">Přihlásit se jako premysl.sliva@gmail.com</button>
+                    <button id="btnGoogleSignInRedirect" class="btn btn-out" onclick="firebaseSignInGoogle(true)" title="Použijte, pokud prohlížeč blokuje vyskakovací okno">Přihlásit přes přesměrování</button>
+                    <button id="btnGoogleSignOut" class="btn btn-out hidden" onclick="firebaseSignOut()">Odhlásit se</button>
+                </div>
+            </div>
+            <div id="fbStatusCard" style="background:#f0fdf4;border:1px solid #bbf7d0;padding:13px;border-radius:6px;margin-bottom:14px;font-size:13px;color:#166534;">
+                <div style="font-weight:800;font-size:13.5px;margin-bottom:4px;">Živá synchronizace přes Firebase Firestore</div>
+                <div>Veškeré kóje, PIN kódy, sklady, zákazníci, události i fotografie se po přihlášení přenášejí okamžitě mezi PC a Android aplikací.</div>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-p" onclick="syncFetchCloud()">Načíst z Firebase</button>
+                <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
+                <button class="btn btn-out" onclick="location.reload()">Obnovit stránku</button>
+            </div>
+            <div style="margin-top:14px;padding:12px;background:var(--wine-50);border-radius:6px;border:1px solid var(--border-light);font-size:12px;color:var(--muted);">
+                <div><strong>Firebase projekt:</strong> <code>gen-lang-client-0922742151</code></div>
+                <div style="margin-top:3px;"><strong>Firestore databáze:</strong> <code>ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804</code></div>
+                <div id="syncDetailInfo" style="margin-top:4px;"><strong>Stav synchronizace:</strong> čekám na přihlášení Google účtem...</div>
+                <div style="margin-top:6px;font-size:11.5px;">Tip: Pro Google přihlášení otevírejte stránku přes <code>http://localhost:8080/minisklady_pc.html</code> nebo HTTPS web (ne přímo jako <code>file://</code>).</div>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-head"><h3 class="panel-title">Záloha & Stažení</h3></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                <button class="btn btn-p" onclick="downloadHtmlFile()">Stáhnout kompletní minisklady.html do PC</button>
+                <button class="btn btn-out" onclick="exportDataJson()">Exportovat JSON zálohu</button>
+                <label class="btn btn-out" style="cursor:pointer;">Obnovit ze souboru (JSON)<input type="file" accept=".json" style="display:none" onchange="importDataJson(event)"></label>
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ===== MODALS ===== -->
+<div class="modal-bg" id="modalKoje">
+    <div class="modal" style="max-width:740px;">
+        <div class="m-head"><h3 id="mKojeTitle">Nová kóje</h3><button class="m-close" onclick="closeModal('modalKoje')">&times;</button></div>
+        <div class="m-body">
+            <input type="hidden" id="fKojeId">
+            <div class="form-row">
+                <div class="form-grp"><label>Označení (např. A01, S 17003)*</label><input type="text" id="fKojeZnaceni" placeholder="S 17003"></div>
+                <div class="form-grp"><label>Typ</label><select id="fKojeTyp"><option value="S">Typ S (1-2 m²)</option><option value="M" selected>Typ M (3-5 m²)</option><option value="L">Typ L (6-9 m²)</option><option value="XL">Typ XL (10+ m²)</option></select></div>
+            </div>
+            <div class="form-grp">
+                <label>Stav kóje</label>
+                <select id="fKojeStav" onchange="toggleTenant()"><option value="Volná">Volná</option><option value="Obsazeno">Obsazeno</option><option value="Oprava">Oprava</option></select>
+            </div>
+            <div id="fTenant" class="hidden">
+                <div class="form-row">
+                    <div class="form-grp"><label>Jméno aktivního nájemce</label><input type="text" id="fKojeNajemce" placeholder="Brady Martina"></div>
+                    <div class="form-grp"><label>Telefon</label><input type="text" id="fKojeKontakt" placeholder="+420 777 111 222"></div>
+                </div>
+            </div>
+            <div class="form-grp">
+                <label>Popis kóje (vlastnosti, umístění, vybavení)</label>
+                <input type="text" id="fKojePopis" placeholder="Přízemí u vchodu, plocha 4 m²...">
+            </div>
+
+            <!-- NÁJEMCI TABLE (Název | Předáno | Vráceno | Kontejner) -->
+            <div class="najemci-box">
+                <div class="najemci-hdr">
+                    <span class="najemci-hdr-title">Nájemci</span>
+                    <span style="font-size:11px;color:var(--muted);">Prázdné pole „Vráceno“ označuje aktuálního nájemce</span>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="najemci-tbl">
+                        <thead>
+                            <tr>
+                                <th>Název</th>
+                                <th>Předáno</th>
+                                <th>Vráceno</th>
+                                <th>Kontejner</th>
+                                <th style="width:74px;text-align:right;">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody id="najemciTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="najemci-add-row">
+                    <input type="hidden" id="fNajemceEditIdx" value="">
+                    <input type="text" id="fNajemceNazev" placeholder="Název (např. Brady Martina)">
+                    <input type="text" id="fNajemcePredano" placeholder="Předáno (DD.MM.RRRR)">
+                    <input type="text" id="fNajemceVraceno" placeholder="Vráceno (volitelné)">
+                    <input type="text" id="fNajemceKontejner" placeholder="Kontejner (např. Skladový S 17003)">
+                    <button type="button" class="btn btn-p btn-sm" id="btnAddNajemceRow" onclick="saveNajemceRow()">+ Přidat</button>
+                </div>
+            </div>
+
+            <div class="form-grp">
+                <label>Fotografie kóje (synchronizuje se do mobilu)</label>
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+                    <label class="btn btn-out btn-sm" style="cursor:pointer;margin:0;">
+                        Vybrat foto / Nahrát
+                        <input type="file" id="fKojeFotoFile" accept="image/*" style="display:none;" onchange="handleKojeFotoSelect(event)">
+                    </label>
+                    <button type="button" class="btn btn-out btn-sm hidden" id="fKojeFotoRemoveBtn" onclick="removeKojeFoto()">Smazat foto</button>
+                </div>
+                <div id="fKojeFotoPreviewWrap" class="hidden" style="position:relative;width:100%;max-height:160px;overflow:hidden;border-radius:6px;border:1px solid var(--border);margin-bottom:4px;">
+                    <img id="fKojeFotoPreview" src="" alt="Náhled kóje" style="width:100%;height:140px;object-fit:cover;display:block;">
+                </div>
+            </div>
+        </div>
+        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalKoje')">Zrušit</button><button class="btn btn-p" onclick="saveKoje()">Uložit kóji</button></div>
+    </div>
+</div>
+
+<div class="modal-bg" id="modalSklad">
+    <div class="modal">
+        <div class="m-head"><h3 id="mSkladTitle">Nový sklad</h3><button class="m-close" onclick="closeModal('modalSklad')">&times;</button></div>
+        <div class="m-body">
+            <input type="hidden" id="fSkladId">
+            <div class="form-row">
+                <div class="form-grp"><label>Název skladu*</label><input type="text" id="fSkladNazev" placeholder="Centrální sklad"></div>
+                <div class="form-grp"><label>Barva</label><input type="color" id="fSkladBarva" value="#8c1435" style="height:36px;padding:2px;"></div>
+            </div>
+            <div class="form-grp"><label>Adresa / Popis skladu</label><input type="text" id="fSkladPopis" placeholder="Průmyslová 12, Praha"></div>
+            <div class="form-grp">
+                <label>Fotografie budovy / Půdorys</label>
+                <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+                    <label class="btn btn-out btn-sm" style="cursor:pointer;margin:0;">
+                        Vybrat foto / Půdorys
+                        <input type="file" id="fSkladFotoFile" accept="image/*" style="display:none;" onchange="handleSkladFotoSelect(event)">
+                    </label>
+                    <button type="button" class="btn btn-out btn-sm hidden" id="fSkladFotoRemoveBtn" onclick="removeSkladFoto()">Smazat foto</button>
+                </div>
+                <div id="fSkladFotoPreviewWrap" class="hidden" style="position:relative;width:100%;max-height:160px;overflow:hidden;border-radius:6px;border:1px solid var(--border);margin-bottom:4px;">
+                    <img id="fSkladFotoPreview" src="" alt="Náhled skladu" style="width:100%;height:140px;object-fit:cover;display:block;">
+                </div>
+            </div>
+        </div>
+        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalSklad')">Zrušit</button><button class="btn btn-p" onclick="saveSklad()">Uložit sklad</button></div>
+    </div>
+</div>
+
+<div class="modal-bg" id="modalLightbox" onclick="closeModal('modalLightbox')">
+    <div class="modal" style="max-width:720px;background:#260510;color:#fff;" onclick="event.stopPropagation()">
+        <div class="m-head">
+            <h3 id="lightboxTitle">Fotografie</h3>
+            <button class="m-close" onclick="closeModal('modalLightbox')">&times;</button>
+        </div>
+        <div class="m-body" style="text-align:center;padding:14px;background:#1c040c;">
+            <img id="lightboxImg" src="" alt="Detail" style="max-width:100%;max-height:70vh;border-radius:6px;object-fit:contain;">
+        </div>
+    </div>
+</div>
+
+<div class="modal-bg" id="modalRezervace">
+    <div class="modal">
+        <div class="m-head"><h3 id="mRezTitle">Nový zákazník / poptávka</h3><button class="m-close" onclick="closeModal('modalRezervace')">&times;</button></div>
+        <div class="m-body">
+            <input type="hidden" id="fRezId">
+            <div class="form-row">
+                <div class="form-grp"><label>Jméno a příjmení*</label><input type="text" id="fRezJmeno" placeholder="Petr Svoboda"></div>
+                <div class="form-grp"><label>Telefon</label><input type="text" id="fRezTelefon" placeholder="+420 721 333 444"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-grp"><label>E-mail</label><input type="email" id="fRezEmail" placeholder="petr@svoboda.cz"></div>
+                <div class="form-grp"><label>Požadovaný typ</label><select id="fRezTyp"><option value="S">Typ S</option><option value="M" selected>Typ M</option><option value="L">Typ L</option><option value="XL">Typ XL</option></select></div>
+            </div>
+            <div class="form-grp"><label>Stav</label><select id="fRezStav"><option value="Nová">Nová</option><option value="Vyřizuje se">Vyřizuje se</option><option value="Dokončena">Dokončena</option><option value="Stornována">Stornována</option></select></div>
+            <div class="form-grp"><label>Zpráva / Poznámka</label><textarea id="fRezZprava" rows="3" placeholder="Zájem o pronájem na 6 měsíců..."></textarea></div>
+        </div>
+        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalRezervace')">Zrušit</button><button class="btn btn-p" onclick="saveRezervace()">Uložit zákazníka</button></div>
+    </div>
+</div>
+
+<div class="modal-bg" id="modalAiParse">
+    <div class="modal">
+        <div class="m-head"><h3>Smart AI Text Parser</h3><button class="m-close" onclick="closeModal('modalAiParse')">&times;</button></div>
+        <div class="m-body">
+            <p style="font-size:12.5px;color:var(--muted);margin-bottom:10px;">Vložte text poptávky z e-mailu nebo SMS. Systém automaticky vytáhne kontakt i požadovaný typ kóje.</p>
+            <textarea id="aiInput" rows="5" style="width:100%;padding:8px;border:1px solid var(--border);border-radius:5px;" placeholder="Dobrý den, jmenuji se Pavel Dvořák, tel. 602 123 456, pavel@dvorak.cz. Mám zájem o kóji velikosti M v Praze..."></textarea>
+        </div>
+        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalAiParse')">Zrušit</button><button class="btn btn-p" onclick="runAiParse()">Zpracovat a Vytvořit</button></div>
+    </div>
+</div>
+
+<div class="modal-bg" id="modalTabOrder">
+    <div class="modal">
+        <div class="m-head"><h3>Pořadí hlavních záložek</h3><button class="m-close" onclick="closeModal('modalTabOrder')">&times;</button></div>
+        <div class="m-body">
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Upravte pořadí záložek v hlavním vodorovném menu:</p>
+            <div id="tabOrderList"></div>
+        </div>
+        <div class="m-foot">
+            <button class="btn btn-out" onclick="resetTabOrder()">Výchozí pořadí</button>
+            <button class="btn btn-p" onclick="closeModal('modalTabOrder')">Hotovo</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/* =========================================================================
+ * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
+ * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
+ * ========================================================================= */
+const APP_VERSION = "v2.8";
+const APP_VERSION_DATE = "13.12.2026";
+const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
+const FIRESTORE_DATABASE_ID = "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804";
+
+const DEFAULT_CONFIG = {
+    apiKey: "AIzaSyDu_6EoZJgvx664a4CTlW-H8EQo48BRxUA",
+    authDomain: "gen-lang-client-0922742151.firebaseapp.com",
+    projectId: "gen-lang-client-0922742151",
+    storageBucket: "gen-lang-client-0922742151.firebasestorage.app",
+    messagingSenderId: "579016736859",
+    appId: "1:579016736859:web:dec7667351965af6ab7f7e"
+};
+
+let appData = {
+    sklady: [
+        { id: "sklad_1", oznaceni: "Sklad A - Centrální", barva: "#8c1435", popis: "Průmyslová 12, Praha", obrazekUri: "" },
+        { id: "sklad_2", oznaceni: "Sklad B - Sever", barva: "#581c45", popis: "Severní 44, Praha", obrazekUri: "" }
+    ],
+    koje: [
+        { id: "koje_1", znaceni: "A01", kod: "1011", typ: "M", popis: "Přízemí, plocha 4 m²", stav: "Volná", obsazeno: false, najemceJmeno: "", najemceKontakt: "", skladId: "sklad_1" },
+        { id: "koje_2", znaceni: "A02", kod: "1012", typ: "S", popis: "Plocha 2 m², na nářadí", stav: "Obsazeno", obsazeno: true, najemceJmeno: "Jan Novák", najemceKontakt: "+420 777 111 222", skladId: "sklad_1" },
+        { id: "koje_3", znaceni: "B01", kod: "2021", typ: "L", popis: "Plocha 8 m², prostorná", stav: "Volná", obsazeno: false, najemceJmeno: "", najemceKontakt: "", skladId: "sklad_2" }
+    ],
+    rezervace: [
+        { id: "rez_1", jmeno: "Petr Svoboda", email: "petr@svoboda.cz", telefon: "+420 721 333 444", pozadovanyTyp: "M", zprava: "Zájem o pronájem na 3 měsíce", stav: "Nová", datumVytvoreni: Date.now() }
+    ],
+    udalosti: [
+        { id: "ud_1", datumCas: Date.now(), uzivatel: "Systém", typZmeny: "Start", popis: "Aplikace inicializována" }
+    ]
+};
+
+const TAB_DEFS = {
+    koje: {
+        id: 'koje', label: 'KÓJE',
+        icon: '<svg viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15z"/></svg>'
+    },
+    sklady: {
+        id: 'sklady', label: 'SKLADY',
+        icon: '<svg viewBox="0 0 24 24"><path d="M4 21V9l8-6 8 6v12h-5v-7H9v7H4z"/></svg>'
+    },
+    rezervace: {
+        id: 'rezervace', label: 'ZÁKAZNÍCI',
+        icon: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>'
+    },
+    dashboard: {
+        id: 'dashboard', label: 'PŘEHLED',
+        icon: '<svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>'
+    },
+    smlouva: {
+        id: 'smlouva', label: 'SMLOUVY', isNew: true,
+        icon: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>'
+    },
+    udalosti: {
+        id: 'udalosti', label: 'UDÁLOSTI',
+        icon: '<svg viewBox="0 0 24 24"><path d="M19 3h-4.18C14.4 1.84 13.3 1 12 1c-1.3 0-2.4.84-2.82 2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 0c.55 0 1 .45 1 1s-.45 1-1 1-1-.45-1-1 .45-1 1-1zm2 14H7v-2h7v2zm3-4H7v-2h10v2zm0-4H7V7h10v2z"/></svg>'
+    },
+    nastaveni: {
+        id: 'nastaveni', label: 'DATABÁZE',
+        icon: '<svg viewBox="0 0 24 24"><path d="M12 3C7.58 3 4 4.79 4 7s3.58 4 8 4 8-1.79 8-4-3.58-4-8-4zm0 6c-3.87 0-6-1.34-6-2s2.13-2 6-2 6 1.34 6 2-2.13 2-6 2zm-8 3v3c0 2.21 3.58 4 8 4s8-1.79 8-4v-3c0 2.21-3.58 4-8 4s-8-1.79-8-4zm0 5v3c0 2.21 3.58 4 8 4s8-1.79 8-4v-3c0 2.21-3.58 4-8 4s-8-1.79-8-4z"/></svg>'
+    }
+};
+
+const DEFAULT_TAB_ORDER = ['koje', 'sklady', 'rezervace', 'dashboard', 'smlouva', 'udalosti', 'nastaveni'];
+let tabOrder = [...DEFAULT_TAB_ORDER];
+let activeView = 'koje';
+let activeSubTab = { koje: 'ALL', sklady: 'ALL', rezervace: 'ALL' };
+let displayMode = 'cards';
+
+let db = null;
+let isFbActive = false;
+let currentKojeImage = "";
+let currentSkladImage = "";
+let currentKojeNajemci = [];
+
+function normalizeNajemci(raw) {
+    if (!Array.isArray(raw)) return [];
+    return raw.slice(0, 100).map(n => ({
+        nazev: String(n?.nazev || '').trim().slice(0, 200),
+        predano: String(n?.predano || '').trim().slice(0, 50),
+        vraceno: String(n?.vraceno || '').trim().slice(0, 50),
+        kontejner: String(n?.kontejner || '').trim().slice(0, 150)
+    })).filter(n => n.nazev || n.predano || n.vraceno || n.kontejner);
+}
+
+function formatTodayCz() {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return dd + '.' + mm + '.' + d.getFullYear();
+}
+
+function renderNajemciModalTable() {
+    const tb = document.getElementById('najemciTableBody');
+    if (!tb) return;
+    if (!currentKojeNajemci.length) {
+        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">Zatím žádní zapsaní nájemci. Přidejte záznam níže.</td></tr>';
+        return;
+    }
+    tb.innerHTML = currentKojeNajemci.map((n, idx) => {
+        const isActive = !n.vraceno;
+        return `
+            <tr class="${isActive ? 'active-tenant' : ''}">
+                <td>${escapeHtml(n.nazev || '-')}</td>
+                <td>${escapeHtml(n.predano)}</td>
+                <td>${escapeHtml(n.vraceno)}</td>
+                <td>${escapeHtml(n.kontejner)}</td>
+                <td>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 6px;font-size:11px;" onclick="editNajemceRow(${idx})" title="Upravit řádek">&#9998;</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" onclick="delNajemceRow(${idx})" title="Smazat řádek">&times;</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function resetNajemceInputs() {
+    const editIdx = document.getElementById('fNajemceEditIdx');
+    if (editIdx) editIdx.value = '';
+    const nazevEl = document.getElementById('fNajemceNazev');
+    const predanoEl = document.getElementById('fNajemcePredano');
+    const vracenoEl = document.getElementById('fNajemceVraceno');
+    const kontejnerEl = document.getElementById('fNajemceKontejner');
+    const btnEl = document.getElementById('btnAddNajemceRow');
+    if (nazevEl) nazevEl.value = '';
+    if (predanoEl) predanoEl.value = formatTodayCz();
+    if (vracenoEl) vracenoEl.value = '';
+    if (kontejnerEl) {
+        const lastKont = currentKojeNajemci.length ? currentKojeNajemci[currentKojeNajemci.length - 1].kontejner : '';
+        const zn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
+        kontejnerEl.value = lastKont || (zn ? ('Skladový ' + zn) : '');
+    }
+    if (btnEl) btnEl.textContent = '+ Přidat';
+}
+
+function saveNajemceRow() {
+    const nazev = (document.getElementById('fNajemceNazev')?.value || '').trim();
+    const predano = (document.getElementById('fNajemcePredano')?.value || '').trim();
+    const vraceno = (document.getElementById('fNajemceVraceno')?.value || '').trim();
+    const kontejner = (document.getElementById('fNajemceKontejner')?.value || '').trim();
+    if (!nazev) return alert('Zadejte název nájemce.');
+    const entry = { nazev, predano, vraceno, kontejner };
+    const rawIdx = document.getElementById('fNajemceEditIdx')?.value;
+    if (rawIdx !== '' && rawIdx != null && !isNaN(Number(rawIdx)) && currentKojeNajemci[Number(rawIdx)]) {
+        currentKojeNajemci[Number(rawIdx)] = entry;
+    } else {
+        currentKojeNajemci.push(entry);
+    }
+    if (!vraceno) {
+        const najEl = document.getElementById('fKojeNajemce');
+        const stavEl = document.getElementById('fKojeStav');
+        if (najEl) najEl.value = nazev;
+        if (stavEl && stavEl.value === 'Volná') {
+            stavEl.value = 'Obsazeno';
+            toggleTenant();
+        }
+    }
+    renderNajemciModalTable();
+    resetNajemceInputs();
+}
+
+function editNajemceRow(idx) {
+    const n = currentKojeNajemci[idx];
+    if (!n) return;
+    document.getElementById('fNajemceEditIdx').value = String(idx);
+    document.getElementById('fNajemceNazev').value = n.nazev || '';
+    document.getElementById('fNajemcePredano').value = n.predano || '';
+    document.getElementById('fNajemceVraceno').value = n.vraceno || '';
+    document.getElementById('fNajemceKontejner').value = n.kontejner || '';
+    const btnEl = document.getElementById('btnAddNajemceRow');
+    if (btnEl) btnEl.textContent = 'Uložit';
+}
+
+function delNajemceRow(idx) {
+    if (idx < 0 || idx >= currentKojeNajemci.length) return;
+    currentKojeNajemci.splice(idx, 1);
+    renderNajemciModalTable();
+    resetNajemceInputs();
+}
+
+function escapeHtml(str) {
+    return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function safeImageUrl(uri) {
+    const s = String(uri || '').trim();
+    if (!s || s.length > 600000) return '';
+    if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    if (/^https?:\/\/[^\s"'<>`]+$/i.test(s)) return s;
+    return '';
+}
+
+function openLightboxFromEl(el) {
+    if (!el) return;
+    openLightbox(el.getAttribute('data-img') || '', el.getAttribute('data-title') || 'Detail fotografie');
+}
+
+function compressImageFile(file, maxWidth, callback) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+        const img = new Image();
+        img.onload = function() {
+            let w = img.width, h = img.height;
+            if (w > maxWidth || h > maxWidth) {
+                if (w > h) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+                else { w = Math.round((w * maxWidth) / h); h = maxWidth; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            callback(canvas.toDataURL('image/jpeg', 0.75));
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+
+function handleKojeFotoSelect(event) {
+    const file = event.target.files[0]; if (!file) return;
+    compressImageFile(file, 800, function(dataUrl) {
+        currentKojeImage = dataUrl;
+        const p = document.getElementById('fKojeFotoPreview');
+        if (p) p.src = dataUrl;
+        document.getElementById('fKojeFotoPreviewWrap')?.classList.remove('hidden');
+        document.getElementById('fKojeFotoRemoveBtn')?.classList.remove('hidden');
+    });
+}
+function removeKojeFoto() {
+    currentKojeImage = "";
+    const p = document.getElementById('fKojeFotoPreview'); if (p) p.src = "";
+    document.getElementById('fKojeFotoPreviewWrap')?.classList.add('hidden');
+    document.getElementById('fKojeFotoRemoveBtn')?.classList.add('hidden');
+    const inp = document.getElementById('fKojeFotoFile'); if (inp) inp.value = "";
+}
+function handleSkladFotoSelect(event) {
+    const file = event.target.files[0]; if (!file) return;
+    compressImageFile(file, 800, function(dataUrl) {
+        currentSkladImage = dataUrl;
+        const p = document.getElementById('fSkladFotoPreview'); if (p) p.src = dataUrl;
+        document.getElementById('fSkladFotoPreviewWrap')?.classList.remove('hidden');
+        document.getElementById('fSkladFotoRemoveBtn')?.classList.remove('hidden');
+    });
+}
+function removeSkladFoto() {
+    currentSkladImage = "";
+    const p = document.getElementById('fSkladFotoPreview'); if (p) p.src = "";
+    document.getElementById('fSkladFotoPreviewWrap')?.classList.add('hidden');
+    document.getElementById('fSkladFotoRemoveBtn')?.classList.add('hidden');
+    const inp = document.getElementById('fSkladFotoFile'); if (inp) inp.value = "";
+}
+function openLightbox(src, title) {
+    const safeSrc = safeImageUrl(src);
+    if (!safeSrc) return;
+    const img = document.getElementById('lightboxImg');
+    const t = document.getElementById('lightboxTitle');
+    if (img) img.src = safeSrc;
+    if (t) t.textContent = title || "Detail fotografie";
+    openModal('modalLightbox');
+}
+
+/* ===== FIREBASE CLOUD FIRESTORE SYNC ENGINE (v2.5 — Named DB + Google Auth) ===== */
+let fbSdk = null;
+let fbAuth = null;
+let fbDb = null;
+let fbCurrentUser = null;
+let fbUnsubs = [];
+let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), udalosti: new Set() };
+let isSyncBusy = false;
+let lastSyncError = "";
+
+function sanitizeFsId(rawId, prefix) {
+    const cleaned = String(rawId || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '_');
+    return (cleaned && cleaned !== '-1' && cleaned !== 'new' && cleaned.length <= 128)
+        ? cleaned
+        : (prefix + '_' + Date.now());
+}
+
+function updateSyncInfoText(msg) {
+    const el = document.getElementById('syncDetailInfo');
+    if (el) el.innerHTML = '<strong>Stav synchronizace:</strong> ' + escapeHtml(msg);
+}
+
+function showSyncBanner(msg, options = {}) {
+    const b = document.getElementById('firebaseBanner');
+    const t = document.getElementById('firebaseBannerText');
+    const btn = document.getElementById('firebaseBannerBtn');
+    if (t) t.textContent = msg;
+    if (b) {
+        b.classList.remove('hidden', 'banner-err', 'banner-warn');
+        b.classList.add(options.warn ? 'banner-warn' : 'banner-err');
+    }
+    if (btn) {
+        if (options.showSignInBtn) {
+            btn.textContent = options.btnLabel || ('Přihlásit se (' + DEFAULT_GOOGLE_EMAIL + ')');
+            btn.classList.remove('hidden');
+        } else {
+            btn.classList.add('hidden');
+        }
+    }
+}
+
+function hideSyncBanner() {
+    document.getElementById('firebaseBanner')?.classList.add('hidden');
+}
+
+function currentPcActor() {
+    return (fbCurrentUser?.displayName || fbCurrentUser?.email || 'PC Správce');
+}
+
+function updateAuthUi(user) {
+    const title = document.getElementById('fbAuthTitle');
+    const sub = document.getElementById('fbAuthSubtitle');
+    const hdrUser = document.getElementById('hdrUserName');
+    const hdrBtn = document.getElementById('hdrSignInBtn');
+    const btnIn = document.getElementById('btnGoogleSignIn');
+    const btnRedirect = document.getElementById('btnGoogleSignInRedirect');
+    const btnOut = document.getElementById('btnGoogleSignOut');
+    if (user) {
+        const display = user.displayName || user.email || 'Google účet';
+        const isExpected = (user.email || '').toLowerCase() === DEFAULT_GOOGLE_EMAIL.toLowerCase();
+        if (title) title.textContent = 'Přihlášen: ' + display;
+        if (sub) {
+            sub.textContent = (user.email || '') + ' • UID: ' + user.uid.slice(0, 10) + '…' +
+                (isExpected ? ' (synchronizační účet aktivní)' : ' (pozor: jiný účet než ' + DEFAULT_GOOGLE_EMAIL + ')');
+        }
+        if (hdrUser) hdrUser.textContent = user.email || display;
+        hdrBtn?.classList.add('hidden');
+        btnIn?.classList.add('hidden');
+        btnRedirect?.classList.add('hidden');
+        btnOut?.classList.remove('hidden');
+    } else {
+        if (title) title.textContent = 'Nepřihlášen k Firebase';
+        if (sub) sub.textContent = 'Přednastavený účet pro synchronizaci: ' + DEFAULT_GOOGLE_EMAIL + ' (stejný jako v Android aplikaci).';
+        if (hdrUser) hdrUser.textContent = 'Nepřihlášen';
+        hdrBtn?.classList.remove('hidden');
+        btnIn?.classList.remove('hidden');
+        btnRedirect?.classList.remove('hidden');
+        btnOut?.classList.add('hidden');
+    }
+}
+
+function detachFirebaseListeners() {
+    for (const unsub of fbUnsubs) {
+        try { if (typeof unsub === 'function') unsub(); } catch (_) {}
+    }
+    fbUnsubs = [];
+}
+
+function buildSkladPayload(s, isCreate) {
+    const out = {
+        oznaceni: String(s.oznaceni || 'Sklad').trim().slice(0, 200) || 'Sklad',
+        barva: String(s.barva || '#8c1435').trim().slice(0, 32),
+        popis: String(s.popis || '').trim().slice(0, 2000),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    if (s.obrazekUri && String(s.obrazekUri).length <= 600000 && !String(s.obrazekUri).startsWith('file://') && !String(s.obrazekUri).startsWith('content://')) {
+        out.obrazekUri = String(s.obrazekUri);
+    } else if (!isCreate) {
+        out.obrazekUri = null;
+    }
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
+function buildKojePayload(k, isCreate) {
+    const stav = String(k.stav || 'Volná').trim().slice(0, 50) || 'Volná';
+    const out = {
+        znaceni: String(k.znaceni || 'Kóje').trim().slice(0, 100) || 'Kóje',
+        kod: String(k.kod || '').trim().slice(0, 100),
+        typ: String(k.typ || 'M').trim().slice(0, 50),
+        popis: String(k.popis || '').trim().slice(0, 2000),
+        stav,
+        obsazeno: Boolean(k.obsazeno) || stav.toLowerCase() === 'obsazeno',
+        skladId: String(k.skladId || '').trim().slice(0, 128),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    const nm = String(k.najemceJmeno || '').trim().slice(0, 200);
+    const nk = String(k.najemceKontakt || '').trim().slice(0, 200);
+    if (nm) out.najemceJmeno = nm; else if (!isCreate) out.najemceJmeno = null;
+    if (nk) out.najemceKontakt = nk; else if (!isCreate) out.najemceKontakt = null;
+    out.najemci = normalizeNajemci(k.najemci);
+    if (k.obrazekUri && String(k.obrazekUri).length <= 600000 && !String(k.obrazekUri).startsWith('file://') && !String(k.obrazekUri).startsWith('content://')) {
+        out.obrazekUri = String(k.obrazekUri);
+    } else if (!isCreate) {
+        out.obrazekUri = null;
+    }
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
+function buildRezervacePayload(r, isCreate) {
+    const out = {
+        jmeno: String(r.jmeno || 'Zákazník').trim().slice(0, 200) || 'Zákazník',
+        email: String(r.email || '').trim().slice(0, 200),
+        telefon: String(r.telefon || '').trim().slice(0, 100),
+        pozadovanyTyp: String(r.pozadovanyTyp || 'M').trim().slice(0, 50),
+        zprava: String(r.zprava || '').trim().slice(0, 4000),
+        op: String(r.op || '').trim().slice(0, 100),
+        platceDph: Boolean(r.platceDph),
+        smlouvaOdeslana: Boolean(r.smlouvaOdeslana),
+        stav: String(r.stav || 'Nová').trim().slice(0, 50) || 'Nová',
+        datumVytvoreni: Math.trunc(Number(r.datumVytvoreni || Date.now())),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    if (r.datumZahajeni != null && !isNaN(Number(r.datumZahajeni))) out.datumZahajeni = Math.trunc(Number(r.datumZahajeni));
+    if (r.ukonceniPronajmu != null && !isNaN(Number(r.ukonceniPronajmu))) out.ukonceniPronajmu = Math.trunc(Number(r.ukonceniPronajmu));
+    if (r.datumSchuzky != null && !isNaN(Number(r.datumSchuzky))) out.datumSchuzky = Math.trunc(Number(r.datumSchuzky));
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
+function attachFirebaseListeners(uid) {
+    detachFirebaseListeners();
+    if (!fbSdk || !fbDb || !uid) return;
+
+    const userCol = (name) => fbSdk.collection(fbDb, 'users', uid, name);
+
+    const onErr = (label) => (err) => {
+        console.error('Firestore listener error (' + label + '):', err);
+        lastSyncError = err?.message || 'Chyba oprávnění nebo připojení';
+        setSync('off', APP_VERSION + ' • Chyba Firestore');
+        updateSyncInfoText('Chyba (' + label + '): ' + lastSyncError);
+        showSyncBanner('Firebase Firestore chyba (' + label + '): ' + lastSyncError);
+    };
+
+    const markOnline = () => {
+        lastSyncError = '';
+        const nowFmt = new Date().toLocaleTimeString('cs-CZ');
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        updateSyncInfoText('Firebase Firestore živě připojen (' + nowFmt + ') • ' + (appData.koje?.length || 0) + ' kójí, ' + (appData.sklady?.length || 0) + ' skladů, ' + (appData.rezervace?.length || 0) + ' zákazníků');
+        const emailLower = (fbCurrentUser?.email || '').toLowerCase();
+        if (!emailLower || emailLower === DEFAULT_GOOGLE_EMAIL.toLowerCase()) {
+            hideSyncBanner();
+        }
+    };
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('sklady'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                oznaceni: String(x.oznaceni || ''),
+                barva: String(x.barva || '#8c1435'),
+                popis: String(x.popis || ''),
+                obrazekUri: String(x.obrazekUri || '')
+            });
+        });
+        fbKnownIds.sklady = ids;
+        list.sort((a, b) => a.oznaceni.localeCompare(b.oznaceni, 'cs'));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.sklady = list;
+            saveLocal();
+            render();
+        }
+        markOnline();
+    }, onErr('sklady')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('koje'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            const stav = String(x.stav || 'Volná');
+            list.push({
+                id: d.id,
+                znaceni: String(x.znaceni || ''),
+                kod: String(x.kod || ''),
+                typ: String(x.typ || 'M'),
+                popis: String(x.popis || ''),
+                stav,
+                obsazeno: Boolean(x.obsazeno) || stav.toLowerCase() === 'obsazeno',
+                najemceJmeno: String(x.najemceJmeno || ''),
+                najemceKontakt: String(x.najemceKontakt || ''),
+                najemci: normalizeNajemci(x.najemci),
+                skladId: String(x.skladId || ''),
+                obrazekUri: String(x.obrazekUri || '')
+            });
+        });
+        fbKnownIds.koje = ids;
+        list.sort((a, b) => a.znaceni.localeCompare(b.znaceni, 'cs'));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.koje = list;
+            saveLocal();
+            render();
+        }
+        markOnline();
+    }, onErr('koje')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('rezervace'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                jmeno: String(x.jmeno || ''),
+                email: String(x.email || ''),
+                telefon: String(x.telefon || ''),
+                pozadovanyTyp: String(x.pozadovanyTyp || 'M'),
+                zprava: String(x.zprava || ''),
+                op: String(x.op || ''),
+                platceDph: Boolean(x.platceDph),
+                smlouvaOdeslana: Boolean(x.smlouvaOdeslana),
+                stav: String(x.stav || 'Nová'),
+                datumVytvoreni: Number(x.datumVytvoreni || Date.now()),
+                datumZahajeni: x.datumZahajeni ?? null,
+                ukonceniPronajmu: x.ukonceniPronajmu ?? null,
+                datumSchuzky: x.datumSchuzky ?? null
+            });
+        });
+        fbKnownIds.rezervace = ids;
+        list.sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.rezervace = list;
+            saveLocal();
+            render();
+        }
+        markOnline();
+    }, onErr('rezervace')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('udalosti'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                uzivatel: String(x.uzivatel || 'Správce'),
+                typZmeny: String(x.typZmeny || 'Změna'),
+                popis: String(x.popis || ''),
+                datumCas: Number(x.datumCas || Date.now())
+            });
+        });
+        fbKnownIds.udalosti = ids;
+        list.sort((a, b) => (b.datumCas || 0) - (a.datumCas || 0));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.udalosti = list.slice(0, 100);
+            saveLocal();
+            render();
+        }
+        markOnline();
+    }, onErr('udalosti')));
+}
+
+function createGoogleProvider() {
+    const provider = new fbSdk.GoogleAuthProvider();
+    provider.setCustomParameters({
+        login_hint: DEFAULT_GOOGLE_EMAIL,
+        prompt: 'select_account'
+    });
+    return provider;
+}
+
+function formatAuthErrorMessage(err) {
+    const code = err?.code || '';
+    if (code === 'auth/unauthorized-domain') {
+        const host = window.location.hostname || window.location.origin;
+        return 'Doména "' + host + '" není povolena ve Firebase Authentication. Přidejte ji ve Firebase Console (projekt gen-lang-client-0922742151 -> Authentication -> Settings -> Authorized domains -> Add domain: ' + host + ').';
+    }
+    if (code === 'auth/popup-closed-by-user') {
+        return 'Přihlašovací okno Google bylo zavřeno před dokončením přihlášení.';
+    }
+    if (code === 'auth/popup-blocked') {
+        return 'Prohlížeč zablokoval vyskakovací okno. Zkouším přihlášení přes přesměrování...';
+    }
+    return 'Přihlášení přes Google selhalo: ' + (err?.message || err);
+}
+
+async function initFirebaseWeb() {
+    try {
+        if (window.location.protocol === 'file:') {
+            setSync('off', APP_VERSION + ' • Otevřeno z disku (file://)');
+            updateSyncInfoText('Pro Google přihlášení (' + DEFAULT_GOOGLE_EMAIL + ') otevřete stránku přes lokální server (http://localhost) nebo GitHub Pages HTTPS.');
+            showSyncBanner('Stránka je otevřena přímo z disku (file://), kde Google přihlášení nefunguje. Otevřete PC aplikaci přes HTTPS (GitHub Pages) nebo lokální server (python -m http.server 8080 -> http://localhost:8080/minisklady_pc.html).', { showSignInBtn: false });
+        }
+
+        const [appMod, authMod, fsMod] = await Promise.all([
+            import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'),
+            import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
+            import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')
+        ]);
+        fbSdk = { ...appMod, ...authMod, ...fsMod };
+
+        const app = fbSdk.initializeApp(DEFAULT_CONFIG);
+        fbAuth = fbSdk.getAuth(app);
+        fbDb = fbSdk.getFirestore(app, FIRESTORE_DATABASE_ID);
+
+        if (window.location.protocol !== 'file:') {
+            try {
+                await fbSdk.setPersistence(fbAuth, fbSdk.browserLocalPersistence);
+            } catch (pErr) {
+                console.warn('Auth persistence fallback:', pErr);
+            }
+            try {
+                await fbSdk.getRedirectResult(fbAuth);
+            } catch (rErr) {
+                console.error('Redirect sign-in error:', rErr);
+                const msg = formatAuthErrorMessage(rErr);
+                lastSyncError = msg;
+                updateSyncInfoText(msg);
+                showSyncBanner(msg, { showSignInBtn: true });
+            }
+        }
+
+        fbSdk.onAuthStateChanged(fbAuth, async (user) => {
+            fbCurrentUser = user;
+            updateAuthUi(user);
+            if (user) {
+                setSync('', APP_VERSION + ' • Připojování k Firestore...');
+                attachFirebaseListeners(user.uid);
+                const emailLower = (user.email || '').toLowerCase();
+                if (emailLower && emailLower !== DEFAULT_GOOGLE_EMAIL.toLowerCase()) {
+                    showSyncBanner(
+                        'Jste přihlášen jako ' + user.email + ', ale pro synchronizaci s vaším Androidem je nastaven účet ' + DEFAULT_GOOGLE_EMAIL + '.',
+                        { warn: true, showSignInBtn: true, btnLabel: 'Přepnout na ' + DEFAULT_GOOGLE_EMAIL }
+                    );
+                }
+                // If Firestore is completely empty on first sign-in, upload local data once
+                try {
+                    const [sSnap, kSnap, rSnap] = await Promise.all([
+                        fbSdk.getDocs(fbSdk.collection(fbDb, 'users', user.uid, 'sklady')),
+                        fbSdk.getDocs(fbSdk.collection(fbDb, 'users', user.uid, 'koje')),
+                        fbSdk.getDocs(fbSdk.collection(fbDb, 'users', user.uid, 'rezervace'))
+                    ]);
+                    if (sSnap.empty && kSnap.empty && rSnap.empty && ((appData.sklady?.length || 0) > 0 || (appData.koje?.length || 0) > 0)) {
+                        await pushAllLocalToFirestore(false);
+                    }
+                } catch (e) {
+                    console.warn('Initial cloud check notice:', e);
+                }
+            } else {
+                detachFirebaseListeners();
+                setSync('off', APP_VERSION + ' • Nepřihlášen');
+                updateSyncInfoText('Nepřihlášen — klikněte na tlačítko Přihlásit se účtem ' + DEFAULT_GOOGLE_EMAIL + ' pro živou synchronizaci.');
+                if (window.location.protocol !== 'file:') {
+                    showSyncBanner(
+                        'PC aplikace není přihlášená k Firebase. Přihlaste se účtem ' + DEFAULT_GOOGLE_EMAIL + ' pro živou synchronizaci s Androidem (přihlášení zůstane v prohlížeči uložené).',
+                        { showSignInBtn: true, btnLabel: 'Přihlásit se (' + DEFAULT_GOOGLE_EMAIL + ')' }
+                    );
+                }
+            }
+        });
+    } catch (e) {
+        console.error('Firebase init failed:', e);
+        lastSyncError = e?.message || 'Nepodařilo se načíst Firebase SDK';
+        setSync('off', APP_VERSION + ' • Offline');
+        updateSyncInfoText('Offline — ' + lastSyncError);
+    }
+}
+
+async function firebaseSignInGoogle(useRedirect = false) {
+    if (window.location.protocol === 'file:') {
+        alert('Přihlášení přes Google nefunguje při otevření souboru přímo z disku (file://).\n\nOtevřete PC aplikaci přes HTTPS (GitHub Pages) nebo spusťte ve složce:\npython -m http.server 8080\na otevřete http://localhost:8080/minisklady_pc.html');
+        return;
+    }
+    if (!fbSdk || !fbAuth) {
+        await initFirebaseWeb();
+    }
+    if (!fbSdk || !fbAuth) return alert('Firebase SDK se nepodařilo načíst. Zkontrolujte připojení k internetu.');
+    const provider = createGoogleProvider();
+    try {
+        try {
+            await fbSdk.setPersistence(fbAuth, fbSdk.browserLocalPersistence);
+        } catch (_) {}
+        if (useRedirect) {
+            await fbSdk.signInWithRedirect(fbAuth, provider);
+            return;
+        }
+        await fbSdk.signInWithPopup(fbAuth, provider);
+    } catch (e) {
+        console.error('Google sign-in error:', e);
+        if (e?.code === 'auth/popup-blocked' || e?.code === 'auth/operation-not-supported-in-this-environment') {
+            showSyncBanner('Vyskakovací okno bylo zablokováno — přesměrovávám na Google přihlášení (' + DEFAULT_GOOGLE_EMAIL + ')...', { warn: true, showSignInBtn: false });
+            try {
+                await fbSdk.signInWithRedirect(fbAuth, provider);
+                return;
+            } catch (redirErr) {
+                const msg = formatAuthErrorMessage(redirErr);
+                updateSyncInfoText(msg);
+                showSyncBanner(msg, { showSignInBtn: true });
+                alert(msg);
+                return;
+            }
+        }
+        const msg = formatAuthErrorMessage(e);
+        updateSyncInfoText(msg);
+        showSyncBanner(msg, { showSignInBtn: true });
+        if (e?.code !== 'auth/popup-closed-by-user') {
+            alert(msg);
+        }
+    }
+}
+
+async function firebaseSignOut() {
+    if (!fbSdk || !fbAuth) return;
+    detachFirebaseListeners();
+    await fbSdk.signOut(fbAuth);
+}
+
+async function pushAllLocalToFirestore(showAlert = false) {
+    if (!fbCurrentUser || !fbSdk || !fbDb) {
+        if (showAlert) alert('Nejprve se přihlaste účtem Google v záložce DATABÁZE.');
+        return false;
+    }
+    if (isSyncBusy) return false;
+    isSyncBusy = true;
+    try {
+        const uid = fbCurrentUser.uid;
+        const batch = fbSdk.writeBatch(fbDb);
+        let count = 0;
+
+        for (const s of (appData.sklady || [])) {
+            const id = sanitizeFsId(s.id, 'sklad');
+            s.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'sklady', id);
+            if (fbKnownIds.sklady.has(id)) {
+                batch.update(ref, buildSkladPayload(s, false));
+            } else {
+                batch.set(ref, buildSkladPayload(s, true));
+            }
+            count++;
+        }
+        for (const k of (appData.koje || [])) {
+            const id = sanitizeFsId(k.id, 'koje');
+            k.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'koje', id);
+            if (fbKnownIds.koje.has(id)) {
+                batch.update(ref, buildKojePayload(k, false));
+            } else {
+                batch.set(ref, buildKojePayload(k, true));
+            }
+            count++;
+        }
+        for (const r of (appData.rezervace || [])) {
+            const id = sanitizeFsId(r.id, 'rez');
+            r.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'rezervace', id);
+            if (fbKnownIds.rezervace.has(id)) {
+                batch.update(ref, buildRezervacePayload(r, false));
+            } else {
+                batch.set(ref, buildRezervacePayload(r, true));
+            }
+            count++;
+        }
+
+        if (count > 0) {
+            await batch.commit();
+        }
+        lastSyncError = '';
+        const nowFmt = new Date().toLocaleTimeString('cs-CZ');
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        updateSyncInfoText('Synchronizováno s Firebase v ' + nowFmt + ' (' + count + ' záznamů)');
+        hideSyncBanner();
+        if (showAlert) {
+            alert(`Data byla úspěšně nahrána do Firebase Firestore:\n- ${appData.koje.length} kójí\n- ${appData.sklady.length} skladů\n- ${appData.rezervace.length} zákazníků`);
+        }
+        return true;
+    } catch (e) {
+        console.error('Firestore push error:', e);
+        lastSyncError = e?.message || 'chyba zápisu';
+        setSync('off', APP_VERSION + ' • Chyba zápisu');
+        updateSyncInfoText('Chyba odesílání do Firebase: ' + lastSyncError);
+        if (showAlert) alert('Chyba při odesílání do Firebase: ' + lastSyncError);
+        return false;
+    } finally {
+        isSyncBusy = false;
+    }
+}
+
+async function syncSingleDoc(collectionName, item) {
+    if (!fbCurrentUser || !fbSdk || !fbDb || !item) return false;
+    try {
+        const uid = fbCurrentUser.uid;
+        const prefix = collectionName === 'sklady' ? 'sklad' : (collectionName === 'koje' ? 'koje' : 'rez');
+        const id = sanitizeFsId(item.id, prefix);
+        item.id = id;
+        const ref = fbSdk.doc(fbDb, 'users', uid, collectionName, id);
+        const known = fbKnownIds[collectionName]?.has(id);
+        const buildFn = collectionName === 'sklady'
+            ? buildSkladPayload
+            : (collectionName === 'koje' ? buildKojePayload : buildRezervacePayload);
+
+        if (known) {
+            await fbSdk.updateDoc(ref, buildFn(item, false));
+        } else {
+            await fbSdk.setDoc(ref, buildFn(item, true));
+            fbKnownIds[collectionName]?.add(id);
+        }
+        lastSyncError = '';
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        hideSyncBanner();
+        return true;
+    } catch (e) {
+        console.error('Firestore single-doc write error (' + collectionName + '):', e);
+        lastSyncError = e?.message || 'chyba zápisu';
+        setSync('off', APP_VERSION + ' • Chyba zápisu');
+        updateSyncInfoText('Chyba zápisu (' + collectionName + '): ' + lastSyncError);
+        return false;
+    }
+}
+
+async function deleteFirestoreDoc(collectionName, docId) {
+    if (!fbCurrentUser || !fbSdk || !fbDb || !docId) return;
+    try {
+        const cleanId = sanitizeFsId(docId, collectionName);
+        await fbSdk.deleteDoc(fbSdk.doc(fbDb, 'users', fbCurrentUser.uid, collectionName, cleanId));
+    } catch (e) {
+        console.error('Firestore delete error (' + collectionName + '):', e);
+    }
+}
+
+async function writeFirestoreEvent(ev) {
+    if (!fbCurrentUser || !fbSdk || !fbDb || !ev) return;
+    try {
+        const id = sanitizeFsId(ev.id, 'ud');
+        await fbSdk.setDoc(fbSdk.doc(fbDb, 'users', fbCurrentUser.uid, 'udalosti', id), {
+            uzivatel: String(ev.uzivatel || fbCurrentUser.displayName || 'PC').trim().slice(0, 200) || 'PC',
+            typZmeny: String(ev.typZmeny || 'Změna').trim().slice(0, 100) || 'Změna',
+            popis: String(ev.popis || 'Provedena akce').trim().slice(0, 2000) || 'Provedena akce',
+            datumCas: Math.trunc(Number(ev.datumCas || Date.now())),
+            createdAt: fbSdk.serverTimestamp()
+        });
+    } catch (e) {
+        console.warn('Firestore event log notice:', e);
+    }
+}
+
+async function syncFetchCloud() {
+    if (!fbCurrentUser) {
+        switchView('nastaveni');
+        return false;
+    }
+    attachFirebaseListeners(fbCurrentUser.uid);
+    return true;
+}
+
+async function syncPushCloud() {
+    return await pushAllLocalToFirestore(false);
+}
+
+window.addEventListener('DOMContentLoaded', () => {
+    document.title = 'Minisklady ' + APP_VERSION + ' - Správa kójí';
+    loadLocal();
+    loadTabOrder();
+    render();
+    initSigPad();
+    setSync('', APP_VERSION + ' • Připojování...');
+    initFirebaseWeb();
+    document.getElementById('cntDatum').textContent = new Date().toLocaleDateString('cs-CZ');
+});
+
+function loadLocal() {
+    const s = localStorage.getItem('minisklady_data');
+    if (s) { try { appData = JSON.parse(s); } catch(e) {} }
+    updateBackupBadge();
+}
+function saveLocal() {
+    const str = JSON.stringify(appData);
+    localStorage.setItem('minisklady_data', str);
+    localStorage.setItem('minisklady_backup_ts', String(Date.now()));
+    updateBackupBadge();
+}
+function updateBackupBadge() {
+    const el = document.getElementById('backupPill');
+    if (!el) return;
+    const raw = JSON.stringify(appData);
+    const kb = Math.max(1, Math.round(raw.length / 1024));
+    const ts = parseInt(localStorage.getItem('minisklady_backup_ts') || Date.now(), 10);
+    const d = new Date(ts);
+    const fmt = d.toLocaleDateString('cs-CZ') + ' ' + d.toLocaleTimeString('cs-CZ');
+    el.textContent = `Záloha : ${fmt} (${kb} KB)`;
+}
+
+function loadTabOrder() {
+    try {
+        const saved = JSON.parse(localStorage.getItem('minisklady_tab_order') || 'null');
+        if (Array.isArray(saved)) {
+            const filtered = saved.filter(k => Boolean(TAB_DEFS[k]));
+            const missing = DEFAULT_TAB_ORDER.filter(k => !filtered.includes(k));
+            const merged = [...filtered, ...missing];
+            if (merged.length === DEFAULT_TAB_ORDER.length) {
+                tabOrder = merged;
+                saveTabOrder();
+            }
+        }
+    } catch(e) {}
+}
+function saveTabOrder() {
+    localStorage.setItem('minisklady_tab_order', JSON.stringify(tabOrder));
+}
+
+function setSync(cls, txt) {
+    const d = document.getElementById('syncDot');
+    const t = document.getElementById('syncText');
+    if (d) d.className = 'dot ' + cls;
+    if (t) t.textContent = txt;
+}
+
+/* ===== NAVIGATION & HORIZONTAL TABS ===== */
+function renderMainTabs() {
+    const bar = document.getElementById('mainTabsBar');
+    if (!bar) return;
+    const counts = {
+        koje: appData.koje.length,
+        sklady: appData.sklady.length,
+        rezervace: appData.rezervace.length,
+        udalosti: appData.udalosti.length
+    };
+    bar.innerHTML = tabOrder.map(id => {
+        const t = TAB_DEFS[id];
+        const isAct = activeView === id;
+        let badgeHtml = '';
+        if (t.isNew) {
+            badgeHtml = '<span class="tab-count new-yellow">NOVÉ</span>';
+        } else if (typeof counts[id] === 'number') {
+            badgeHtml = `<span class="tab-count">${counts[id]}</span>`;
+        }
+        return `<button class="main-tab ${isAct ? 'active' : ''}" onclick="switchView('${id}')">${t.icon}<span>${t.label}</span>${badgeHtml}</button>`;
+    }).join('');
+}
+
+function renderSubTabs() {
+    const wrap = document.getElementById('subTabsLeft');
+    if (!wrap) return;
+    let items = [];
+    if (activeView === 'koje') {
+        const all = appData.koje.length;
+        const vol = appData.koje.filter(k => k.stav === 'Volná').length;
+        const obs = appData.koje.filter(k => k.stav === 'Obsazeno').length;
+        const opr = appData.koje.filter(k => k.stav === 'Oprava').length;
+        items = [
+            { key: 'ALL', label: 'VŠE', count: all, cls: '' },
+            { key: 'Volná', label: 'VOLNÉ', count: vol, cls: 'green' },
+            { key: 'Obsazeno', label: 'OBSAZENO', count: obs, cls: '' },
+            { key: 'Oprava', label: 'OPRAVA', count: opr, cls: 'amber' }
+        ];
+    } else if (activeView === 'sklady') {
+        const all = appData.sklady.length;
+        const withImg = appData.sklady.filter(s => safeImageUrl(s.obrazekUri)).length;
+        items = [
+            { key: 'ALL', label: 'VŠE', count: all, cls: '' },
+            { key: 'PHOTO', label: 'S FOTOGRAFIÍ', count: withImg, cls: 'green' }
+        ];
+    } else if (activeView === 'rezervace') {
+        const all = appData.rezervace.length;
+        const nov = appData.rezervace.filter(r => r.stav === 'Nová').length;
+        const vyr = appData.rezervace.filter(r => r.stav === 'Vyřizuje se').length;
+        const dok = appData.rezervace.filter(r => r.stav === 'Dokončena' || r.stav === 'Vyřízeno' || r.stav === 'Zpracováno').length;
+        const sto = appData.rezervace.filter(r => r.stav === 'Stornována' || r.stav === 'Storno' || r.stav === 'Zamítnuto').length;
+        items = [
+            { key: 'ALL', label: 'VŠE', count: all, cls: '' },
+            { key: 'Nová', label: 'NOVÉ', count: nov, cls: '' },
+            { key: 'Vyřizuje se', label: 'VYŘIZUJE SE', count: vyr, cls: 'amber' },
+            { key: 'Dokončena', label: 'REALIZOVANÉ', count: dok, cls: 'green' },
+            { key: 'Stornována', label: 'ZRUŠENÉ', count: sto, cls: 'muted' }
+        ];
+    } else if (activeView === 'dashboard') {
+        items = [{ key: 'ALL', label: 'STATISTIKY & PŘEHLED', count: appData.koje.length, cls: '' }];
+    } else if (activeView === 'smlouva') {
+        items = [{ key: 'ALL', label: 'GENERÁTOR SMLOUVY & PODPIS', count: null, cls: '' }];
+    } else if (activeView === 'udalosti') {
+        items = [{ key: 'ALL', label: 'HISTORIE OPERACÍ', count: appData.udalosti.length, cls: '' }];
+    } else if (activeView === 'nastaveni') {
+        items = [{ key: 'ALL', label: 'CLOUD & ZÁLOHA DATABÁZE', count: null, cls: '' }];
+    }
+
+    const cur = activeSubTab[activeView] || 'ALL';
+    wrap.innerHTML = items.map(it => {
+        const badge = it.count !== null ? `<span class="tab-count ${it.cls}">${it.count}</span>` : '';
+        return `<button class="sub-tab ${cur === it.key ? 'active' : ''}" onclick="setSubTab('${it.key}')"><span>${it.label}</span>${badge}</button>`;
+    }).join('');
+}
+
+function setSubTab(key) {
+    activeSubTab[activeView] = key;
+    renderSubTabs();
+    renderActiveView();
+}
+
+function switchView(v) {
+    if (!TAB_DEFS[v]) v = 'koje';
+    activeView = v;
+    ['dashboard', 'koje', 'sklady', 'rezervace', 'smlouva', 'udalosti', 'nastaveni'].forEach(x => {
+        document.getElementById('view-' + x)?.classList.add('hidden');
+    });
+    document.getElementById('view-' + v)?.classList.remove('hidden');
+
+    const newLabels = {
+        koje: 'NOVÁ KÓJE',
+        sklady: 'NOVÝ SKLAD',
+        rezervace: 'NOVÝ ZÁKAZNÍK',
+        dashboard: 'NOVÁ KÓJE',
+        smlouva: 'TISK / PDF',
+        udalosti: 'NOVÁ KÓJE',
+        nastaveni: 'ZÁLOHA JSON'
+    };
+    const lblEl = document.getElementById('primaryNewLabel');
+    if (lblEl) lblEl.textContent = newLabels[v] || 'NOVÁ';
+
+    renderMainTabs();
+    renderSubTabs();
+    populateSelects();
+    renderActiveView();
+    if (v === 'smlouva') updateContract();
+}
+
+function setDisplayMode(mode) {
+    displayMode = mode;
+    document.getElementById('modeBtnCards')?.classList.toggle('active', mode === 'cards');
+    document.getElementById('modeBtnTable')?.classList.toggle('active', mode === 'table');
+    document.getElementById('modeBtnFloorPlan')?.classList.toggle('active', mode === 'floorplan');
+    if (mode === 'floorplan' && activeView !== 'koje') {
+        switchView('koje');
+        return;
+    }
+    renderActiveView();
+}
+
+function onGlobalFilterChange() {
+    renderActiveView();
+}
+
+function onPrimaryNewClick() {
+    if (activeView === 'rezervace') openModal('modalRezervace');
+    else if (activeView === 'sklady') openModal('modalSklad');
+    else if (activeView === 'smlouva') window.print();
+    else if (activeView === 'nastaveni') exportDataJson();
+    else openModal('modalKoje');
+}
+
+function renderActiveView() {
+    if (activeView === 'koje') renderKoje();
+    else if (activeView === 'sklady') renderSklady();
+    else if (activeView === 'rezervace') renderRezervace();
+    else if (activeView === 'udalosti') renderEvents();
+    else if (activeView === 'dashboard') renderStats();
+}
+
+function render() {
+    renderStats();
+    renderMainTabs();
+    renderSubTabs();
+    populateSelects();
+    renderKoje();
+    renderSklady();
+    renderRezervace();
+    renderEvents();
+    updateBackupBadge();
+}
+
+function renderStats() {
+    const tot = appData.koje.length;
+    const vol = appData.koje.filter(k => k.stav === 'Volná').length;
+    const obs = appData.koje.filter(k => k.stav === 'Obsazeno').length;
+    const eCel = document.getElementById('statCelkem');
+    if (eCel) eCel.textContent = tot;
+    const eVol = document.getElementById('statVolne');
+    if (eVol) eVol.textContent = vol;
+    const eObs = document.getElementById('statObsazene');
+    if (eObs) eObs.textContent = obs;
+    const ePro = document.getElementById('statProc');
+    if (ePro) ePro.textContent = (tot ? Math.round((obs / tot) * 100) : 0) + '%';
+    const eSkl = document.getElementById('statSklady');
+    if (eSkl) eSkl.textContent = String(appData.rezervace.length);
+}
+
+function getStavClass(stav) {
+    if (stav === 'Volná') return 'st-volna';
+    if (stav === 'Obsazeno') return 'st-obsazeno';
+    if (stav === 'Oprava') return 'st-oprava';
+    if (stav === 'Nová') return 'st-nova';
+    if (stav === 'Vyřizuje se') return 'st-vyrizuje';
+    if (stav === 'Dokončena' || stav === 'Vyřízeno') return 'st-dokoncena';
+    return 'st-stornovana';
+}
+
+/* ===== RENDER KÓJE ===== */
+function renderKoje() {
+    const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+    const skl = document.getElementById('globalSkladFilter')?.value || '';
+    const sub = activeSubTab.koje || 'ALL';
+
+    const list = appData.koje.filter(k => {
+        const mQ = !q ||
+            (k.znaceni || '').toLowerCase().includes(q) ||
+            (k.kod || '').toLowerCase().includes(q) ||
+            (k.najemceJmeno || '').toLowerCase().includes(q) ||
+            (k.najemceKontakt || '').toLowerCase().includes(q) ||
+            (k.popis || '').toLowerCase().includes(q);
+        const mS = !skl || k.skladId === skl;
+        const mT = sub === 'ALL' || k.stav === sub;
+        return mQ && mS && mT;
+    });
+
+    const cardsWrap = document.getElementById('kojeCardsWrap');
+    const tableWrap = document.getElementById('kojeTableWrap');
+    const floorPlanWrap = document.getElementById('kojeFloorPlanWrap');
+    if (!cardsWrap || !tableWrap) return;
+
+    cardsWrap.classList.toggle('hidden', displayMode !== 'cards');
+    tableWrap.classList.toggle('hidden', displayMode !== 'table');
+    if (floorPlanWrap) floorPlanWrap.classList.toggle('hidden', displayMode !== 'floorplan');
+
+    renderFloorPlan(list, skl);
+
+    if (!list.length) {
+        cardsWrap.innerHTML = '<div class="empty-state">Žádné kóje neodpovídají zvolenému filtru. Klikněte na <strong>+ NOVÁ KÓJE</strong> pro přidání.</div>';
+        document.getElementById('kojeTbody').innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">Žádné kóje k zobrazení.</td></tr>';
+        return;
+    }
+
+    const skladOptions = (selId) => appData.sklady.map(s =>
+        `<option value="${escapeHtml(s.id)}" ${s.id === selId ? 'selected' : ''}>${escapeHtml(s.oznaceni)}</option>`
+    ).join('');
+
+    cardsWrap.innerHTML = list.map(k => {
+        const s = appData.sklady.find(x => x.id === k.skladId);
+        const safeImg = safeImageUrl(k.obrazekUri);
+        const safeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
+        const mainTitle = k.obsazeno && k.najemceJmeno
+            ? k.najemceJmeno
+            : (k.stav === 'Oprava' ? 'Kóje v údržbě / opravě' : 'Volná kóje — připraveno k pronájmu');
+        const metaParts = [];
+        if (k.kod) metaParts.push('PIN ' + k.kod);
+        if (k.najemceKontakt) metaParts.push(k.najemceKontakt);
+        metaParts.push(s ? s.oznaceni : 'Bez skladu');
+
+        return `
+            <div class="p-card">
+                <div class="p-card-hdr">
+                    <span class="p-card-num">${escapeHtml(k.typ || 'M')}</span>
+                    <span class="p-card-code">${escapeHtml(k.znaceni)}</span>
+                    <select class="p-hdr-sel depot" onchange="inlineChangeKojeSklad('${safeId}', this.value)" title="Změnit sklad">
+                        ${skladOptions(k.skladId)}
+                    </select>
+                    <select class="p-hdr-sel status ${getStavClass(k.stav)}" onchange="inlineChangeKojeStav('${safeId}', this.value)" title="Změnit stav">
+                        <option value="Volná" ${k.stav==='Volná'?'selected':''}>VOLNÁ</option>
+                        <option value="Obsazeno" ${k.stav==='Obsazeno'?'selected':''}>OBSAZENO</option>
+                        <option value="Oprava" ${k.stav==='Oprava'?'selected':''}>OPRAVA</option>
+                    </select>
+                </div>
+                <div class="p-card-body">
+                    ${safeImg ? `
+                        <div class="p-card-photo" data-img="${escapeHtml(safeImg)}" data-title="Kóje ${escapeHtml(k.znaceni)}" onclick="openLightboxFromEl(this)">
+                            <img src="${escapeHtml(safeImg)}" alt="Foto ${escapeHtml(k.znaceni)}">
+                            <span>Zvětšit</span>
+                        </div>
+                    ` : ''}
+                    <div class="p-card-title" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</div>
+                    <div class="p-card-meta">${escapeHtml(metaParts.join(' • '))}</div>
+                    <div class="p-card-sub" title="${escapeHtml(k.popis || '')}">Kóje ${escapeHtml(k.znaceni)} — ${escapeHtml(k.popis || 'Bez popisu')}</div>
+                </div>
+                <div class="p-card-actions">
+                    <button class="c-btn c-btn-detail" onclick="editKoje('${safeId}')">Detail</button>
+                    ${k.obsazeno
+                        ? `<button class="c-btn c-btn-sec" onclick="releaseKoje('${safeId}')">Uvolnit</button>`
+                        : `<button class="c-btn c-btn-sec" onclick="quickAssign('${safeId}')">+ Obsadit</button>`
+                    }
+                    <button class="c-btn c-btn-act" onclick="openContractForKoje('${safeId}')">+ Smlouva</button>
+                    <button class="c-btn c-btn-icon" onclick="openContractForKoje('${safeId}', true)" title="Tisk smlouvy">
+                        <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                    </button>
+                    <button class="c-btn c-btn-del" onclick="delKoje('${safeId}')" title="Smazat kóji">&times;</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    document.getElementById('kojeTbody').innerHTML = list.map(k => {
+        const s = appData.sklady.find(x => x.id === k.skladId);
+        const safeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
+        const cls = (k.stav || 'volna').toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+        return `
+            <tr>
+                <td><strong style="color:var(--wine-800);">${escapeHtml(k.znaceni)}</strong></td>
+                <td>Typ ${escapeHtml(k.typ || 'M')}</td>
+                <td><strong>${escapeHtml(k.kod || '-')}</strong></td>
+                <td>${escapeHtml(s ? s.oznaceni : '-')}</td>
+                <td><span class="badge badge-${cls}">${escapeHtml(k.stav)}</span></td>
+                <td>${k.obsazeno ? `<strong>${escapeHtml(k.najemceJmeno || '-')}</strong><br><small style="color:var(--muted);">${escapeHtml(k.najemceKontakt || '')}</small>` : '<span style="color:var(--muted);">-</span>'}</td>
+                <td style="max-width:220px;">${escapeHtml(k.popis || '-')}</td>
+                <td style="white-space:nowrap;">
+                    <button class="c-btn c-btn-detail" style="height:26px;padding:0 9px;font-size:11px;" onclick="editKoje('${safeId}')">Detail</button>
+                    ${k.obsazeno
+                        ? `<button class="c-btn c-btn-sec" style="height:26px;padding:0 9px;font-size:11px;" onclick="releaseKoje('${safeId}')">Uvolnit</button>`
+                        : `<button class="c-btn c-btn-act" style="height:26px;padding:0 9px;font-size:11px;" onclick="quickAssign('${safeId}')">Obsadit</button>`
+                    }
+                    <button class="c-btn c-btn-del" style="height:26px;width:26px;" onclick="delKoje('${safeId}')">&times;</button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+/* ===== RENDER INTERACTIVE FLOOR PLAN ===== */
+function renderFloorPlan(filteredList, selectedSkladId) {
+    const wrap = document.getElementById('kojeFloorPlanWrap');
+    if (!wrap) return;
+
+    const facilities = selectedSkladId
+        ? appData.sklady.filter(s => s.id === selectedSkladId)
+        : (appData.sklady.length ? appData.sklady : [{ id: '', oznaceni: 'Hlavní areál', popis: '' }]);
+
+    const knownIds = new Set(appData.sklady.map(s => s.id));
+    const sections = facilities.map((fac, fIdx) => {
+        const units = filteredList
+            .filter(k => k.skladId === fac.id || (fIdx === 0 && (!k.skladId || !knownIds.has(k.skladId))))
+            .sort((a, b) => (a.znaceni || '').localeCompare(b.znaceni || '', 'cs', { numeric: true }));
+        return { fac, units };
+    }).filter(sec => sec.units.length > 0 || selectedSkladId);
+
+    if (!sections.length) {
+        wrap.innerHTML = '<div class="empty-state">Žádné kóje k zobrazení v půdorysu. Klikněte na <strong>+ NOVÁ KÓJE</strong> pro přidání.</div>';
+        return;
+    }
+
+    wrap.innerHTML = sections.map(({ fac, units }) => {
+        const total = units.length;
+        const vol = units.filter(k => k.stav === 'Volná').length;
+        const obs = units.filter(k => k.stav === 'Obsazeno').length;
+        const opr = units.filter(k => k.stav === 'Oprava').length;
+        const pct = total ? Math.round((obs / total) * 100) : 0;
+
+        // Split units into architectural rows (max 6 column slots per row, XL/L+ take 2 slots)
+        const rows = [];
+        let curRow = [];
+        let usedSlots = 0;
+        units.forEach(u => {
+            const normTyp = (u.typ || 'M').toUpperCase();
+            const slots = (normTyp.startsWith('XL') || normTyp === 'L+') ? 2 : 1;
+            if (usedSlots + slots > 6 && curRow.length) {
+                rows.push(curRow);
+                curRow = [];
+                usedSlots = 0;
+            }
+            curRow.push({ unit: u, slots });
+            usedSlots += slots;
+        });
+        if (curRow.length) rows.push(curRow);
+
+        const rowsHtml = rows.length ? rows.map((row, rIdx) => {
+            const corridor = (rIdx > 0 && rIdx % 2 === 1)
+                ? `<div class="fp-corridor"><span>Průchod / Chodba ${Math.floor(rIdx / 2) + 1}</span></div>`
+                : '';
+            const tiles = row.map(({ unit: k, slots }) => {
+                const stCls = getStavClass(k.stav);
+                const subLbl = (k.stav === 'Obsazeno' && k.najemceJmeno) ? k.najemceJmeno : k.stav;
+                return `
+                    <div class="fp-unit ${stCls} ${slots === 2 ? 'span-2' : ''}" onclick="editKoje('${k.id}')" title="Kóje ${escapeHtml(k.znaceni)} (${escapeHtml(k.stav)}) — kliknutím otevřete detail">
+                        <div class="fp-unit-top">
+                            <span class="fp-unit-code">${escapeHtml(k.znaceni)}</span>
+                            <span class="fp-unit-type">TYP ${escapeHtml(k.typ || 'M')}</span>
+                        </div>
+                        <div class="fp-unit-tenant">${escapeHtml(subLbl)}</div>
+                        <div class="fp-unit-foot">
+                            <span class="fp-unit-pin">${k.kod ? ('PIN ' + escapeHtml(k.kod)) : '&nbsp;'}</span>
+                            <select class="fp-quick-sel" onclick="event.stopPropagation()" onchange="event.stopPropagation(); inlineChangeKojeStav('${k.id}', this.value)" title="Rychlá změna stavu">
+                                <option value="Volná" ${k.stav==='Volná'?'selected':''}>Volná</option>
+                                <option value="Obsazeno" ${k.stav==='Obsazeno'?'selected':''}>Obsazeno</option>
+                                <option value="Oprava" ${k.stav==='Oprava'?'selected':''}>Oprava</option>
+                            </select>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            return `${corridor}<div class="fp-row">${tiles}</div>`;
+        }).join('') : '<div class="empty-state">V tomto areálu nejsou žádné kóje pro zvolený filtr.</div>';
+
+        return `
+            <section class="fp-facility">
+                <div class="fp-fac-hdr">
+                    <div>
+                        <div class="fp-fac-title">${escapeHtml(fac.oznaceni)} — Půdorys (${total} kójí)</div>
+                        ${fac.popis ? `<div class="fp-fac-sub">${escapeHtml(fac.popis)}</div>` : ''}
+                    </div>
+                    <div class="fp-legend">
+                        <span class="fp-pill"><span class="fp-dot volna"></span> Volné: ${vol}</span>
+                        <span class="fp-pill"><span class="fp-dot obsazeno"></span> Obsazeno: ${obs}</span>
+                        <span class="fp-pill"><span class="fp-dot oprava"></span> Oprava: ${opr}</span>
+                        <span class="fp-pill">Obsazenost ${pct}%</span>
+                    </div>
+                </div>
+                <div class="fp-occ-bar"><div class="fp-occ-fill" style="width:${pct}%"></div></div>
+                <div class="fp-blueprint">
+                    ${rowsHtml}
+                    <div class="fp-entrance"><span>Hlavní vstup / Vjezd do areálu</span></div>
+                </div>
+            </section>
+        `;
+    }).join('');
+}
+
+/* ===== RENDER ZÁKAZNÍCI / REZERVACE ===== */
+function renderRezervace() {
+    const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+    const sub = activeSubTab.rezervace || 'ALL';
+
+    const list = appData.rezervace.filter(r => {
+        const mQ = !q ||
+            (r.jmeno || '').toLowerCase().includes(q) ||
+            (r.telefon || '').toLowerCase().includes(q) ||
+            (r.email || '').toLowerCase().includes(q) ||
+            (r.zprava || '').toLowerCase().includes(q);
+        const normStav = (r.stav === 'Vyřízeno' || r.stav === 'Zpracováno')
+            ? 'Dokončena'
+            : ((r.stav === 'Storno' || r.stav === 'Zamítnuto') ? 'Stornována' : r.stav);
+        const mT = sub === 'ALL' || normStav === sub;
+        return mQ && mT;
+    });
+
+    const cardsWrap = document.getElementById('rezCardsWrap');
+    const tableWrap = document.getElementById('rezTableWrap');
+    const tb = document.getElementById('rezTbody');
+    if (!cardsWrap || !tableWrap || !tb) return;
+
+    cardsWrap.classList.toggle('hidden', displayMode !== 'cards');
+    tableWrap.classList.toggle('hidden', displayMode !== 'table');
+
+    if (!list.length) {
+        cardsWrap.innerHTML = '<div class="empty-state">Žádní zákazníci ani poptávky v této záložce.</div>';
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:20px;">Zatím žádné poptávky.</td></tr>';
+        return;
+    }
+
+    cardsWrap.innerHTML = list.map((r, idx) => {
+        const safeId = escapeHtml(sanitizeFsId(r.id, 'rez'));
+        const contactLine = [r.jmeno, r.telefon || 'bez tel.', r.email || 'bez e-mailu'].join(' • ');
+        return `
+            <div class="p-card">
+                <div class="p-card-hdr">
+                    <span class="p-card-num">${idx + 1}</span>
+                    <span class="p-card-code">TYP ${escapeHtml(r.pozadovanyTyp || 'M')}</span>
+                    <select class="p-hdr-sel status ${getStavClass(r.stav)}" onchange="changeRezStav('${safeId}', this.value)">
+                        <option value="Nová" ${r.stav==='Nová'?'selected':''}>NOVÁ</option>
+                        <option value="Vyřizuje se" ${r.stav==='Vyřizuje se'?'selected':''}>VYŘIZUJE SE</option>
+                        <option value="Dokončena" ${(r.stav==='Dokončena'||r.stav==='Vyřízeno'||r.stav==='Zpracováno')?'selected':''}>REALIZOVÁNA</option>
+                        <option value="Stornována" ${(r.stav==='Stornována'||r.stav==='Storno'||r.stav==='Zamítnuto')?'selected':''}>ZRUŠENA</option>
+                    </select>
+                </div>
+                <div class="p-card-body">
+                    <div class="p-card-title">${escapeHtml(r.jmeno)}</div>
+                    <div class="p-card-meta">${escapeHtml(contactLine)}</div>
+                    <div class="p-card-sub" title="${escapeHtml(r.zprava || '')}">Poptávka kóje ${escapeHtml(r.pozadovanyTyp || 'M')} — ${escapeHtml(r.zprava || 'Bez poznámky')}</div>
+                </div>
+                <div class="p-card-actions">
+                    <button class="c-btn c-btn-detail" onclick="editRezervace('${safeId}')">Detail</button>
+                    <button class="c-btn c-btn-act" onclick="assignRezToKoje('${safeId}')">+ Přiřadit kóji</button>
+                    <button class="c-btn c-btn-del" onclick="delRezervace('${safeId}')" title="Smazat zákazníka">&times;</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    tb.innerHTML = list.map(r => {
+        const safeId = escapeHtml(sanitizeFsId(r.id, 'rez'));
+        return `
+        <tr>
+            <td><strong style="color:var(--wine-800);">${escapeHtml(r.jmeno)}</strong></td>
+            <td>${escapeHtml(r.telefon || '-')}<br><span style="font-size:11px;color:var(--muted);">${escapeHtml(r.email || '')}</span></td>
+            <td><span class="badge badge-obsazeno">Typ ${escapeHtml(r.pozadovanyTyp || 'M')}</span></td>
+            <td style="font-size:12px;max-width:240px;">${escapeHtml(r.zprava || '-')}</td>
+            <td>
+                <select onchange="changeRezStav('${safeId}', this.value)" style="padding:4px 6px;font-size:11.5px;border-radius:4px;border:1px solid var(--border);font-weight:700;">
+                    <option value="Nová" ${r.stav==='Nová'?'selected':''}>Nová</option>
+                    <option value="Vyřizuje se" ${r.stav==='Vyřizuje se'?'selected':''}>Vyřizuje se</option>
+                    <option value="Dokončena" ${(r.stav==='Dokončena'||r.stav==='Vyřízeno'||r.stav==='Zpracováno')?'selected':''}>Dokončena</option>
+                    <option value="Stornována" ${(r.stav==='Stornována'||r.stav==='Storno'||r.stav==='Zamítnuto')?'selected':''}>Stornována</option>
+                </select>
+            </td>
+            <td style="white-space:nowrap;">
+                <button class="c-btn c-btn-detail" style="height:26px;padding:0 9px;font-size:11px;" onclick="editRezervace('${safeId}')">Detail</button>
+                <button class="c-btn c-btn-act" style="height:26px;padding:0 9px;font-size:11px;" onclick="assignRezToKoje('${safeId}')">Přiřadit kóji</button>
+                <button class="c-btn c-btn-del" style="height:26px;width:26px;" onclick="delRezervace('${safeId}')">&times;</button>
+            </td>
+        </tr>
+    `;
+    }).join('');
+}
+
+/* ===== RENDER SKLADY ===== */
+function renderSklady() {
+    const c = document.getElementById('skladyGrid');
+    if (!c) return;
+    const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+    const sub = activeSubTab.sklady || 'ALL';
+
+    const list = appData.sklady.filter(s => {
+        const mQ = !q || (s.oznaceni || '').toLowerCase().includes(q) || (s.popis || '').toLowerCase().includes(q);
+        const mSub = sub === 'ALL' || Boolean(safeImageUrl(s.obrazekUri));
+        return mQ && mSub;
+    });
+
+    if (!list.length) {
+        c.innerHTML = '<div class="empty-state">Žádné sklady k zobrazení.</div>';
+        return;
+    }
+
+    c.innerHTML = list.map((s, idx) => {
+        const pocet = appData.koje.filter(k => k.skladId === s.id).length;
+        const vol = appData.koje.filter(k => k.skladId === s.id && k.stav === 'Volná').length;
+        const safeImg = safeImageUrl(s.obrazekUri);
+        const safeId = escapeHtml(sanitizeFsId(s.id, 'sklad'));
+        return `
+            <div class="p-card">
+                <div class="p-card-hdr">
+                    <span class="p-card-num">${idx + 1}</span>
+                    <span class="p-card-code">${escapeHtml(s.oznaceni)}</span>
+                    <span style="margin-left:auto;background:#4f081c;color:#fff;padding:2px 8px;border-radius:5px;font-size:11px;font-weight:800;border:1px solid rgba(255,255,255,0.4);">${pocet} KÓJÍ</span>
+                </div>
+                <div class="p-card-body">
+                    ${safeImg ? `
+                        <div class="p-card-photo" data-img="${escapeHtml(safeImg)}" data-title="${escapeHtml(s.oznaceni)}" onclick="openLightboxFromEl(this)">
+                            <img src="${escapeHtml(safeImg)}" alt="${escapeHtml(s.oznaceni)}">
+                            <span>Zvětšit</span>
+                        </div>
+                    ` : ''}
+                    <div class="p-card-title">${escapeHtml(s.oznaceni)}</div>
+                    <div class="p-card-meta">Volné: ${vol} z ${pocet} kójí</div>
+                    <div class="p-card-sub">${escapeHtml(s.popis || 'Bez adresy a popisu')}</div>
+                </div>
+                <div class="p-card-actions">
+                    <button class="c-btn c-btn-detail" onclick="editSklad('${safeId}')">Detail</button>
+                    <button class="c-btn c-btn-act" onclick="filterBySkladAndShowKoje('${safeId}')">Zobrazit kóje</button>
+                    <button class="c-btn c-btn-del" onclick="delSklad('${safeId}')" title="Smazat sklad">&times;</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function filterBySkladAndShowKoje(skladId) {
+    const sel = document.getElementById('globalSkladFilter');
+    if (sel) sel.value = skladId;
+    switchView('koje');
+}
+
+function renderEvents() {
+    const tb = document.getElementById('udalostiTbody');
+    const de = document.getElementById('dashEvents');
+    const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+    const evs = (appData.udalosti || []).filter(e => !q || (e.popis || '').toLowerCase().includes(q) || (e.typZmeny || '').toLowerCase().includes(q));
+    if (tb) {
+        tb.innerHTML = evs.length ? evs.map(e => `
+            <tr>
+                <td style="white-space:nowrap;">${new Date(e.datumCas).toLocaleString('cs-CZ')}</td>
+                <td><strong>${escapeHtml(e.uzivatel)}</strong></td>
+                <td><span class="badge badge-obsazeno">${escapeHtml(e.typZmeny)}</span></td>
+                <td>${escapeHtml(e.popis)}</td>
+            </tr>
+        `).join('') : '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px;">Žádné události.</td></tr>';
+    }
+    if (de) {
+        const top = (appData.udalosti || []).slice(0, 8);
+        de.innerHTML = top.length ? top.map(e => `
+            <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-light);font-size:12.5px;gap:10px;">
+                <div><span class="badge badge-obsazeno" style="margin-right:6px;">${escapeHtml(e.typZmeny)}</span> <strong>${escapeHtml(e.popis)}</strong></div>
+                <span style="color:var(--muted);font-size:11.5px;white-space:nowrap;">${new Date(e.datumCas).toLocaleString('cs-CZ')}</span>
+            </div>
+        `).join('') : '<div style="color:var(--muted);font-size:12.5px;">Zatím žádné události.</div>';
+    }
+}
+
+function populateSelects() {
+    const gS = document.getElementById('globalSkladFilter');
+    const mS = document.getElementById('fKojeSklad');
+    const smS = document.getElementById('smlouvaKojeSel');
+
+    const prevGlobal = gS ? gS.value : '';
+    const opt = appData.sklady.map(s => `<option value="${escapeHtml(s.id)}">${escapeHtml(s.oznaceni)}</option>`).join('');
+
+    if (gS) {
+        const labelSuffix = activeView === 'rezervace' ? 'ZÁKAZNÍCI' : 'KÓJE';
+        gS.innerHTML = `<option value="">VŠECHNY SKLADY (${appData.sklady.length}) — ${labelSuffix}</option>` + opt;
+        gS.value = prevGlobal;
+    }
+    if (mS) mS.innerHTML = opt;
+    if (smS) {
+        const prevSm = smS.value;
+        smS.innerHTML = appData.koje.map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(k.znaceni)} (${escapeHtml(k.stav)}) - ${escapeHtml(k.najemceJmeno || 'Volná')}</option>`).join('');
+        if (prevSm) smS.value = prevSm;
+    }
+}
+
+/* ===== INLINE CARD ACTIONS ===== */
+function inlineChangeKojeSklad(id, newSkladId) {
+    const k = appData.koje.find(x => x.id === id); if (!k) return;
+    k.skladId = newSkladId;
+    saveLocal(); render(); syncSingleDoc('koje', k);
+    logAction("Přesun", `Kóje ${k.znaceni} přesunuta do jiného skladu`, currentPcActor());
+}
+
+function inlineChangeKojeStav(id, newStav) {
+    const k = appData.koje.find(x => x.id === id); if (!k) return;
+    k.stav = newStav;
+    k.obsazeno = newStav === 'Obsazeno';
+    if (newStav === 'Obsazeno' && !k.najemceJmeno) {
+        const j = prompt("Jméno nájemce pro kóji " + k.znaceni + ":");
+        if (j) {
+            k.najemceJmeno = j.trim();
+            k.najemceKontakt = (prompt("Telefon:") || "").trim();
+        }
+    }
+    saveLocal(); render(); syncSingleDoc('koje', k);
+    logAction("Stav", `Kóje ${k.znaceni} -> ${newStav}`, currentPcActor());
+}
+
+function openContractForKoje(kojeId, autoPrint) {
+    switchView('smlouva');
+    const sel = document.getElementById('smlouvaKojeSel');
+    if (sel) sel.value = kojeId;
+    updateContract();
+    if (autoPrint) setTimeout(() => window.print(), 250);
+}
+
+/* ===== CRUD ACTIONS ===== */
+async function saveKoje() {
+    const id = document.getElementById('fKojeId').value || 'koje_' + Date.now();
+    const znaceni = document.getElementById('fKojeZnaceni').value.trim();
+    if (!znaceni) return alert("Zadejte označení kóje.");
+    const i = appData.koje.findIndex(x => x.id === id);
+    const prev = i >= 0 ? appData.koje[i] : {};
+    const stav = document.getElementById('fKojeStav').value;
+    const najemci = normalizeNajemci(currentKojeNajemci);
+    const activeFromTable = [...najemci].reverse().find(n => !n.vraceno && n.nazev);
+    const manualNajemce = (document.getElementById('fKojeNajemce')?.value || '').trim();
+    const resolvedNajemce = manualNajemce || (activeFromTable ? activeFromTable.nazev : '');
+    const item = {
+        id, znaceni,
+        kod: String(prev.kod || '').trim(),
+        typ: document.getElementById('fKojeTyp').value,
+        skladId: String(prev.skladId || '').trim(),
+        stav, obsazeno: stav === 'Obsazeno',
+        najemceJmeno: (stav === 'Obsazeno' || activeFromTable) ? resolvedNajemce : '',
+        najemceKontakt: stav === 'Obsazeno' ? (document.getElementById('fKojeKontakt')?.value || '').trim() : '',
+        najemci,
+        popis: document.getElementById('fKojePopis').value.trim(),
+        obrazekUri: currentKojeImage || ""
+    };
+    if (i >= 0) appData.koje[i] = item; else appData.koje.push(item);
+    saveLocal();
+    closeModal('modalKoje'); render();
+    await syncSingleDoc('koje', item);
+    await logAction(i >= 0 ? "Úprava" : "Přidání", `Kóje ${znaceni}`, currentPcActor());
+}
+
+function editKoje(id) {
+    const k = appData.koje.find(x => x.id === id); if (!k) return;
+    populateSelects();
+    document.getElementById('fKojeId').value = k.id;
+    document.getElementById('fKojeZnaceni').value = k.znaceni;
+    document.getElementById('fKojeTyp').value = k.typ || 'M';
+    document.getElementById('fKojeStav').value = k.stav || 'Volná';
+    document.getElementById('fKojeNajemce').value = k.najemceJmeno || '';
+    document.getElementById('fKojeKontakt').value = k.najemceKontakt || '';
+    document.getElementById('fKojePopis').value = k.popis || '';
+    currentKojeNajemci = normalizeNajemci(k.najemci);
+    renderNajemciModalTable();
+    resetNajemceInputs();
+    currentKojeImage = k.obrazekUri || '';
+    if (currentKojeImage) {
+        const p = document.getElementById('fKojeFotoPreview'); if (p) p.src = safeImageUrl(currentKojeImage);
+        document.getElementById('fKojeFotoPreviewWrap')?.classList.remove('hidden');
+        document.getElementById('fKojeFotoRemoveBtn')?.classList.remove('hidden');
+    } else {
+        removeKojeFoto();
+    }
+    document.getElementById('mKojeTitle').textContent = "Detail kóje " + k.znaceni;
+    toggleTenant(); openModal('modalKoje');
+}
+
+async function delKoje(id) {
+    const k = appData.koje.find(x => x.id === id); if (!k || !confirm(`Smazat kóji ${k.znaceni}?`)) return;
+    appData.koje = appData.koje.filter(x => x.id !== id);
+    saveLocal(); render();
+    await deleteFirestoreDoc('koje', id);
+    await logAction("Smazání", `Kóje ${k.znaceni}`, currentPcActor());
+}
+
+async function releaseKoje(id) {
+    const k = appData.koje.find(x => x.id === id); if (!k || !confirm(`Uvolnit kóji ${k.znaceni}?`)) return;
+    k.stav = 'Volná'; k.obsazeno = false; k.najemceJmeno = ''; k.najemceKontakt = '';
+    saveLocal(); render();
+    await syncSingleDoc('koje', k);
+    await logAction("Uvolnění", `Uvolněna kóje ${k.znaceni}`, currentPcActor());
+}
+
+async function quickAssign(id) {
+    const j = prompt("Jméno nájemce:"); if (!j) return;
+    const t = prompt("Telefon:") || "";
+    const k = appData.koje.find(x => x.id === id); if (!k) return;
+    k.stav = 'Obsazeno'; k.obsazeno = true; k.najemceJmeno = j.trim(); k.najemceKontakt = t.trim();
+    saveLocal(); render();
+    await syncSingleDoc('koje', k);
+    await logAction("Obsazení", `Kóje ${k.znaceni} -> ${j}`, currentPcActor());
+}
+
+async function saveSklad() {
+    const id = document.getElementById('fSkladId').value || 'sklad_' + Date.now();
+    const oznaceni = document.getElementById('fSkladNazev').value.trim();
+    if (!oznaceni) return alert("Zadejte název skladu.");
+    const item = {
+        id, oznaceni,
+        barva: document.getElementById('fSkladBarva').value,
+        popis: document.getElementById('fSkladPopis').value.trim(),
+        obrazekUri: currentSkladImage || ""
+    };
+    const i = appData.sklady.findIndex(x => x.id === id);
+    if (i >= 0) appData.sklady[i] = item; else appData.sklady.push(item);
+    saveLocal(); closeModal('modalSklad'); render();
+    await syncSingleDoc('sklady', item);
+    await logAction(i >= 0 ? "Úprava skladu" : "Nový sklad", oznaceni, currentPcActor());
+}
+
+function editSklad(id) {
+    const s = appData.sklady.find(x => x.id === id); if (!s) return;
+    document.getElementById('fSkladId').value = s.id;
+    document.getElementById('fSkladNazev').value = s.oznaceni;
+    document.getElementById('fSkladBarva').value = s.barva || '#8c1435';
+    document.getElementById('fSkladPopis').value = s.popis || '';
+    currentSkladImage = s.obrazekUri || '';
+    if (currentSkladImage) {
+        const p = document.getElementById('fSkladFotoPreview'); if (p) p.src = safeImageUrl(currentSkladImage);
+        document.getElementById('fSkladFotoPreviewWrap')?.classList.remove('hidden');
+        document.getElementById('fSkladFotoRemoveBtn')?.classList.remove('hidden');
+    } else {
+        removeSkladFoto();
+    }
+    document.getElementById('mSkladTitle').textContent = "Detail skladu";
+    openModal('modalSklad');
+}
+
+async function delSklad(id) {
+    const s = appData.sklady.find(x => x.id === id); if (!s || !confirm(`Smazat sklad ${s.oznaceni}?`)) return;
+    appData.sklady = appData.sklady.filter(x => x.id !== id);
+    saveLocal(); render();
+    await deleteFirestoreDoc('sklady', id);
+    await logAction("Smazání skladu", s.oznaceni, currentPcActor());
+}
+
+async function saveRezervace() {
+    const id = document.getElementById('fRezId').value || ('rez_' + Date.now());
+    const jmeno = document.getElementById('fRezJmeno').value.trim();
+    if (!jmeno) return alert("Zadejte jméno klienta.");
+    const i = appData.rezervace.findIndex(x => x.id === id);
+    const prev = i >= 0 ? appData.rezervace[i] : {};
+    const item = {
+        ...prev,
+        id, jmeno,
+        telefon: document.getElementById('fRezTelefon').value.trim(),
+        email: document.getElementById('fRezEmail').value.trim(),
+        pozadovanyTyp: document.getElementById('fRezTyp').value,
+        zprava: document.getElementById('fRezZprava').value.trim(),
+        stav: document.getElementById('fRezStav').value || 'Nová',
+        datumVytvoreni: prev.datumVytvoreni || Date.now()
+    };
+    if (i >= 0) appData.rezervace[i] = item; else appData.rezervace.push(item);
+    saveLocal(); closeModal('modalRezervace'); render();
+    await syncSingleDoc('rezervace', item);
+    await logAction(i >= 0 ? "Úprava klienta" : "Nový klient", jmeno, currentPcActor());
+}
+
+function editRezervace(id) {
+    const r = appData.rezervace.find(x => x.id === id); if (!r) return;
+    document.getElementById('fRezId').value = r.id;
+    document.getElementById('fRezJmeno').value = r.jmeno || '';
+    document.getElementById('fRezTelefon').value = r.telefon || '';
+    document.getElementById('fRezEmail').value = r.email || '';
+    document.getElementById('fRezTyp').value = r.pozadovanyTyp || 'M';
+    document.getElementById('fRezStav').value = r.stav === 'Vyřízeno' ? 'Dokončena' : (r.stav === 'Storno' ? 'Stornována' : (r.stav || 'Nová'));
+    document.getElementById('fRezZprava').value = r.zprava || '';
+    document.getElementById('mRezTitle').textContent = "Detail zákazníka";
+    openModal('modalRezervace');
+}
+
+async function delRezervace(id) {
+    const r = appData.rezervace.find(x => x.id === id); if (!r || !confirm(`Smazat zákazníka ${r.jmeno}?`)) return;
+    appData.rezervace = appData.rezervace.filter(x => x.id !== id);
+    saveLocal(); render();
+    await deleteFirestoreDoc('rezervace', id);
+    await logAction("Smazání klienta", r.jmeno, currentPcActor());
+}
+
+async function changeRezStav(id, s) {
+    const r = appData.rezervace.find(x => x.id === id); if (!r) return;
+    r.stav = s; saveLocal(); render();
+    await syncSingleDoc('rezervace', r);
+}
+
+async function assignRezToKoje(rezId) {
+    const r = appData.rezervace.find(x => x.id === rezId); if (!r) return;
+    const vol = appData.koje.filter(k => k.stav === 'Volná');
+    if (!vol.length) return alert("Bohužel není volná žádná kóje.");
+    const sel = prompt(`Přiřadit kóji pro ${r.jmeno}:\n` + vol.map((k, i) => `${i+1}. Kóje ${k.znaceni} (Typ ${k.typ})`).join('\n'), "1");
+    const idx = parseInt(sel, 10) - 1;
+    if (isNaN(idx) || idx < 0 || idx >= vol.length) return;
+    const t = vol[idx];
+    t.stav = 'Obsazeno'; t.obsazeno = true; t.najemceJmeno = r.jmeno; t.najemceKontakt = r.telefon || r.email;
+    r.stav = 'Dokončena';
+    saveLocal(); render();
+    await Promise.all([syncSingleDoc('koje', t), syncSingleDoc('rezervace', r)]);
+    await logAction("Přiřazení", `Kóje ${t.znaceni} -> ${r.jmeno}`, currentPcActor());
+    alert(`Kóje ${t.znaceni} byla úspěšně přiřazena klientovi ${r.jmeno}.`);
+}
+
+async function runAiParse() {
+    const txt = document.getElementById('aiInput').value.trim(); if (!txt) return;
+    const tel = (txt.match(/(\+?\d{3}\s*)?(\d{3}\s*\d{3}\s*\d{3})/) || [''])[0].trim();
+    const eml = (txt.match(/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/) || [''])[0];
+    let jmeno = 'Nový zájemce';
+    const nm = txt.match(/(?:jmenuji se|jsem|pan|paní)\s+([A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+\s+[A-ZÁČĎÉĚÍŇÓŘŠŤÚŮÝŽ][a-záčďéěíňóřšťúůýž]+)/i);
+    if (nm) jmeno = nm[1];
+    let typ = 'M';
+    if (/typ\s*s|1-2\s*m|mal/i.test(txt)) typ = 'S';
+    else if (/typ\s*l|velk|6-9\s*m/i.test(txt)) typ = 'L';
+    else if (/xl|10\s*m/i.test(txt)) typ = 'XL';
+
+    const item = { id: 'rez_' + Date.now(), jmeno, telefon: tel, email: eml, pozadovanyTyp: typ, zprava: txt, stav: 'Nová', datumVytvoreni: Date.now() };
+    appData.rezervace.push(item); saveLocal();
+    await syncSingleDoc('rezervace', item);
+    await logAction("AI Parser", `Vytvořena poptávka: ${jmeno}`, currentPcActor());
+    closeModal('modalAiParse'); switchView('rezervace');
+    alert(`Poptávka vytvořena:\nJméno: ${jmeno}\nTel: ${tel || '-'}\nE-mail: ${eml || '-'}\nTyp: ${typ}`);
+}
+
+async function syncAllToCloud() {
+    if (!fbCurrentUser) {
+        switchView('nastaveni');
+        alert('Nejprve se prosím přihlaste účtem Google v záložce DATABÁZE.');
+        return;
+    }
+    setSync('', APP_VERSION + ' • Synchronizuji s Firebase...');
+    await pushAllLocalToFirestore(true);
+}
+
+/* ===== TAB REORDERING ===== */
+function openTabOrderModal() {
+    renderTabOrderList();
+    openModal('modalTabOrder');
+}
+function renderTabOrderList() {
+    const el = document.getElementById('tabOrderList'); if (!el) return;
+    el.innerHTML = tabOrder.map((id, i) => `
+        <div class="order-row">
+            <span>${i + 1}. ${TAB_DEFS[id].label}</span>
+            <div style="display:flex;gap:4px;">
+                <button class="btn btn-out btn-sm" ${i===0?'disabled':''} onclick="moveTab(${i}, -1)">&uarr;</button>
+                <button class="btn btn-out btn-sm" ${i===tabOrder.length-1?'disabled':''} onclick="moveTab(${i}, 1)">&darr;</button>
+            </div>
+        </div>
+    `).join('');
+}
+function moveTab(idx, dir) {
+    const n = idx + dir;
+    if (n < 0 || n >= tabOrder.length) return;
+    const tmp = tabOrder[idx]; tabOrder[idx] = tabOrder[n]; tabOrder[n] = tmp;
+    saveTabOrder(); renderMainTabs(); renderTabOrderList();
+}
+function resetTabOrder() {
+    tabOrder = [...DEFAULT_TAB_ORDER];
+    saveTabOrder(); renderMainTabs(); renderTabOrderList();
+}
+
+/* ===== CONTRACT & SIGNATURE ===== */
+function updateContract() {
+    const kId = document.getElementById('smlouvaKojeSel').value;
+    const k = appData.koje.find(x => x.id === kId);
+    const s = k ? appData.sklady.find(x => x.id === k.skladId) : null;
+    const c = document.getElementById('smlouvaCena').value || 0;
+    document.getElementById('cntKoje').textContent = k ? k.znaceni : 'A01';
+    document.getElementById('cntTyp').textContent = k ? `Typ ${k.typ}` : 'Typ M';
+    document.getElementById('cntKod').textContent = (k && k.kod) ? k.kod : '-';
+    document.getElementById('cntSklad').textContent = s ? s.oznaceni : 'Centrální sklad';
+    document.getElementById('cntJmeno').textContent = (k && k.najemceJmeno) ? k.najemceJmeno : 'Jan Novák';
+    document.getElementById('cntTel').textContent = (k && k.najemceKontakt) ? k.najemceKontakt : '+420 777 111 222';
+    document.getElementById('cntCastka').textContent = parseInt(c, 10).toLocaleString('cs-CZ') + ' Kč';
+}
+
+function initSigPad() {
+    const c = document.getElementById('sigPad'); if (!c) return;
+    const ctx = c.getContext('2d'); let draw = false;
+    ctx.strokeStyle = '#560a1f'; ctx.lineWidth = 2;
+    const pos = e => {
+        const r = c.getBoundingClientRect();
+        const x = e.touches ? e.touches[0].clientX : e.clientX;
+        const y = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: x - r.left, y: y - r.top };
+    };
+    c.addEventListener('mousedown', e => { draw = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); });
+    c.addEventListener('mousemove', e => { if (!draw) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); });
+    window.addEventListener('mouseup', () => { draw = false; });
+    c.addEventListener('touchstart', e => { draw = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); });
+    c.addEventListener('touchmove', e => { if (!draw) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); e.preventDefault(); });
+    c.addEventListener('touchend', () => { draw = false; });
+}
+function clearSig() {
+    const c = document.getElementById('sigPad'); if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
+}
+
+async function logAction(typZmeny, popis, uzivatel) {
+    const ev = { id: 'ud_' + Date.now(), datumCas: Date.now(), uzivatel, typZmeny, popis };
+    appData.udalosti.unshift(ev);
+    if (appData.udalosti.length > 100) appData.udalosti.pop();
+    saveLocal();
+    await writeFirestoreEvent(ev);
+}
+function clearEvents() {
+    if (!confirm("Smazat historii událostí?")) return;
+    const toDel = [...(appData.udalosti || [])];
+    appData.udalosti = []; saveLocal(); render();
+    toDel.forEach(ev => deleteFirestoreDoc('udalosti', ev.id));
+}
+
+/* ===== BACKUP & DOWNLOAD ===== */
+function downloadHtmlFile() {
+    const h = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    const b = new Blob([h], { type: 'text/html;charset=utf-8' });
+    const u = URL.createObjectURL(b);
+    const a = document.createElement('a'); a.href = u; a.download = 'minisklady.html';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(u);
+}
+function exportDataJson() {
+    const a = document.createElement('a');
+    a.href = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData, null, 2));
+    a.download = `minisklady_zaloha_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    localStorage.setItem('minisklady_backup_ts', String(Date.now()));
+    updateBackupBadge();
+}
+function importDataJson(e) {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = ev => {
+        try {
+            const p = JSON.parse(ev.target.result);
+            if (!p || !Array.isArray(p.koje) || !Array.isArray(p.sklady)) {
+                return alert("Neplatný formát JSON zálohy (chybí pole koje/sklady).");
+            }
+            appData = {
+                sklady: p.sklady.map(s => ({
+                    id: sanitizeFsId(s?.id, 'sklad'),
+                    oznaceni: String(s?.oznaceni || 'Sklad').slice(0, 200),
+                    barva: String(s?.barva || '#8c1435').slice(0, 32),
+                    popis: String(s?.popis || '').slice(0, 2000),
+                    obrazekUri: safeImageUrl(s?.obrazekUri)
+                })),
+                koje: p.koje.map(k => ({
+                    id: sanitizeFsId(k?.id, 'koje'),
+                    znaceni: String(k?.znaceni || 'Kóje').slice(0, 100),
+                    kod: String(k?.kod || '').slice(0, 100),
+                    typ: String(k?.typ || 'M').slice(0, 50),
+                    popis: String(k?.popis || '').slice(0, 2000),
+                    stav: String(k?.stav || 'Volná').slice(0, 50),
+                    obsazeno: Boolean(k?.obsazeno),
+                    najemceJmeno: String(k?.najemceJmeno || '').slice(0, 200),
+                    najemceKontakt: String(k?.najemceKontakt || '').slice(0, 200),
+                    najemci: normalizeNajemci(k?.najemci),
+                    skladId: String(k?.skladId || '').slice(0, 128),
+                    obrazekUri: safeImageUrl(k?.obrazekUri)
+                })),
+                rezervace: Array.isArray(p.rezervace) ? p.rezervace.map(rz => ({
+                    id: sanitizeFsId(rz?.id, 'rez'),
+                    jmeno: String(rz?.jmeno || 'Zákazník').slice(0, 200),
+                    email: String(rz?.email || '').slice(0, 200),
+                    telefon: String(rz?.telefon || '').slice(0, 100),
+                    pozadovanyTyp: String(rz?.pozadovanyTyp || 'M').slice(0, 50),
+                    zprava: String(rz?.zprava || '').slice(0, 4000),
+                    stav: String(rz?.stav || 'Nová').slice(0, 50),
+                    datumVytvoreni: Number(rz?.datumVytvoreni || Date.now())
+                })) : [],
+                udalosti: Array.isArray(p.udalosti) ? p.udalosti.slice(0, 100) : []
+            };
+            saveLocal(); render(); syncPushCloud();
+            alert("Data byla bezpečně obnovena ze zálohy.");
+        } catch(err) { alert("Chyba při čtení: " + err.message); }
+    };
+    r.readAsText(f);
+}
+
+/* ===== MODAL HELPERS ===== */
+function openModal(id) {
+    document.getElementById(id)?.classList.add('active');
+    if (id === 'modalKoje' && !document.getElementById('fKojeId').value) {
+        populateSelects();
+        currentKojeNajemci = [];
+        renderNajemciModalTable();
+        resetNajemceInputs();
+    }
+}
+function closeModal(id) {
+    document.getElementById(id)?.classList.remove('active');
+    if (id === 'modalKoje') {
+        document.getElementById('fKojeId').value = '';
+        document.getElementById('fKojeZnaceni').value = '';
+        document.getElementById('fKojeNajemce').value = '';
+        document.getElementById('fKojeKontakt').value = '';
+        document.getElementById('fKojePopis').value = '';
+        document.getElementById('fKojeStav').value = 'Volná';
+        document.getElementById('mKojeTitle').textContent = 'Nová kóje';
+        currentKojeNajemci = [];
+        renderNajemciModalTable();
+        resetNajemceInputs();
+        toggleTenant();
+        removeKojeFoto();
+    } else if (id === 'modalSklad') {
+        document.getElementById('fSkladId').value = '';
+        document.getElementById('fSkladNazev').value = '';
+        document.getElementById('fSkladPopis').value = '';
+        document.getElementById('mSkladTitle').textContent = 'Nový sklad';
+        removeSkladFoto();
+    } else if (id === 'modalRezervace') {
+        document.getElementById('fRezId').value = '';
+        document.getElementById('fRezJmeno').value = '';
+        document.getElementById('fRezTelefon').value = '';
+        document.getElementById('fRezEmail').value = '';
+        document.getElementById('fRezZprava').value = '';
+        document.getElementById('fRezStav').value = 'Nová';
+        document.getElementById('mRezTitle').textContent = 'Nový zákazník / poptávka';
+    }
+}
+function toggleTenant() {
+    const s = document.getElementById('fKojeStav').value;
+    const el = document.getElementById('fTenant');
+    if (s === 'Obsazeno') el.classList.remove('hidden'); else el.classList.add('hidden');
+}
+</script>
+</body>
+</html>

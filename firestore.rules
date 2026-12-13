@@ -1,0 +1,167 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Zero-Trust Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalInt(data, field) {
+      return !(field in data) || data[field] == null || data[field] is int;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidSklad(data) {
+      return data.oznaceni is string && data.oznaceni.size() >= 1 && data.oznaceni.size() <= 200 &&
+             data.barva is string && data.barva.size() <= 32 &&
+             data.popis is string && data.popis.size() <= 2000 &&
+             isValidOptionalString(data, 'obrazekUri', 600000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidOptionalNajemci(data) {
+      return !('najemci' in data) || data.najemci == null || (data.najemci is list && data.najemci.size() <= 100);
+    }
+
+    function isValidKoje(data) {
+      return data.znaceni is string && data.znaceni.size() >= 1 && data.znaceni.size() <= 100 &&
+             data.kod is string && data.kod.size() <= 100 &&
+             data.typ is string && data.typ.size() <= 50 &&
+             data.popis is string && data.popis.size() <= 2000 &&
+             data.stav is string && data.stav.size() >= 1 && data.stav.size() <= 50 &&
+             data.obsazeno is bool &&
+             data.skladId is string && data.skladId.size() <= 128 &&
+             isValidOptionalString(data, 'najemceJmeno', 200) &&
+             isValidOptionalString(data, 'najemceKontakt', 200) &&
+             isValidOptionalNajemci(data) &&
+             isValidOptionalString(data, 'obrazekUri', 600000) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRezervace(data) {
+      return data.jmeno is string && data.jmeno.size() >= 1 && data.jmeno.size() <= 200 &&
+             data.email is string && data.email.size() <= 200 &&
+             data.telefon is string && data.telefon.size() <= 100 &&
+             data.pozadovanyTyp is string && data.pozadovanyTyp.size() <= 50 &&
+             data.zprava is string && data.zprava.size() <= 4000 &&
+             data.op is string && data.op.size() <= 100 &&
+             data.platceDph is bool &&
+             data.smlouvaOdeslana is bool &&
+             data.stav is string && data.stav.size() >= 1 && data.stav.size() <= 50 &&
+             data.datumVytvoreni is int &&
+             isValidOptionalInt(data, 'datumZahajeni') &&
+             isValidOptionalInt(data, 'ukonceniPronajmu') &&
+             isValidOptionalInt(data, 'datumSchuzky') &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidUdalost(data) {
+      return data.uzivatel is string && data.uzivatel.size() >= 1 && data.uzivatel.size() <= 200 &&
+             data.typZmeny is string && data.typZmeny.size() >= 1 && data.typZmeny.size() <= 100 &&
+             data.popis is string && data.popis.size() >= 1 && data.popis.size() <= 2000 &&
+             data.datumCas is int &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // --- User-Scoped Collections ---
+    match /users/{userId} {
+      allow read, write: if false;
+
+      match /sklady/{skladId} {
+        allow get: if isOwner(userId) && isValidId(skladId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(skladId) &&
+                         incoming().keys().hasAll(['oznaceni', 'barva', 'popis', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['oznaceni', 'barva', 'popis', 'obrazekUri', 'createdAt', 'updatedAt']) &&
+                         isValidSklad(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(skladId) &&
+                         isValidSklad(incoming()) &&
+                         incoming().keys().hasOnly(['oznaceni', 'barva', 'popis', 'obrazekUri', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['oznaceni', 'barva', 'popis', 'obrazekUri', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(skladId);
+      }
+
+      match /koje/{kojeId} {
+        allow get: if isOwner(userId) && isValidId(kojeId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(kojeId) &&
+                         incoming().keys().hasAll(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'skladId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'createdAt', 'updatedAt']) &&
+                         isValidKoje(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(kojeId) &&
+                         isValidKoje(incoming()) &&
+                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(kojeId);
+      }
+
+      match /rezervace/{rezervaceId} {
+        allow get: if isOwner(userId) && isValidId(rezervaceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(rezervaceId) &&
+                         incoming().keys().hasAll(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         isValidRezervace(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(rezervaceId) &&
+                         isValidRezervace(incoming()) &&
+                         incoming().keys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(rezervaceId);
+      }
+
+      match /udalosti/{udalostId} {
+        allow get: if isOwner(userId) && isValidId(udalostId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(udalostId) &&
+                         incoming().keys().hasAll(['uzivatel', 'typZmeny', 'popis', 'datumCas', 'createdAt']) &&
+                         incoming().keys().hasOnly(['uzivatel', 'typZmeny', 'popis', 'datumCas', 'createdAt']) &&
+                         isValidUdalost(incoming());
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(udalostId);
+      }
+    }
+  }
+}

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rezervace kóje - Minisklady</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+        .form-container {
+            background-color: #fff;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 500px;
+        }
+        h2 { color: #E65100; margin-top: 0; }
+        label { display: block; margin-top: 15px; font-weight: bold; color: #333; }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            margin-top: 20px;
+            width: 100%;
+            padding: 12px;
+            background-color: #E65100;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+        button:hover { background-color: #CC5A00; }
+        #successMessage { display: none; margin-top: 15px; color: green; font-weight: bold; }
+        #errorMessage { display: none; margin-top: 15px; color: red; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="form-container">
+    <h2>Nová rezervace kóje</h2>
+    <form id="rezervaceForm">
+        <label for="jmeno">Jméno a Příjmení</label>
+        <input type="text" id="jmeno" name="jmeno" required>
+
+        <label for="email">E-mail</label>
+        <input type="email" id="email" name="email" required>
+
+        <label for="telefon">Telefonní číslo</label>
+        <input type="tel" id="telefon" name="telefon" required>
+
+        <label for="pozadovanyTyp">Zájem o kóji (Typ)</label>
+        <select id="pozadovanyTyp" name="pozadovanyTyp">
+            <option value="S">Typ S</option>
+            <option value="M">Typ M</option>
+            <option value="L">Typ L</option>
+            <option value="L+">Typ L+</option>
+            <option value="XL">Typ XL</option>
+        </select>
+
+        <label for="zprava">Zpráva / Poznámka k rezervaci</label>
+        <textarea id="zprava" name="zprava" rows="4"></textarea>
+
+        <button type="submit">Odeslat rezervaci</button>
+    </form>
+    
+    <div id="successMessage">Vaše rezervace byla úspěšně odeslána. Brzy se Vám ozveme!</div>
+    <div id="errorMessage">Něco se pokazilo. Zkuste to prosím znovu.</div>
+</div>
+
+<script>
+    document.getElementById('rezervaceForm').addEventListener('submit', function(e) {
+        e.preventDefault(); // Zabrání klasickému odeslání stránky
+        
+        // Získání dat z formuláře
+        const formData = new FormData(this);
+        const data = Object.fromEntries(formData.entries());
+        data.datumVytvoreni = new Date().toISOString();
+
+        // SEM VLOŽÍTE URL ADRESU WEBHOOKU Z MAKE.COM NEBO POWER AUTOMATE
+        const WEBHOOK_URL = 'https://hook.make.com/VLASTNI-KLIC-SE-ZADA-SEM'; 
+
+        // Odeslání dat metodou POST
+        fetch(WEBHOOK_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data) // Převede data na JSON
+        })
+        .then(response => {
+            if(response.ok) {
+                document.getElementById('rezervaceForm').style.display = 'none';
+                document.getElementById('successMessage').style.display = 'block';
+                document.getElementById('errorMessage').style.display = 'none';
+            } else {
+                throw new Error('Chyba odeslání');
+            }
+        })
+        .catch(error => {
+            console.error('Chyba:', error);
+            document.getElementById('errorMessage').style.display = 'block';
+        });
+    });
+</script>
+</body>
+</html>

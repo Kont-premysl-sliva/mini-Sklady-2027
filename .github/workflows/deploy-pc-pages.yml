@@ -1,0 +1,58 @@
+name: Rychlé nasazení PC verze (GitHub Pages)
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'minisklady_pc.html'
+      - 'aktualni-verze/minisklady_pc.html'
+      - 'aktualni-verze/download.html'
+      - 'aktualni-verze/version.json'
+      - 'aktualni-verze/CHANGELOG.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: 'minisklady-pages-and-release'
+  cancel-in-progress: false
+
+jobs:
+  deploy-pc:
+    name: Nasazení aktuální PC verze na GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Stažení repozitáře
+        uses: actions/checkout@v4
+
+      - name: Příprava souborů pro GitHub Pages
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p /tmp/pages-dist
+          cp minisklady_pc.html /tmp/pages-dist/index.html
+          cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp aktualni-verze/download.html /tmp/pages-dist/download.html
+          cp aktualni-verze/version.json /tmp/pages-dist/version.json
+          cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md
+          if [ -f aktualni-verze/Minisklady-aktualni.apk ]; then
+            cp aktualni-verze/Minisklady-aktualni.apk /tmp/pages-dist/Minisklady-aktualni.apk
+          fi
+          touch /tmp/pages-dist/.nojekyll
+
+      - name: Nahrání balíčku pro GitHub Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/pages-dist
+
+      - name: Nasazení na GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
