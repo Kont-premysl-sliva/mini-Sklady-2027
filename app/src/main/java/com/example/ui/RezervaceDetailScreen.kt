@@ -6,14 +6,21 @@ import android.provider.CalendarContract
 import android.provider.ContactsContract
 import android.widget.Toast
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -21,8 +28,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AresClient
+import com.example.data.AresSubject
+import com.example.data.WebOrderParser
 import com.example.utils.PdfGenerator
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -46,39 +58,179 @@ fun RezervaceDetailScreen(
     }
 
     var jmeno by remember(rezervace.id) { mutableStateOf(rezervace.jmeno) }
+    var adresa by remember(rezervace.id) { mutableStateOf(rezervace.adresa) }
+    var ico by remember(rezervace.id) { mutableStateOf(rezervace.ico) }
+    var dic by remember(rezervace.id) { mutableStateOf(rezervace.dic) }
+    var isCompany by remember(rezervace.id) { mutableStateOf(rezervace.looksLikeCompany()) }
     var telefon by remember(rezervace.id) { mutableStateOf(rezervace.telefon) }
     var email by remember(rezervace.id) { mutableStateOf(rezervace.email) }
     var pozadovanyTyp by remember(rezervace.id) { mutableStateOf(rezervace.pozadovanyTyp) }
-    var datumZahajeni by remember(rezervace.id) { mutableStateOf(rezervace.datumZahajeni) }
-    var ukonceniPronajmu by remember(rezervace.id) { mutableStateOf(rezervace.ukonceniPronajmu) }
+    var delkaNajmu by remember(rezervace.id) { mutableStateOf(rezervace.delkaNajmu) }
+    var cena by remember(rezervace.id) { mutableStateOf(rezervace.cena) }
+    var datumZahajeniText by remember(rezervace.id) {
+        mutableStateOf(WebOrderParser.formatMillisToIsoDate(rezervace.datumZahajeni))
+    }
+    var ukonceniPronajmuText by remember(rezervace.id) {
+        mutableStateOf(WebOrderParser.formatMillisToIsoDate(rezervace.ukonceniPronajmu))
+    }
     var zprava by remember(rezervace.id) { mutableStateOf(rezervace.zprava) }
     var op by remember(rezervace.id) { mutableStateOf(rezervace.op) }
     var platceDph by remember(rezervace.id) { mutableStateOf(rezervace.platceDph) }
     var stav by remember(rezervace.id) { mutableStateOf(rezervace.stav) }
     var datumSchuzky by remember(rezervace.id) { mutableStateOf(rezervace.datumSchuzky) }
     var smlouvaOdeslana by remember(rezervace.id) { mutableStateOf(rezervace.smlouvaOdeslana) }
+    var showWebOrderDialog by remember { mutableStateOf(false) }
+
+    var aresLoading by remember { mutableStateOf(false) }
+    var aresError by remember { mutableStateOf<String?>(null) }
+    var aresPreview by remember { mutableStateOf<AresSubject?>(null) }
 
     val context = LocalContext.current
     val dateFormat = remember { SimpleDateFormat("dd.MM.yyyy HH:mm", Locale.getDefault()) }
 
+    fun buildUpdatedRezervace() = rezervace.copy(
+        jmeno = jmeno.trim().ifBlank { "Zákazník" },
+        adresa = adresa.trim(),
+        ico = if (isCompany) ico.replace(Regex("[^0-9]"), "").take(20) else "",
+        dic = if (isCompany) dic.trim().uppercase(Locale.ROOT).take(30) else "",
+        telefon = telefon.trim(),
+        email = email.trim(),
+        pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp).ifBlank { "M" },
+        delkaNajmu = delkaNajmu.trim(),
+        cena = cena.trim(),
+        datumZahajeni = WebOrderParser.parseOrderDateToMillis(datumZahajeniText),
+        ukonceniPronajmu = WebOrderParser.parseOrderDateToMillis(ukonceniPronajmuText),
+        zprava = zprava.trim(),
+        op = op.trim(),
+        platceDph = platceDph,
+        stav = stav.trim().ifBlank { "Nová" },
+        datumSchuzky = datumSchuzky?.takeIf { it > 0L },
+        smlouvaOdeslana = smlouvaOdeslana
+    )
+
     fun saveChanges() {
-        val updated = rezervace.copy(
-            jmeno = jmeno.trim().ifBlank { "Zákazník" },
-            telefon = telefon.trim(),
-            email = email.trim(),
-            pozadovanyTyp = pozadovanyTyp.trim().ifBlank { "M" },
-            datumZahajeni = datumZahajeni?.takeIf { it > 0L },
-            ukonceniPronajmu = ukonceniPronajmu?.takeIf { it > 0L },
-            zprava = zprava.trim(),
-            op = op.trim(),
-            platceDph = platceDph,
-            stav = stav.trim().ifBlank { "Nová" },
-            datumSchuzky = datumSchuzky?.takeIf { it > 0L },
-            smlouvaOdeslana = smlouvaOdeslana
-        )
+        val updated = buildUpdatedRezervace()
         viewModel.updateRezervace(updated)
         Toast.makeText(context, "Zákazník uložen a synchronizován", Toast.LENGTH_SHORT).show()
         onNavigateBack()
+    }
+
+    fun applyAresSubject(subject: AresSubject, saveImmediately: Boolean) {
+        isCompany = true
+        ico = subject.ico
+        if (subject.obchodniJmeno.isNotBlank()) jmeno = subject.obchodniJmeno
+        if (subject.sidloAdresa.isNotBlank()) adresa = subject.sidloAdresa
+        dic = subject.dic
+        platceDph = subject.platceDph
+        aresPreview = null
+        aresError = null
+        viewModel.logAresUpdate(subject.obchodniJmeno.ifBlank { jmeno }, subject.ico)
+        if (saveImmediately) {
+            val updated = rezervace.copy(
+                jmeno = subject.obchodniJmeno.ifBlank { jmeno.trim().ifBlank { "Zákazník" } },
+                adresa = subject.sidloAdresa.ifBlank { adresa.trim() },
+                ico = subject.ico,
+                dic = subject.dic,
+                telefon = telefon.trim(),
+                email = email.trim(),
+                pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp).ifBlank { "M" },
+                delkaNajmu = delkaNajmu.trim(),
+                cena = cena.trim(),
+                datumZahajeni = WebOrderParser.parseOrderDateToMillis(datumZahajeniText),
+                ukonceniPronajmu = WebOrderParser.parseOrderDateToMillis(ukonceniPronajmuText),
+                zprava = zprava.trim(),
+                op = op.trim(),
+                platceDph = subject.platceDph,
+                stav = stav.trim().ifBlank { "Nová" },
+                datumSchuzky = datumSchuzky?.takeIf { it > 0L },
+                smlouvaOdeslana = smlouvaOdeslana
+            )
+            viewModel.updateRezervace(updated)
+            Toast.makeText(context, "Údaje firmy z ARES vloženy a uloženy", Toast.LENGTH_SHORT).show()
+        } else {
+            Toast.makeText(context, "Správná data z ARES vložena do formuláře", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    if (aresPreview != null) {
+        val subj = aresPreview!!
+        AlertDialog(
+            onDismissRequest = { aresPreview = null },
+            icon = { Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Ověřená data z ARES") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Nalezen subjekt v registru ARES. Zkontrolujte údaje a vložte je do zákazníka:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                    Text("Název: ${subj.obchodniJmeno}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                    Text("IČO: ${subj.ico}", style = MaterialTheme.typography.bodyMedium)
+                    Text("DIČ: ${subj.dic.ifBlank { "—" }}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Plátce DPH: ${if (subj.platceDph) "Ano" else "Ne"}", style = MaterialTheme.typography.bodyMedium)
+                    if (subj.sidloAdresa.isNotBlank()) {
+                        Text("Sídlo: ${subj.sidloAdresa}", style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (subj.datumVzniku.isNotBlank()) {
+                        Text("Vznik subjektu: ${subj.datumVzniku}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilledTonalButton(
+                        onClick = { applyAresSubject(subj, saveImmediately = false) },
+                        modifier = Modifier.testTag("ares_apply_button")
+                    ) {
+                        Text("Vložit")
+                    }
+                    Button(
+                        onClick = { applyAresSubject(subj, saveImmediately = true) },
+                        modifier = Modifier.testTag("ares_apply_and_save_button")
+                    ) {
+                        Text("Vložit a uložit")
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { aresPreview = null }) {
+                    Text("Zrušit")
+                }
+            }
+        )
+    }
+
+    if (showWebOrderDialog) {
+        WebOrderImportDialog(
+            title = "Doplnit z objednávky webu",
+            confirmLabel = "Vyplnit formulář",
+            onDismiss = { showWebOrderDialog = false },
+            onParsedConfirm = { parsed ->
+                showWebOrderDialog = false
+                if (parsed.jmeno.isNotBlank()) jmeno = parsed.jmeno
+                if (parsed.adresa.isNotBlank()) adresa = parsed.adresa
+                if (parsed.ico.isNotBlank()) {
+                    ico = parsed.ico
+                    isCompany = true
+                }
+                if (parsed.dic.isNotBlank()) {
+                    dic = parsed.dic
+                    platceDph = true
+                    isCompany = true
+                }
+                if (parsed.telefon.isNotBlank()) telefon = parsed.telefon
+                if (parsed.email.isNotBlank()) email = parsed.email
+                if (parsed.pozadovanyTyp.isNotBlank()) pozadovanyTyp = parsed.pozadovanyTyp
+                if (parsed.delkaNajmu.isNotBlank()) delkaNajmu = parsed.delkaNajmu
+                if (parsed.cena.isNotBlank()) cena = parsed.cena
+                parsed.datumZahajeni?.let { datumZahajeniText = WebOrderParser.formatMillisToIsoDate(it) }
+                parsed.ukonceniPronajmu?.let { ukonceniPronajmuText = WebOrderParser.formatMillisToIsoDate(it) }
+                if (parsed.zprava.isNotBlank()) zprava = parsed.zprava
+                Toast.makeText(context, "Údaje z objednávky načteny do detailu", Toast.LENGTH_SHORT).show()
+            }
+        )
     }
 
     Scaffold(
@@ -92,7 +244,13 @@ fun RezervaceDetailScreen(
                 },
                 actions = {
                     IconButton(
-                        onClick = { PdfGenerator.generatePdf(context, rezervace) },
+                        onClick = { showWebOrderDialog = true },
+                        modifier = Modifier.testTag("detail_import_web_order_button")
+                    ) {
+                        Icon(Icons.Default.ContentPaste, contentDescription = "Načíst z objednávky webu")
+                    }
+                    IconButton(
+                        onClick = { PdfGenerator.generatePdf(context, buildUpdatedRezervace()) },
                         modifier = Modifier.testTag("export_customer_pdf_button")
                     ) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = "Exportovat PDF")
@@ -121,10 +279,249 @@ fun RezervaceDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Web Order Import shortcut
+            FilledTonalButton(
+                onClick = { showWebOrderDialog = true },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("detail_fill_from_web_order_button"),
+                shape = RoundedCornerShape(10.dp)
+            ) {
+                Icon(Icons.Default.Language, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Načíst / doplnit z objednávky webu (miniSKLADY.cz)")
+            }
+
+            // Section 1: Rezervace skladu (Kóje, Délka nájmu, Cena, Termín)
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Rezervace skladu",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+
+                    OutlinedTextField(
+                        value = pozadovanyTyp,
+                        onValueChange = { pozadovanyTyp = it },
+                        label = { Text("Kóje (např. S, M, L, L+, XL)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf("XS", "S", "M", "L", "L+", "XL").forEach { sizeOption ->
+                            FilterChip(
+                                selected = pozadovanyTyp.equals(sizeOption, ignoreCase = true),
+                                onClick = { pozadovanyTyp = sizeOption },
+                                label = { Text("Kóje $sizeOption") }
+                            )
+                        }
+                    }
+
+                    OutlinedTextField(
+                        value = delkaNajmu,
+                        onValueChange = { delkaNajmu = it },
+                        label = { Text("Délka nájmu") },
+                        placeholder = { Text("např. 6 měsíců") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    OutlinedTextField(
+                        value = cena,
+                        onValueChange = { cena = it },
+                        label = { Text("Cena") },
+                        placeholder = { Text("2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = datumZahajeniText,
+                            onValueChange = { datumZahajeniText = it },
+                            label = { Text("Datum zahájení") },
+                            placeholder = { Text("2026-12-09") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                        OutlinedTextField(
+                            value = ukonceniPronajmuText,
+                            onValueChange = { ukonceniPronajmuText = it },
+                            label = { Text("Ukončení pronájmu") },
+                            placeholder = { Text("2027-06-09") },
+                            modifier = Modifier.weight(1f),
+                            singleLine = true
+                        )
+                    }
+                }
+            }
+
+            // Section 2: Zákazník
+            Text(
+                text = "Údaje zákazníka",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold
+            )
+
+            // Company & ARES verification panel
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Business,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = "Firma s IČO (ARES)",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Switch(
+                            checked = isCompany,
+                            onCheckedChange = {
+                                isCompany = it
+                                aresError = null
+                            },
+                            modifier = Modifier.testTag("customer_is_company_switch")
+                        )
+                    }
+
+                    if (isCompany) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedTextField(
+                                value = ico,
+                                onValueChange = { raw ->
+                                    ico = raw.replace(Regex("[^0-9]"), "").take(8)
+                                    aresError = null
+                                },
+                                label = { Text("IČO (8 číslic)") },
+                                placeholder = { Text("27082440") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("customer_ico_input"),
+                                singleLine = true
+                            )
+                            Button(
+                                onClick = {
+                                    val normalized = AresClient.normalizeIco(ico)
+                                    if (normalized == null) {
+                                        aresError = "Zadejte platné IČO (1–8 číslic)."
+                                        return@Button
+                                    }
+                                    ico = normalized
+                                    aresError = null
+                                    aresLoading = true
+                                    viewModel.fetchAresByIco(normalized) { result ->
+                                        aresLoading = false
+                                        result.onSuccess { subject ->
+                                            aresPreview = subject
+                                        }.onFailure { err ->
+                                            aresError = err.message ?: "Chyba při dotazu do ARES."
+                                        }
+                                    }
+                                },
+                                enabled = !aresLoading && ico.replace(Regex("[^0-9]"), "").isNotEmpty(),
+                                modifier = Modifier
+                                    .height(54.dp)
+                                    .testTag("customer_ares_fetch_button"),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                if (aresLoading) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(18.dp),
+                                        strokeWidth = 2.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                } else {
+                                    Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                }
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(if (aresLoading) "ARES..." else "Aktualizovat ARES")
+                            }
+                        }
+
+                        OutlinedTextField(
+                            value = dic,
+                            onValueChange = { dic = it.uppercase(Locale.ROOT).take(30) },
+                            label = { Text("DIČ") },
+                            placeholder = { Text("CZ27082440") },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("customer_dic_input"),
+                            singleLine = true
+                        )
+
+                        if (aresError != null) {
+                            Text(
+                                text = aresError!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        } else {
+                            Text(
+                                text = "Načte přesný název firmy, sídlo, DIČ a plátcovství DPH z registru ARES.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = jmeno,
                 onValueChange = { jmeno = it },
-                label = { Text("Jméno a příjmení") },
+                label = { Text(if (isCompany) "Obchodní jméno firmy" else "Zákazník (jméno a příjmení)") },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true
+            )
+
+            OutlinedTextField(
+                value = adresa,
+                onValueChange = { adresa = it },
+                label = { Text(if (isCompany) "Sídlo firmy" else "Adresa") },
+                placeholder = { Text("Veverková 15/12, Ostrava 700 30") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -132,7 +529,7 @@ fun RezervaceDetailScreen(
             OutlinedTextField(
                 value = telefon,
                 onValueChange = { telefon = it },
-                label = { Text("Mobil") },
+                label = { Text("Telefon") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -146,17 +543,17 @@ fun RezervaceDetailScreen(
             )
 
             OutlinedTextField(
-                value = op,
-                onValueChange = { if (it.length <= 4) op = it },
-                label = { Text("Poslední 4 čísla z OP") },
+                value = zprava,
+                onValueChange = { zprava = it },
+                label = { Text("Poznámka") },
                 modifier = Modifier.fillMaxWidth(),
-                singleLine = true
+                minLines = 3
             )
 
             OutlinedTextField(
-                value = pozadovanyTyp,
-                onValueChange = { pozadovanyTyp = it },
-                label = { Text("Zvolená velikost kóje (např. S, M, L, XL)") },
+                value = op,
+                onValueChange = { if (it.length <= 4) op = it },
+                label = { Text("Poslední 4 čísla z OP") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )
@@ -172,14 +569,6 @@ fun RezervaceDetailScreen(
                     onCheckedChange = { platceDph = it }
                 )
             }
-
-            OutlinedTextField(
-                value = zprava,
-                onValueChange = { zprava = it },
-                label = { Text("Poznámka / Zpráva") },
-                modifier = Modifier.fillMaxWidth(),
-                minLines = 3
-            )
 
             HorizontalDivider()
 
@@ -200,6 +589,9 @@ fun RezervaceDetailScreen(
                         putExtra(ContactsContract.Intents.Insert.NAME, jmeno)
                         putExtra(ContactsContract.Intents.Insert.PHONE, telefon)
                         putExtra(ContactsContract.Intents.Insert.EMAIL, email)
+                        if (adresa.isNotBlank()) {
+                            putExtra(ContactsContract.Intents.Insert.POSTAL, adresa)
+                        }
                     }
                     try {
                         context.startActivity(intent)

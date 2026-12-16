@@ -84,6 +84,11 @@
             }
           }
         },
+        "fotografie": {
+          "type": "array",
+          "description": "Až 4 komprimované fotografie kóje (Data URI nebo URL).",
+          "items": { "type": "string" }
+        },
         "obrazekUri": {
           "type": "string",
           "description": "Volitelná komprimovaná fotografie kóje."
@@ -91,6 +96,22 @@
         "skladId": {
           "type": "string",
           "description": "ID nadřazeného skladu."
+        },
+        "mapaX": {
+          "type": "integer",
+          "description": "Souřadnice X kóje v Mapě areálu (měřítko osy 200)."
+        },
+        "mapaY": {
+          "type": "integer",
+          "description": "Souřadnice Y kóje v Mapě areálu (měřítko osy 200)."
+        },
+        "mapaSirka": {
+          "type": "integer",
+          "description": "Rozměr kontejneru podél osy X (např. 200, 400, 600)."
+        },
+        "mapaVyska": {
+          "type": "integer",
+          "description": "Rozměr kontejneru podél osy Y (např. 200, 400, 600)."
         },
         "createdAt": {
           "type": "string",
@@ -114,6 +135,18 @@
           "type": "string",
           "description": "Jméno zákazníka."
         },
+        "adresa": {
+          "type": "string",
+          "description": "Adresa zákazníka nebo sídlo firmy (ulice, město, PSČ)."
+        },
+        "ico": {
+          "type": "string",
+          "description": "IČO firmy (8 číslic) pro ověření a aktualizaci údajů přes ARES."
+        },
+        "dic": {
+          "type": "string",
+          "description": "DIČ firmy (např. CZ27082440) načtené z ARES."
+        },
         "email": {
           "type": "string",
           "description": "E-mail zákazníka."
@@ -124,7 +157,15 @@
         },
         "pozadovanyTyp": {
           "type": "string",
-          "description": "Požadovaná velikost kóje."
+          "description": "Požadovaná velikost kóje (např. S, M, L, L+, XL)."
+        },
+        "delkaNajmu": {
+          "type": "string",
+          "description": "Požadovaná délka nájmu (např. 6 měsíců)."
+        },
+        "cena": {
+          "type": "string",
+          "description": "Cena pronájmu z webové objednávky (s DPH / bez DPH)."
         },
         "zprava": {
           "type": "string",

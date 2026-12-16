@@ -162,14 +162,42 @@ test("Owner can manage Koje; another user cannot read or write Alice's Koje", as
         { nazev: "Lachovski Mateusz", predano: "17.08.2018", vraceno: "16.04.2023", kontejner: "S 17003" },
         { nazev: "Brady Martina", predano: "23.05.2023", vraceno: "", kontejner: "Skladový S 17003" }
       ],
+      fotografie: [
+        "data:image/jpeg;base64,AAA1",
+        "data:image/jpeg;base64,AAA2",
+        "data:image/jpeg;base64,AAA3",
+        "data:image/jpeg;base64,AAA4"
+      ],
+      mapaX: 600,
+      mapaY: 1000,
+      mapaSirka: 400,
+      mapaVyska: 200,
       updatedAt: nowPast(1000),
     })
   );
 
-  // Reject wrong type for najemci
+  // Reject wrong type for najemci, >4 photos for fotografie, and out-of-bounds map coordinates
   await assertFails(
     aliceKoje.doc("koje_1").update({
       najemci: "not-a-list",
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    aliceKoje.doc("koje_1").update({
+      fotografie: ["p1", "p2", "p3", "p4", "p5"],
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    aliceKoje.doc("koje_1").update({
+      mapaX: -200,
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    aliceKoje.doc("koje_1").update({
+      mapaSirka: 10,
       updatedAt: nowPast(500),
     })
   );
@@ -194,11 +222,16 @@ test("Owner can create and update Rezervace with optional dates", async () => {
 
   await assertSucceeds(
     rez.doc("rez_1").set({
-      jmeno: "Petr Svoboda",
-      email: "petr@svoboda.cz",
-      telefon: "+420 721 333 444",
-      pozadovanyTyp: "M",
-      zprava: "Zájem o pronájem",
+      jmeno: "Sýkorová Eva",
+      adresa: "Veverková 15/12, Ostrava 700 30",
+      email: "evule13.v@seznam.cz",
+      telefon: "+420 736 476 215",
+      pozadovanyTyp: "L+",
+      delkaNajmu: "6 měsíců",
+      cena: "2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)",
+      zprava: "Možné prodloužení",
+      datumZahajeni: Date.UTC(2026, 11, 9, 12, 0, 0),
+      ukonceniPronajmu: Date.UTC(2027, 5, 9, 12, 0, 0),
       op: "",
       platceDph: false,
       smlouvaOdeslana: false,
@@ -212,16 +245,41 @@ test("Owner can create and update Rezervace with optional dates", async () => {
   await assertSucceeds(
     rez.doc("rez_1").update({
       stav: "Vyřizuje se",
+      jmeno: "Eco Vehicle s.r.o.",
+      adresa: "Veverková 15/12, Ostrava 700 30",
+      ico: "27082440",
+      dic: "CZ27082440",
+      platceDph: true,
+      delkaNajmu: "12 měsíců",
+      cena: "2 690 Kč s DPH / měsíc",
       datumZahajeni: Date.now(),
       smlouvaOdeslana: true,
       updatedAt: nowPast(1000),
     })
   );
 
-  // Reject wrong type on platceDph
+  // Reject wrong type on platceDph, adresa, ico, and overlong dic
   await assertFails(
     rez.doc("rez_1").update({
       platceDph: "Ano",
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    rez.doc("rez_1").update({
+      adresa: 12345,
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    rez.doc("rez_1").update({
+      ico: 27082440,
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    rez.doc("rez_1").update({
+      dic: "CZ1234567890123456789012345678901",
       updatedAt: nowPast(500),
     })
   );
@@ -249,4 +307,97 @@ test("Owner can create, list, and delete Udalost; update is forbidden", async ()
     })
   );
   await assertSucceeds(udalosti.doc("ud_1").delete());
+});
+
+// --- 6. Areal 65-unit catalog batch create & coordinate update payloads ---
+test("Owner can batch-create and layout-update real AREAL_KOJE_CATALOG units (001-065)", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const koje = aliceDb.collection("users").doc(ALICE_UID).collection("koje");
+  const sklady = aliceDb.collection("users").doc(ALICE_UID).collection("sklady");
+  const created = nowPast(10000);
+
+  const batch = aliceDb.batch();
+  batch.set(sklady.doc("sklad_1"), {
+    oznaceni: "Minisklady – Hlavní areál",
+    barva: "#8c1435",
+    popis: "Hlavní skladovací areál Minisklady",
+    createdAt: created,
+    updatedAt: created,
+  });
+  batch.set(koje.doc("koje_001"), {
+    znaceni: "SKLAD. KON994051-4",
+    kod: "001",
+    typ: "XL",
+    popis: "Skladový kontejner SKLAD. KON994051-4 (typ XL, 200×600) – horní levá sekce • ev. č. 183",
+    stav: "Obsazeno",
+    obsazeno: true,
+    najemceJmeno: "Eco Vehicle s.r.o.",
+    najemci: [{ nazev: "Eco Vehicle s.r.o.", predano: "", vraceno: "", kontejner: "SKLAD. KON994051-4" }],
+    fotografie: [],
+    skladId: "sklad_1",
+    mapaX: 0,
+    mapaY: 0,
+    mapaSirka: 200,
+    mapaVyska: 600,
+    createdAt: created,
+    updatedAt: created,
+  });
+  batch.set(koje.doc("koje_002"), {
+    znaceni: "XL584984-9",
+    kod: "002",
+    typ: "XL",
+    popis: "Skladový kontejner XL584984-9 (typ XL, 200×600) – horní levá sekce",
+    stav: "Volná",
+    obsazeno: false,
+    najemci: [],
+    fotografie: [],
+    skladId: "sklad_1",
+    mapaX: 200,
+    mapaY: 0,
+    mapaSirka: 200,
+    mapaVyska: 600,
+    createdAt: created,
+    updatedAt: created,
+  });
+  batch.set(koje.doc("koje_065"), {
+    znaceni: "L20034",
+    kod: "065",
+    typ: "L",
+    popis: "Skladový kontejner L20034 (typ L, 600×200) – pravý blok • příznak F",
+    stav: "Obsazeno",
+    obsazeno: true,
+    najemci: [],
+    fotografie: [],
+    skladId: "sklad_1",
+    mapaX: 5000,
+    mapaY: 2200,
+    mapaSirka: 600,
+    mapaVyska: 200,
+    createdAt: created,
+    updatedAt: created,
+  });
+  await assertSucceeds(batch.commit());
+
+  // Layout reset update preserves immutable createdAt and writes null for cleared optional fields
+  await assertSucceeds(
+    koje.doc("koje_002").update({
+      znaceni: "XL584984-9",
+      kod: "002",
+      typ: "XL",
+      popis: "Skladový kontejner XL584984-9 (typ XL, 200×600) – horní levá sekce",
+      stav: "Volná",
+      obsazeno: false,
+      najemceJmeno: null,
+      najemceKontakt: null,
+      najemci: [],
+      fotografie: [],
+      obrazekUri: null,
+      skladId: "sklad_1",
+      mapaX: 200,
+      mapaY: 0,
+      mapaSirka: 200,
+      mapaVyska: 600,
+      updatedAt: nowPast(1000),
+    })
+  );
 });

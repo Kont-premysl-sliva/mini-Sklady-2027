@@ -5,6 +5,9 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.example.data.AREAL_KOJE_CATALOG
+import com.example.data.AresClient
+import com.example.data.AresSubject
 import com.example.data.AuthManager
 import com.example.data.FirebaseManager
 import com.example.data.Koje
@@ -12,13 +15,16 @@ import com.example.data.MiniskladyRepository
 import com.example.data.Rezervace
 import com.example.data.Sklad
 import com.example.data.Udalost
+import com.example.data.hasMapPosition
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -65,6 +71,23 @@ class AppViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
+    private val _isSeedingAreal = MutableStateFlow(false)
+    val isSeedingAreal: StateFlow<Boolean> = _isSeedingAreal
+
+    val missingArealCount: StateFlow<Int> = vsechnyKoje
+        .map { list ->
+            val byId = list.associateBy { it.id }
+            AREAL_KOJE_CATALOG.count { unit ->
+                val existing = byId[unit.id]
+                existing == null || !existing.hasMapPosition()
+            }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000L),
+            initialValue = 0
+        )
+
     val aktualniUzivatel: String
         get() = currentUser.value?.displayName?.takeIf { it.isNotBlank() }
             ?: currentUser.value?.email?.takeIf { it.isNotBlank() }
@@ -73,7 +96,17 @@ class AppViewModel(
     init {
         if (userId.isNotBlank()) {
             viewModelScope.launch {
-                repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
+                _isSeedingAreal.value = true
+                try {
+                    repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
+                    val firstTry = repository.nahratArealKojeDoFirestore(forceResetLayout = false)
+                    if (firstTry.isFailure) {
+                        delay(2000L)
+                        repository.nahratArealKojeDoFirestore(forceResetLayout = false)
+                    }
+                } finally {
+                    _isSeedingAreal.value = false
+                }
             }
         }
     }
@@ -93,6 +126,26 @@ class AppViewModel(
         }
     }
 
+    fun nahratArealKoje(forceResetLayout: Boolean = false, onResult: (Boolean, Int, String?) -> Unit) {
+        if (_isSeedingAreal.value) {
+            onResult(false, 0, "Nahrávání ${AREAL_KOJE_CATALOG.size} kójí areálu již probíhá…")
+            return
+        }
+        viewModelScope.launch {
+            _isSeedingAreal.value = true
+            try {
+                val res = repository.nahratArealKojeDoFirestore(forceResetLayout = forceResetLayout)
+                if (res.isSuccess) {
+                    onResult(true, res.getOrDefault(0), null)
+                } else {
+                    onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
+                }
+            } finally {
+                _isSeedingAreal.value = false
+            }
+        }
+    }
+
     fun getKojeById(id: String) = repository.getKoje(id)
     fun getSkladById(id: String) = repository.getSklad(id)
 
@@ -107,6 +160,23 @@ class AppViewModel(
     fun updateRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.updateRezervace(rezervace, aktualniUzivatel) }
     fun addRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.insertRezervace(rezervace, aktualniUzivatel) }
     fun deleteRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.deleteRezervace(rezervace, aktualniUzivatel) }
+
+    fun fetchAresByIco(ico: String, onResult: (Result<AresSubject>) -> Unit) {
+        viewModelScope.launch {
+            val res = AresClient.fetchSubjectByIco(ico)
+            onResult(res)
+        }
+    }
+
+    fun logAresUpdate(jmeno: String, ico: String) {
+        viewModelScope.launch {
+            repository.zaznamenejUdalost(
+                "ARES",
+                "Aktualizace firmy $jmeno (IČO $ico) z registru ARES",
+                aktualniUzivatel
+            )
+        }
+    }
 
     companion object {
         fun provideFactory(application: Application, userId: String): ViewModelProvider.Factory =
@@ -203,7 +273,7 @@ class AppViewModel(
                     contents = listOf(com.example.data.Content(
                         parts = listOf(
                             com.example.data.Part(
-                                text = "Extract the reservation details from the following email screenshot. Format as JSON with keys: jmeno (String), email (String), telefon (String), pozadovanyTyp (String - extract just the size like S, M, L, L+, XL), zprava (String), platceDph (String - Ano/Ne), datumZahajeni (String), ukonceniPronajmu (String). Return ONLY JSON, no markdown."
+                                text = "Extract the reservation details from the following email screenshot. Format as JSON with keys: jmeno (String), adresa (String), email (String), telefon (String), pozadovanyTyp (String - extract just the size like XS, S, M, L, L+, XL), delkaNajmu (String), cena (String), zprava (String), platceDph (String - Ano/Ne), datumZahajeni (String YYYY-MM-DD), ukonceniPronajmu (String YYYY-MM-DD). Return ONLY JSON, no markdown."
                             ),
                             com.example.data.Part(
                                 inlineData = com.example.data.InlineData(
@@ -224,20 +294,35 @@ class AppViewModel(
                     try {
                         val jsonObject = org.json.JSONObject(jsonString)
                         val jmeno = jsonObject.optString("jmeno", "Neznámé")
+                        val adresa = jsonObject.optString("adresa", "")
                         val email = jsonObject.optString("email", "")
                         val telefon = jsonObject.optString("telefon", "")
-                        val pozadovanyTyp = jsonObject.optString("pozadovanyTyp", "S")
+                        val pozadovanyTyp = com.example.data.WebOrderParser.normalizeKojeTyp(
+                            jsonObject.optString("pozadovanyTyp", "M")
+                        ).ifBlank { "M" }
+                        val delkaNajmu = jsonObject.optString("delkaNajmu", "")
+                        val cena = jsonObject.optString("cena", "")
                         val zprava = jsonObject.optString("zprava", "")
-                        val platceDph = jsonObject.optString("platceDph", "Ne")
-                        val datumZahajeni = jsonObject.optString("datumZahajeni", "")
-                        val ukonceniPronajmu = jsonObject.optString("ukonceniPronajmu", "")
+                        val platceDph = jsonObject.optString("platceDph", "Ne").equals("Ano", ignoreCase = true)
+                        val datumZahajeni = com.example.data.WebOrderParser.parseOrderDateToMillis(
+                            jsonObject.optString("datumZahajeni", "")
+                        )
+                        val ukonceniPronajmu = com.example.data.WebOrderParser.parseOrderDateToMillis(
+                            jsonObject.optString("ukonceniPronajmu", "")
+                        )
                         
                         val novaRezervace = Rezervace(
                             jmeno = jmeno,
+                            adresa = adresa,
                             email = email,
                             telefon = telefon,
                             pozadovanyTyp = pozadovanyTyp,
+                            delkaNajmu = delkaNajmu,
+                            cena = cena,
                             zprava = zprava,
+                            platceDph = platceDph,
+                            datumZahajeni = datumZahajeni,
+                            ukonceniPronajmu = ukonceniPronajmu
                         )
                         repository.insertRezervace(novaRezervace, aktualniUzivatel)
                         android.widget.Toast.makeText(getApplication(), "Obrázek úspěšně analyzován", android.widget.Toast.LENGTH_SHORT).show()
@@ -265,49 +350,67 @@ class AppViewModel(
         viewModelScope.launch {
             _isLoading.value = true
             try {
+                val parsed = com.example.data.WebOrderParser.parse(emailText)
+                if (parsed.matchedFieldsCount > 0 && (parsed.isStructuredWebOrder || validGeminiApiKey() == null)) {
+                    val nova = parsed.rezervace.copy(
+                        jmeno = parsed.rezervace.jmeno.trim().ifBlank { "Nový zákazník" }
+                    )
+                    repository.insertRezervace(nova, aktualniUzivatel)
+                    android.widget.Toast.makeText(
+                        getApplication(),
+                        "Zákazník ${nova.jmeno} načten z objednávky webu",
+                        android.widget.Toast.LENGTH_SHORT
+                    ).show()
+                    return@launch
+                }
+
                 val apiKey = validGeminiApiKey()
                 if (apiKey == null) {
-                    android.widget.Toast.makeText(getApplication(), "Chybí GEMINI_API_KEY v konfiguraci Secrets.", android.widget.Toast.LENGTH_LONG).show()
+                    android.widget.Toast.makeText(getApplication(), "Nepodařilo se rozpoznat údaje z objednávky.", android.widget.Toast.LENGTH_LONG).show()
                     return@launch
                 }
                 val requestBody = com.example.data.GenerateContentRequest(
                     contents = listOf(com.example.data.Content(
                         parts = listOf(com.example.data.Part(
-                            text = "Extract the reservation details from the following email. Format as JSON with keys: jmeno (String), email (String), telefon (String), pozadovanyTyp (String - S, M, L, L+, XL), zprava (String). Return ONLY JSON, no markdown.\n\n$emailText"
+                            text = "Extract the reservation details from the following email. Format as JSON with keys: jmeno (String), adresa (String), email (String), telefon (String), pozadovanyTyp (String - XS, S, M, L, L+, XL), delkaNajmu (String), cena (String), datumZahajeni (String YYYY-MM-DD), ukonceniPronajmu (String YYYY-MM-DD), zprava (String). Return ONLY JSON, no markdown.\n\n$emailText"
                         ))
                     ))
                 )
                 val response = com.example.data.RetrofitClient.service.generateContent(apiKey, requestBody)
                 val responseText = response.candidates.firstOrNull()?.content?.parts?.firstOrNull()?.text ?: ""
                 
-                // Parse JSON using org.json
                 val jsonRegex = Regex("\\{.*\\}", RegexOption.DOT_MATCHES_ALL)
                 val matchResult = jsonRegex.find(responseText)
                 if (matchResult != null) {
                     val jsonString = matchResult.value
                     try {
                         val jsonObject = org.json.JSONObject(jsonString)
-                        val jmeno = jsonObject.optString("jmeno", "Neznámé")
-                        val email = jsonObject.optString("email", "")
-                        val telefon = jsonObject.optString("telefon", "")
-                        val pozadovanyTyp = jsonObject.optString("pozadovanyTyp", "S")
-                        val zprava = jsonObject.optString("zprava", "")
-                        
                         val novaRezervace = Rezervace(
-                            jmeno = jmeno,
-                            email = email,
-                            telefon = telefon,
-                            pozadovanyTyp = pozadovanyTyp,
-                            zprava = zprava
+                            jmeno = jsonObject.optString("jmeno", "Neznámé"),
+                            adresa = jsonObject.optString("adresa", ""),
+                            email = jsonObject.optString("email", ""),
+                            telefon = jsonObject.optString("telefon", ""),
+                            pozadovanyTyp = com.example.data.WebOrderParser.normalizeKojeTyp(
+                                jsonObject.optString("pozadovanyTyp", "M")
+                            ).ifBlank { "M" },
+                            delkaNajmu = jsonObject.optString("delkaNajmu", ""),
+                            cena = jsonObject.optString("cena", ""),
+                            datumZahajeni = com.example.data.WebOrderParser.parseOrderDateToMillis(
+                                jsonObject.optString("datumZahajeni", "")
+                            ),
+                            ukonceniPronajmu = com.example.data.WebOrderParser.parseOrderDateToMillis(
+                                jsonObject.optString("ukonceniPronajmu", "")
+                            ),
+                            zprava = jsonObject.optString("zprava", "")
                         )
                         repository.insertRezervace(novaRezervace, aktualniUzivatel)
-                        android.widget.Toast.makeText(getApplication(), "Zákazník úspěšně analyzován z textu", android.widget.Toast.LENGTH_SHORT).show()
+                        android.widget.Toast.makeText(getApplication(), "Zákazník úspěšně načten z textu", android.widget.Toast.LENGTH_SHORT).show()
                     } catch (e: Exception) {
                         e.printStackTrace()
                         android.widget.Toast.makeText(getApplication(), "Chyba při čtení dat z AI", android.widget.Toast.LENGTH_SHORT).show()
                     }
                 } else {
-                    android.widget.Toast.makeText(getApplication(), "AI nedokázala extrahovat data v požadovaném formátu", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(getApplication(), "Nepodařilo se extrahovat data z textu", android.widget.Toast.LENGTH_SHORT).show()
                 }
             } catch (e: retrofit2.HttpException) {
                 e.printStackTrace()
@@ -315,7 +418,7 @@ class AppViewModel(
                 android.widget.Toast.makeText(getApplication(), "Chyba API (${e.code()}): $errorBody", android.widget.Toast.LENGTH_LONG).show()
             } catch (e: Exception) {
                 e.printStackTrace()
-                android.widget.Toast.makeText(getApplication(), "Chyba připojení nebo AI: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(getApplication(), "Chyba při zpracování: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
             } finally {
                 _isLoading.value = false
             }

@@ -13,6 +13,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 object FirebaseManager {
+    const val EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2"
+
     private val _isFirestoreConnected = MutableStateFlow(false)
     val isFirestoreConnected: StateFlow<Boolean> = _isFirestoreConnected.asStateFlow()
 

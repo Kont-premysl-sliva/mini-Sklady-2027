@@ -1,7 +1,7 @@
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
-  alias(libs.plugins.google.devtools.ksp)
+  // alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.google.services)
   alias(libs.plugins.roborazzi)
   alias(libs.plugins.secrets)
@@ -16,8 +16,8 @@ android {
     minSdk = 24
     targetSdk = 36
     // PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit versionCode (+1) a versionName (synchronně s APP_VERSION v minisklady_pc.html).
-    versionCode = 9
-    versionName = "2.8"
+    versionCode = 18
+    versionName = "2.17"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
@@ -127,5 +127,5 @@ dependencies {
   debugImplementation(libs.androidx.compose.ui.test.manifest)
   debugImplementation(libs.androidx.compose.ui.tooling)
   // "ksp"(libs.androidx.room.compiler)
-  "ksp"(libs.moshi.kotlin.codegen)
+  // "ksp"(libs.moshi.kotlin.codegen)
 }

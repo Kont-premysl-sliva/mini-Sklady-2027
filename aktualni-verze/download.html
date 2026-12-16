@@ -169,12 +169,14 @@
     <main class="container">
         <div class="grid">
             <section class="card">
-                <span class="status-pill status-ok">HTTPS • Připraveno pro Google přihlášení</span>
-                <h2>PC webová aplikace</h2>
-                <p>Otevřete plnohodnotnou správu skladů, kójí a rezervací přímo v prohlížeči s živou synchronizací do Cloud Firestore.</p>
+                <span class="status-pill status-ok">HTTPS PWA • Připraveno pro Google Chrome</span>
+                <h2>PC webová aplikace (Chrome PWA)</h2>
+                <p>Otevřete aplikaci přímo v Google Chrome přes HTTPS (s možností instalace na plochu) nebo si stáhněte HTML spolu s jednoklikovým lokálním spouštěčem, aby Google přihlášení nebylo blokované.</p>
                 <div class="actions">
-                    <a class="btn btn-primary" href="./">Otevřít PC aplikaci</a>
+                    <a class="btn btn-primary" href="./">Otevřít v Chrome (PWA)</a>
                     <a class="btn btn-secondary" href="./minisklady_pc.html" download>Stáhnout HTML</a>
+                    <a class="btn btn-secondary" href="./Spustit_Minisklady.bat" download>Spouštěč Windows (.bat)</a>
+                    <a class="btn btn-secondary" href="./Spustit_Minisklady.command" download>Spouštěč macOS (.command)</a>
                 </div>
             </section>
 
@@ -194,11 +196,11 @@
             <div class="meta-list">
                 <div class="meta-item">
                     <div class="meta-label">Verze</div>
-                    <div class="meta-val" id="metaVersion">v2.8 (kód 9)</div>
+                    <div class="meta-val" id="metaVersion">v2.17 (kód 18)</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Datum vydání</div>
-                    <div class="meta-val" id="metaDate">2026-12-13</div>
+                    <div class="meta-val" id="metaDate">2026-12-15</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Velikost APK</div>
@@ -223,9 +225,9 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 document.getElementById("verBadge").textContent =
-                    (data.appName || "Minisklady") + " • " + (data.version || "v2.8");
+                    (data.appName || "Minisklady") + " • " + (data.version || "v2.17");
                 document.getElementById("metaVersion").textContent =
-                    (data.version || "v2.8") + " (kód " + (data.versionCode || "-") + ")";
+                    (data.version || "v2.17") + " (kód " + (data.versionCode || "-") + ")";
                 document.getElementById("metaDate").textContent = data.releaseDate || "-";
                 document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
                 if (data.notes) {

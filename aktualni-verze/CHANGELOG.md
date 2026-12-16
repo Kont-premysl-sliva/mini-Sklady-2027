@@ -1,5 +1,55 @@
 # Přehled změn – Minisklady
 
+## v2.17 (15. 12. 2026)
+
+- **Ověření shody Firebase User ID (`8ca5hFqacLbZpdqhD2ArV8klsBj2`) v Android i PC aplikaci:** Obě verze nyní zobrazují plné přihlášené Firebase User ID a okamžitě kontrolují shodu s cílovým synchronizačním účtem `8ca5hFqacLbZpdqhD2ArV8klsBj2` (`premysl.sliva@gmail.com`), aby bylo na první pohled vidět, že telefon i PC pracují nad totožnými kolekcemi ve Firestore.
+
+## v2.16 (15. 12. 2026)
+
+- **Přímé spouštění v Google Chrome jako PWA (ikona na plochu):** Přidán webový manifest (`manifest.webmanifest`), PNG/SVG ikony a lehký network-first Service Worker (`sw.js`, s vyloučením požadavků Firebase Auth/Firestore a ARES), takže při otevření přes HTTPS nabízí Chrome tlačítko **Nainstalovat aplikaci** přímo do samostatného okna.
+- **Jednoklikový lokální spouštěč bez blokování (`Spustit_Minisklady.bat` / `.command`):** Nový spouštěč pro Windows (vestavěný PowerShell `.NET TcpListener` na `http://localhost:8765` bez potřeby Pythonu, Node.js či administrátorských práv) a macOS/Linux otevírá aplikaci přímo v Google Chrome s plně funkčním Google přihlášením. Spouštěč lze stáhnout i na 1 klik přímo uvnitř aplikace.
+- **Odolné Google přihlášení a průvodce při otevření z disku (`file://`):** Tlačítko **PŘIHLÁSIT GOOGLE** zobrazuje okamžitý stav načítání, při otevření z disku otevře přehledného průvodce se stažením spouštěče či otevřením online HTTPS adresy, a při chybě nepovolené domény nabídne zkopírování domény a přímý odkaz do Firebase Console.
+
+## v2.15 (15. 12. 2026)
+
+- **Rozšíření areálu o 79 nových kójí (`066`–`144`, celkem 144 kójí):** Na základě pravé části schématu areálu (`X = 6000` až `11200`) bylo do Android i PC aplikace přidáno všech 79 nových kontejnerů plynule navazujících na stávajících 65 kójí (`001`–`065`), včetně pojmenování, popisů, barevného rozlišení (`Obsazeno`/`Volná`) a růžového příznaku `F` (`M24085`, `SKLAD L25102`).
+- **Rozšíření mapy areálu (krok mřížky 200):** Výchozí šířka mapy areálu a automatického rozmístění byla rozšířena na `11 600` (`Y = 2 600`), takže celá levá i pravá část areálu se zobrazuje souvisle v jediné souřadnicové síti bez překryvů.
+- **Bezpečné aditivní doplnění stávajících dat:** Nové kóje `066`–`144` se automaticky doplní v lokální mezipaměti PC i ve Firebase Firestore bez přepsání existujících nájemců, stavů, poznámek či fotografií u kójí `001`–`065`.
+
+## v2.14 (13. 12. 2026)
+
+- **Oprava vytvoření a usazení 65 kójí areálu (001–065) v PC i Android verzi:** Opravena chyba v PC verzi, která bránila zápisu všech 65 kójí do Firebase Firestore (`buildKojePayload`/`buildSkladPayload`), a sjednocena kontrola chybějících či neusazených kójí z katalogu `001`–`065` na obou platformách.
+- **Automatické doplnění i 1-klik obnova:** Při spuštění aplikace i z lokální mezipaměti se automaticky doplní všechny chybějící kóje areálu včetně souřadnic `X, Y` a velikostí (měřítko 200) a při chybějících kójích se zobrazí přímý panel pro jejich okamžité vytvoření a usazení.
+- **Vykreslení příznaku `F` na mapě areálu:** Kontejnery s příznakem `F` dle schématu mají v Android i PC mapě areálu zvýrazněný spodní růžový pruh `F`.
+
+## v2.13 (13. 12. 2026)
+
+- **Aktualizace firemních zákazníků z registru ARES (Android i PC):** U zákazníků označených jako firma s **IČO** lze jedním kliknutím načíst oficiální údaje z veřejného REST API registru ARES (MF ČR) s kontrolou formátu i kontrolního součtu IČO.
+- **Vložení správných údajů a synchronizace:** Po načtení z ARES aplikace zobrazí ověřený náhled (obchodní jméno, IČO, DIČ, plátcovství DPH a sídlo) a umožní data vložit do zákazníka i rovnou uložit do Firebase Firestore (včetně tlačítka **ARES** na kartách a v tabulce PC verze i podpory `IČO`/`DIČ` v PDF exportu a při načítání webových objednávek).
+
+## v2.12 (13. 12. 2026)
+
+- **65 samostatných kójí areálu (systémová čísla `001`–`065`):** Vytvořeno všech 65 kontejnerů přesně podle mapy areálu včetně pojmenování, popisů a souřadnic/velikostí v měřítku 200 (vč. nájemce `Eco Vehicle s.r.o.` u kóje `001 / SKLAD. KON994051-4`) a automatického nahrání do Firebase Firestore.
+- **Zrušení sekce SKLADY z hlavního menu (Android i PC):** Areál je sjednocen pod jeden hlavní sklad bez zbytečného členění.
+- **Záložka `MAPA` v hlavním vodorovném menu (Android i PC):** Interaktivní mapa areálu je dostupná přímo jako samostatná záložka **MAPA** v hlavním vodorovném menu.
+
+## v2.11 (13. 12. 2026)
+
+- **Načtení zákazníka přímo z objednávky webu (miniSKLADY.cz) na Androidu i PC:** Nový přímý parser webových objednávek s vložením ze schránky a živým náhledem všech rozpoznaných polí (bez nutnosti AI API klíče).
+- **Kompletní struktura Zákazníka:** Přidána pole **Adresa**, **Délka nájmu**, **Cena**, **Datum zahájení** a **Ukončení pronájmu** vedle stávajících polí (**Kóje**, **Zákazník**, **Telefon**, **E-mail**, **Poznámka**) v detailu, kartách, tabulce, exportu PDF i v živé synchronizaci Firebase Firestore.
+
+## v2.10 (13. 12. 2026)
+
+- **Mapa areálu s osou X a Y (měřítko 200) na Androidu i PC:** Nová souřadnicová mapa areálu s mřížkou po 200 jednotkách (hlavní osy po 1000), barevným rozlišením stavu kójí a přiblížením.
+- **Souřadnice a velikost kontejnerů (X × Y):** Každá kóje má vlastní pozici `X, Y` a rozměry `Velikost X` a `Velikost Y` (včetně předvoleb `S 200×200`, `M 400×200`, `L 600×200`, `XL 200×600` a otočení `X↔Y`) synchronizované živě přes Firebase Firestore.
+- **Interaktivní rozmístění:** Přetahování kontejnerů myší s přichytáváním na krok 200 v PC verzi, klepnutí do mřížky pro umístění na Androidu i automatické rozmístění neumístěných kójí.
+
+## v2.9 (13. 12. 2026)
+
+- **Ověření aktuálního nájemce v detailu kóje (Android i PC):** Automatická kontrola, že aktuální nájemce je skutečně poslední a aktivní záznam v tabulce Nájemci (bez data Vráceno), včetně zvýraznění aktivního řádku a tlačítka **Seřadit a ověřit**.
+- **Výběr nájemců ze seznamu Zákazníci:** Při přidávání nebo úpravě nájemce v detailu kóje lze nájemce načíst přímo ze seznamu **Zákazníci** s automatickým předvyplněním jména, kontaktu i dat.
+- **4 fotografie v detailu kóje + editor (ořez, zvětšení, otočení):** Rozšíření detailu kóje na 4 synchronizované fotografie a přidání vestavěného editoru fotek s ořezem (4:3, 1:1, 16:9, 3:4), přiblížením, posunem a otočením o ±90° na Androidu i PC.
+
 ## v2.8 (13. 12. 2026)
 
 - **Upravený detail kóje (Android i PC):** Z detailu kóje byla odebrána pole **Kód kóje / PIN zámku** a **Sklad**.

@@ -111,7 +111,9 @@ class MiniskladyRepository(
                         } catch (_: Exception) {
                             parseKojeFromDoc(doc)
                         }
-                    }.sortedBy { it.znaceni }
+                    }.sortedWith(
+                        compareBy<Koje>({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni })
+                    )
                     saveKojeCache(list)
                     list
                 }
@@ -247,8 +249,29 @@ class MiniskladyRepository(
         }
     }
 
+    private fun serializeFotografie(list: List<String>, fallbackSingle: String?): List<String> {
+        val cleaned = list
+            .map { it.trim() }
+            .filter {
+                it.isNotEmpty() &&
+                    it.length <= 200000 &&
+                    !it.startsWith("file://") &&
+                    !it.startsWith("content://")
+            }
+            .take(4)
+        if (cleaned.isNotEmpty()) return cleaned
+        val single = fallbackSingle?.trim()
+        return if (!single.isNullOrEmpty() && single.length <= 200000 && !single.startsWith("file://") && !single.startsWith("content://")) {
+            listOf(single)
+        } else {
+            emptyList()
+        }
+    }
+
     private fun kojeCreatePayload(koje: Koje): Map<String, Any> {
         val stav = koje.stav.trim().ifBlank { "Volná" }.take(50)
+        val fotos = serializeFotografie(koje.fotografie, koje.obrazekUri)
+        val primaryFoto = fotos.firstOrNull() ?: koje.obrazekUri?.takeIf { it.isNotBlank() && it.length <= 600000 }
         val raw = mutableMapOf<String, Any?>(
             "znaceni" to koje.znaceni.trim().ifBlank { "Kóje" }.take(100),
             "kod" to koje.kod.trim().take(100),
@@ -259,8 +282,13 @@ class MiniskladyRepository(
             "najemceJmeno" to koje.najemceJmeno?.trim()?.takeIf { it.isNotBlank() }?.take(200),
             "najemceKontakt" to koje.najemceKontakt?.trim()?.takeIf { it.isNotBlank() }?.take(200),
             "najemci" to serializeNajemci(koje.najemci),
-            "obrazekUri" to koje.obrazekUri?.takeIf { it.isNotBlank() && it.length <= 600000 },
+            "fotografie" to fotos,
+            "obrazekUri" to primaryFoto,
             "skladId" to koje.skladId.trim().take(128),
+            "mapaX" to koje.mapaX?.coerceIn(0, 20000),
+            "mapaY" to koje.mapaY?.coerceIn(0, 20000),
+            "mapaSirka" to koje.mapaSirka?.coerceIn(50, 5000),
+            "mapaVyska" to koje.mapaVyska?.coerceIn(50, 5000),
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -269,6 +297,8 @@ class MiniskladyRepository(
 
     private fun kojeUpdatePayload(koje: Koje): Map<String, Any?> {
         val stav = koje.stav.trim().ifBlank { "Volná" }.take(50)
+        val fotos = serializeFotografie(koje.fotografie, koje.obrazekUri)
+        val primaryFoto = fotos.firstOrNull() ?: koje.obrazekUri?.takeIf { it.isNotBlank() && it.length <= 600000 }
         return mapOf(
             "znaceni" to koje.znaceni.trim().ifBlank { "Kóje" }.take(100),
             "kod" to koje.kod.trim().take(100),
@@ -279,8 +309,13 @@ class MiniskladyRepository(
             "najemceJmeno" to koje.najemceJmeno?.trim()?.takeIf { it.isNotBlank() }?.take(200),
             "najemceKontakt" to koje.najemceKontakt?.trim()?.takeIf { it.isNotBlank() }?.take(200),
             "najemci" to serializeNajemci(koje.najemci),
-            "obrazekUri" to koje.obrazekUri?.takeIf { it.isNotBlank() && it.length <= 600000 },
+            "fotografie" to fotos,
+            "obrazekUri" to primaryFoto,
             "skladId" to koje.skladId.trim().take(128),
+            "mapaX" to koje.mapaX?.coerceIn(0, 20000),
+            "mapaY" to koje.mapaY?.coerceIn(0, 20000),
+            "mapaSirka" to koje.mapaSirka?.coerceIn(50, 5000),
+            "mapaVyska" to koje.mapaVyska?.coerceIn(50, 5000),
             "updatedAt" to FieldValue.serverTimestamp()
         )
     }
@@ -288,9 +323,14 @@ class MiniskladyRepository(
     private fun rezervaceCreatePayload(rezervace: Rezervace): Map<String, Any> {
         val raw = mutableMapOf<String, Any?>(
             "jmeno" to rezervace.jmeno.trim().ifBlank { "Zákazník" }.take(200),
+            "adresa" to rezervace.adresa.trim().take(300),
+            "ico" to rezervace.ico.trim().take(20),
+            "dic" to rezervace.dic.trim().take(30),
             "email" to rezervace.email.trim().take(200),
             "telefon" to rezervace.telefon.trim().take(100),
             "pozadovanyTyp" to rezervace.pozadovanyTyp.trim().take(50),
+            "delkaNajmu" to rezervace.delkaNajmu.trim().take(100),
+            "cena" to rezervace.cena.trim().take(200),
             "zprava" to rezervace.zprava.trim().take(4000),
             "datumZahajeni" to rezervace.datumZahajeni,
             "ukonceniPronajmu" to rezervace.ukonceniPronajmu,
@@ -309,9 +349,14 @@ class MiniskladyRepository(
     private fun rezervaceUpdatePayload(rezervace: Rezervace): Map<String, Any?> {
         return mapOf(
             "jmeno" to rezervace.jmeno.trim().ifBlank { "Zákazník" }.take(200),
+            "adresa" to rezervace.adresa.trim().take(300),
+            "ico" to rezervace.ico.trim().take(20),
+            "dic" to rezervace.dic.trim().take(30),
             "email" to rezervace.email.trim().take(200),
             "telefon" to rezervace.telefon.trim().take(100),
             "pozadovanyTyp" to rezervace.pozadovanyTyp.trim().take(50),
+            "delkaNajmu" to rezervace.delkaNajmu.trim().take(100),
+            "cena" to rezervace.cena.trim().take(200),
             "zprava" to rezervace.zprava.trim().take(4000),
             "datumZahajeni" to rezervace.datumZahajeni,
             "ukonceniPronajmu" to rezervace.ukonceniPronajmu,
@@ -571,7 +616,7 @@ class MiniskladyRepository(
             val skladyToUpload = cached.sklady.ifEmpty {
                 if (existingSklady.isEmpty) defaultSklady() else emptyList()
             }
-            val kojeToUpload = cached.koje.ifEmpty {
+            val kojeToUpload = cached.koje.filterNot(::isLegacyDemoStub).ifEmpty {
                 if (existingKoje.isEmpty) defaultKoje() else emptyList()
             }
             val rezToUpload = cached.rezervace.ifEmpty {
@@ -626,6 +671,115 @@ class MiniskladyRepository(
         }
     }
 
+    /**
+     * Nahraje všech 144 samostatných kójí areálu (systémová čísla 001–144) do Firestore
+     * se souřadnicemi a rozměry v měřítku 200. Vytvoří všechny chybějící kóje katalogu,
+     * doplní chybějící souřadnice na mapě areálu a odstraní původní ukázkové položky (A01, A02, B01).
+     */
+    suspend fun nahratArealKojeDoFirestore(forceResetLayout: Boolean = false): Result<Int> {
+        var path = "users/unauthenticated/koje"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/koje"
+
+            val existingKojeSnap = userCollection(uid, "koje").get().await()
+            val existingSkladySnap = userCollection(uid, "sklady").get().await()
+            val existingById = existingKojeSnap.documents.associateBy { it.id }
+
+            val missingUnits = AREAL_KOJE_CATALOG.filter { it.id !in existingById }
+            val unplacedCatalogIds = AREAL_KOJE_CATALOG.mapNotNull { unit ->
+                val doc = existingById[unit.id] ?: return@mapNotNull null
+                val data = doc.data ?: emptyMap()
+                val hasCoords = data["mapaX"] != null && data["mapaY"] != null &&
+                    data["mapaSirka"] != null && data["mapaVyska"] != null
+                if (!hasCoords) unit.id else null
+            }.toSet()
+            val legacyStubDocs = existingKojeSnap.documents.filter { isLegacyDemoStub(parseKojeFromDoc(it)) }
+            val needSklad1 = existingSkladySnap.documents.none { it.id == DEFAULT_SKLAD_ID }
+            val legacySklad2 = existingSkladySnap.documents.firstOrNull {
+                it.id == "sklad_2" && (it.getString("oznaceni") ?: "").startsWith("Sklad B")
+            }
+
+            if (!forceResetLayout && missingUnits.isEmpty() && unplacedCatalogIds.isEmpty() &&
+                legacyStubDocs.isEmpty() && !needSklad1 && legacySklad2 == null
+            ) {
+                FirebaseManager.updateFirestoreStatus(true, null)
+                return Result.success(0)
+            }
+
+            val pendingOps = mutableListOf<com.google.firebase.firestore.WriteBatch.() -> Unit>()
+
+            // Sjednocení na jeden hlavní sklad
+            if (needSklad1) {
+                val sklad1Ref = userCollection(uid, "sklady").document(DEFAULT_SKLAD_ID)
+                val skladPayload = skladCreatePayload(defaultSklady().first())
+                pendingOps.add { set(sklad1Ref, skladPayload) }
+            }
+            if (legacySklad2 != null) {
+                val ref = legacySklad2.reference
+                pendingOps.add { delete(ref) }
+            }
+
+            // Odstranění nedotčených ukázkových stubů (A01, A02, B01), aby nezacláněly v mapě areálu
+            for (doc in legacyStubDocs) {
+                val ref = doc.reference
+                pendingOps.add { delete(ref) }
+            }
+
+            // Nahrání chybějících / aktualizace všech kójí areálu (001–144)
+            var affectedUnits = 0
+            for (unit in AREAL_KOJE_CATALOG) {
+                val existingDoc = existingById[unit.id]
+                val docRef = userCollection(uid, "koje").document(unit.id)
+                if (existingDoc == null) {
+                    val payload = kojeCreatePayload(unit)
+                    pendingOps.add { set(docRef, payload) }
+                    affectedUnits++
+                } else if (forceResetLayout || unit.id in unplacedCatalogIds) {
+                    val existingKoje = parseKojeFromDoc(existingDoc)
+                    val merged = existingKoje.copy(
+                        znaceni = unit.znaceni,
+                        kod = unit.kod,
+                        typ = unit.typ,
+                        popis = existingKoje.popis.ifBlank { unit.popis },
+                        skladId = DEFAULT_SKLAD_ID,
+                        mapaX = unit.mapaX,
+                        mapaY = unit.mapaY,
+                        mapaSirka = unit.mapaSirka,
+                        mapaVyska = unit.mapaVyska
+                    )
+                    val payload = kojeUpdatePayload(merged)
+                    pendingOps.add { update(docRef, payload) }
+                    affectedUnits++
+                }
+            }
+
+            // Bezpečný zápis po dávkách (max 350 operací v jednom batchi)
+            for (chunk in pendingOps.chunked(350)) {
+                val batch = db.batch()
+                chunk.forEach { op -> batch.op() }
+                batch.commit().await()
+            }
+
+            if (pendingOps.isNotEmpty()) {
+                val maxCode = AREAL_KOJE_CATALOG.size.toString().padStart(3, '0')
+                zaznamenejUdalost(
+                    "Mapa areálu",
+                    "Vytvořeno / usazeno $affectedUnits kójí areálu (001–$maxCode) do mapy areálu",
+                    auth.currentUser?.displayName ?: "Správce"
+                )
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(affectedUnits)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
     // --- Safe Snapshot Parsers ---
 
     private fun parseSkladFromDoc(doc: DocumentSnapshot): Sklad {
@@ -651,9 +805,19 @@ class MiniskladyRepository(
         }
     }
 
+    private fun parseFotografieFromDoc(doc: DocumentSnapshot): List<String> {
+        val raw = doc.get("fotografie") as? List<*>
+        val parsed = raw?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }?.take(4) ?: emptyList()
+        if (parsed.isNotEmpty()) return parsed
+        val single = doc.getString("obrazekUri")?.trim()?.takeIf { it.isNotEmpty() }
+        return if (single != null) listOf(single) else emptyList()
+    }
+
     private fun parseKojeFromDoc(doc: DocumentSnapshot): Koje {
+        val data = doc.data ?: emptyMap()
         val stav = doc.getString("stav") ?: "Volná"
         val obsazeno = doc.getBoolean("obsazeno") ?: stav.equals("Obsazeno", ignoreCase = true)
+        val fotos = parseFotografieFromDoc(doc)
         return Koje(
             id = doc.id,
             znaceni = doc.getString("znaceni") ?: "",
@@ -665,8 +829,13 @@ class MiniskladyRepository(
             najemceJmeno = doc.getString("najemceJmeno"),
             najemceKontakt = doc.getString("najemceKontakt"),
             najemci = parseNajemciFromDoc(doc),
-            obrazekUri = doc.getString("obrazekUri"),
-            skladId = doc.getString("skladId") ?: ""
+            fotografie = fotos,
+            obrazekUri = doc.getString("obrazekUri") ?: fotos.firstOrNull(),
+            skladId = doc.getString("skladId") ?: "",
+            mapaX = (data["mapaX"] as? Number)?.toInt(),
+            mapaY = (data["mapaY"] as? Number)?.toInt(),
+            mapaSirka = (data["mapaSirka"] as? Number)?.toInt(),
+            mapaVyska = (data["mapaVyska"] as? Number)?.toInt()
         )
     }
 
@@ -675,9 +844,14 @@ class MiniskladyRepository(
         return Rezervace(
             id = doc.id,
             jmeno = doc.getString("jmeno") ?: "",
+            adresa = doc.getString("adresa") ?: "",
+            ico = doc.getString("ico") ?: "",
+            dic = doc.getString("dic") ?: "",
             email = doc.getString("email") ?: "",
             telefon = doc.getString("telefon") ?: "",
             pozadovanyTyp = doc.getString("pozadovanyTyp") ?: "M",
+            delkaNajmu = doc.getString("delkaNajmu") ?: "",
+            cena = doc.getString("cena") ?: "",
             zprava = doc.getString("zprava") ?: "",
             datumZahajeni = (data["datumZahajeni"] as? Number)?.toLong(),
             ukonceniPronajmu = (data["ukonceniPronajmu"] as? Number)?.toLong(),
@@ -748,6 +922,15 @@ class MiniskladyRepository(
                             )
                         }
                     }
+                    val fotosList = mutableListOf<String>()
+                    o.optJSONArray("fotografie")?.let { fArr ->
+                        for (j in 0 until fArr.length()) {
+                            val u = fArr.optString(j, "").trim()
+                            if (u.isNotEmpty() && fotosList.size < 4) fotosList.add(u)
+                        }
+                    }
+                    val singleImg = o.optString("obrazekUri").ifEmpty { null }
+                    if (fotosList.isEmpty() && singleImg != null) fotosList.add(singleImg)
                     koje.add(
                         Koje(
                             id = o.optString("id"),
@@ -760,8 +943,13 @@ class MiniskladyRepository(
                             najemceJmeno = o.optString("najemceJmeno").ifEmpty { null },
                             najemceKontakt = o.optString("najemceKontakt").ifEmpty { null },
                             najemci = najemciList,
+                            fotografie = fotosList,
                             skladId = o.optString("skladId", ""),
-                            obrazekUri = o.optString("obrazekUri").ifEmpty { null }
+                            obrazekUri = singleImg ?: fotosList.firstOrNull(),
+                            mapaX = if (o.has("mapaX") && !o.isNull("mapaX")) o.optInt("mapaX") else null,
+                            mapaY = if (o.has("mapaY") && !o.isNull("mapaY")) o.optInt("mapaY") else null,
+                            mapaSirka = if (o.has("mapaSirka") && !o.isNull("mapaSirka")) o.optInt("mapaSirka") else null,
+                            mapaVyska = if (o.has("mapaVyska") && !o.isNull("mapaVyska")) o.optInt("mapaVyska") else null
                         )
                     )
                 }
@@ -774,10 +962,18 @@ class MiniskladyRepository(
                         Rezervace(
                             id = o.optString("id"),
                             jmeno = o.optString("jmeno"),
+                            adresa = o.optString("adresa", ""),
+                            ico = o.optString("ico", ""),
+                            dic = o.optString("dic", ""),
                             email = o.optString("email"),
                             telefon = o.optString("telefon"),
                             pozadovanyTyp = o.optString("pozadovanyTyp", "M"),
+                            delkaNajmu = o.optString("delkaNajmu", ""),
+                            cena = o.optString("cena", ""),
                             zprava = o.optString("zprava", ""),
+                            datumZahajeni = if (o.has("datumZahajeni") && !o.isNull("datumZahajeni")) o.optLong("datumZahajeni") else null,
+                            ukonceniPronajmu = if (o.has("ukonceniPronajmu") && !o.isNull("ukonceniPronajmu")) o.optLong("ukonceniPronajmu") else null,
+                            platceDph = o.optBoolean("platceDph", false),
                             stav = o.optString("stav", "Nová"),
                             datumVytvoreni = o.optLong("datumVytvoreni", System.currentTimeMillis())
                         )
@@ -831,8 +1027,17 @@ class MiniskladyRepository(
                             })
                         }
                     })
+                    put("fotografie", JSONArray().apply {
+                        for (u in k.fotografie.take(4)) {
+                            put(u)
+                        }
+                    })
                     put("skladId", k.skladId)
                     put("obrazekUri", k.obrazekUri ?: "")
+                    if (k.mapaX != null) put("mapaX", k.mapaX)
+                    if (k.mapaY != null) put("mapaY", k.mapaY)
+                    if (k.mapaSirka != null) put("mapaSirka", k.mapaSirka)
+                    if (k.mapaVyska != null) put("mapaVyska", k.mapaVyska)
                 })
             }
             context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
@@ -847,10 +1052,18 @@ class MiniskladyRepository(
                 arr.put(JSONObject().apply {
                     put("id", r.id)
                     put("jmeno", r.jmeno)
+                    put("adresa", r.adresa)
+                    put("ico", r.ico)
+                    put("dic", r.dic)
                     put("email", r.email)
                     put("telefon", r.telefon)
                     put("pozadovanyTyp", r.pozadovanyTyp)
+                    put("delkaNajmu", r.delkaNajmu)
+                    put("cena", r.cena)
                     put("zprava", r.zprava)
+                    if (r.datumZahajeni != null) put("datumZahajeni", r.datumZahajeni)
+                    if (r.ukonceniPronajmu != null) put("ukonceniPronajmu", r.ukonceniPronajmu)
+                    put("platceDph", r.platceDph)
                     put("stav", r.stav)
                     put("datumVytvoreni", r.datumVytvoreni)
                 })
@@ -861,15 +1074,10 @@ class MiniskladyRepository(
     }
 
     private fun defaultSklady() = listOf(
-        Sklad(id = "sklad_1", oznaceni = "Sklad A - Centrální", barva = "#8c1435", popis = "Průmyslová 12, Praha"),
-        Sklad(id = "sklad_2", oznaceni = "Sklad B - Sever", barva = "#581c45", popis = "Severní 44, Praha")
+        Sklad(id = DEFAULT_SKLAD_ID, oznaceni = DEFAULT_SKLAD_NAME, barva = "#8c1435", popis = "Hlavní skladovací areál Minisklady")
     )
 
-    private fun defaultKoje() = listOf(
-        Koje(id = "koje_1", znaceni = "A01", kod = "1011", typ = "M", popis = "Přízemí, plocha 4 m²", stav = "Volná", skladId = "sklad_1"),
-        Koje(id = "koje_2", znaceni = "A02", kod = "1012", typ = "S", popis = "Plocha 2 m², na nářadí", stav = "Obsazeno", obsazeno = true, najemceJmeno = "Jan Novák", najemceKontakt = "+420 777 111 222", skladId = "sklad_1"),
-        Koje(id = "koje_3", znaceni = "B01", kod = "2021", typ = "L", popis = "Plocha 8 m², prostorná kóje", stav = "Volná", skladId = "sklad_2")
-    )
+    private fun defaultKoje() = AREAL_KOJE_CATALOG
 
     private fun defaultRezervace() = listOf(
         Rezervace(id = "rez_1", jmeno = "Petr Svoboda", email = "petr@svoboda.cz", telefon = "+420 721 333 444", pozadovanyTyp = "M", zprava = "Zájem o pronájem na 3 měsíce", stav = "Nová")

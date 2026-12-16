@@ -7,6 +7,10 @@ on:
       - master
     paths:
       - 'minisklady_pc.html'
+      - 'manifest.webmanifest'
+      - 'sw.js'
+      - 'icon-minisklady*'
+      - 'Spustit_Minisklady.*'
       - 'aktualni-verze/minisklady_pc.html'
       - 'aktualni-verze/download.html'
       - 'aktualni-verze/version.json'
@@ -40,6 +44,13 @@ jobs:
           mkdir -p /tmp/pages-dist
           cp minisklady_pc.html /tmp/pages-dist/index.html
           cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp manifest.webmanifest /tmp/pages-dist/manifest.webmanifest
+          cp sw.js /tmp/pages-dist/sw.js
+          cp icon-minisklady.svg /tmp/pages-dist/icon-minisklady.svg
+          cp icon-minisklady-192.png /tmp/pages-dist/icon-minisklady-192.png
+          cp icon-minisklady-512.png /tmp/pages-dist/icon-minisklady-512.png
+          cp Spustit_Minisklady.bat /tmp/pages-dist/Spustit_Minisklady.bat
+          cp Spustit_Minisklady.command /tmp/pages-dist/Spustit_Minisklady.command
           cp aktualni-verze/download.html /tmp/pages-dist/download.html
           cp aktualni-verze/version.json /tmp/pages-dist/version.json
           cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md

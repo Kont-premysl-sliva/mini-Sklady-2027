@@ -166,9 +166,18 @@ jobs:
               notes: $notes
             }' > /tmp/release-out/version.json
 
-          # Příprava statického obsahu pro GitHub Pages (HTTPS provoz PC verze + stažení APK)
+          # Příprava statického obsahu pro GitHub Pages (HTTPS PWA provoz PC verze + stažení APK a spouštěčů)
           cp minisklady_pc.html /tmp/pages-dist/index.html
           cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp manifest.webmanifest /tmp/pages-dist/manifest.webmanifest
+          cp sw.js /tmp/pages-dist/sw.js
+          cp icon-minisklady.svg /tmp/pages-dist/icon-minisklady.svg
+          cp icon-minisklady-192.png /tmp/pages-dist/icon-minisklady-192.png
+          cp icon-minisklady-512.png /tmp/pages-dist/icon-minisklady-512.png
+          cp Spustit_Minisklady.bat /tmp/pages-dist/Spustit_Minisklady.bat
+          cp Spustit_Minisklady.command /tmp/pages-dist/Spustit_Minisklady.command
+          cp Spustit_Minisklady.bat /tmp/release-out/Spustit_Minisklady.bat
+          cp Spustit_Minisklady.command /tmp/release-out/Spustit_Minisklady.command
           cp aktualni-verze/download.html /tmp/pages-dist/download.html
           cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md
           cp /tmp/release-out/version.json /tmp/pages-dist/version.json
@@ -193,9 +202,11 @@ jobs:
           mkdir -p aktualni-verze
           cp /tmp/release-out/Minisklady-aktualni.apk aktualni-verze/Minisklady-aktualni.apk
           cp /tmp/release-out/minisklady_pc.html aktualni-verze/minisklady_pc.html
+          cp /tmp/release-out/Spustit_Minisklady.bat aktualni-verze/Spustit_Minisklady.bat
+          cp /tmp/release-out/Spustit_Minisklady.command aktualni-verze/Spustit_Minisklady.command
           cp /tmp/release-out/version.json aktualni-verze/version.json
 
-          git add aktualni-verze/Minisklady-aktualni.apk aktualni-verze/minisklady_pc.html aktualni-verze/version.json
+          git add aktualni-verze/Minisklady-aktualni.apk aktualni-verze/minisklady_pc.html aktualni-verze/Spustit_Minisklady.bat aktualni-verze/Spustit_Minisklady.command aktualni-verze/version.json
           if git diff --cached --quiet; then
             echo "Adresář aktualni-verze je již aktuální."
           else
@@ -217,12 +228,16 @@ jobs:
               "/tmp/release-out/Minisklady-${VERSION_TAG}.apk" \
               "/tmp/release-out/Minisklady-aktualni.apk" \
               "/tmp/release-out/minisklady_pc.html" \
+              "/tmp/release-out/Spustit_Minisklady.bat" \
+              "/tmp/release-out/Spustit_Minisklady.command" \
               --clobber
           else
             gh release create "${VERSION_TAG}" \
               "/tmp/release-out/Minisklady-${VERSION_TAG}.apk" \
               "/tmp/release-out/Minisklady-aktualni.apk" \
               "/tmp/release-out/minisklady_pc.html" \
+              "/tmp/release-out/Spustit_Minisklady.bat" \
+              "/tmp/release-out/Spustit_Minisklady.command" \
               --title "Minisklady ${VERSION_TAG}" \
               --notes "${NOTES_TEXT}"
           fi

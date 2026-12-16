@@ -1,14 +1,14 @@
 package com.example.ui
 
+import android.graphics.Paint
+import android.graphics.Typeface
+import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,33 +23,49 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AREAL_KOJE_CATALOG
 import com.example.data.Koje
-import com.example.data.Sklad
+import com.example.data.MAPA_DEFAULT_HEIGHT
+import com.example.data.MAPA_DEFAULT_WIDTH
+import com.example.data.MAPA_GRID_STEP
+import com.example.data.computeAutoLayoutForUnplaced
+import com.example.data.effectiveMapaSirka
+import com.example.data.effectiveMapaVyska
+import com.example.data.hasMapPosition
+import kotlin.math.ceil
+import kotlin.math.floor
+import kotlin.math.max
+import kotlin.math.roundToInt
 
-private val StatusFreeBg = Color(0xFFE7F7ED)
-private val StatusFreeAccent = Color(0xFF15803D)
-private val StatusOccupiedBg = Color(0xFFFCE8EE)
-private val StatusOccupiedAccent = Color(0xFF9F1239)
-private val StatusRepairBg = Color(0xFFFEF3C7)
-private val StatusRepairAccent = Color(0xFFD97706)
-private val BlueprintPaper = Color(0xFFF9F4F6)
-private val BlueprintGridLine = Color(0xFFE3D3D8)
-private val BlueprintWall = Color(0xFF560A1F)
-private val CorridorFill = Color(0xFFEDE2E6)
+// Colors matching the Mapa areálu coordinate sheet style
+private val MapBgWhite = Color(0xFFFFFFFF)
+private val MapGridMinor = Color(0xFFE5E7EB)
+private val MapGridMajor = Color(0xFFCBD5E1)
+private val MapAxisText = Color(0xFF4B5563)
+private val MapUnitBorder = Color(0xFF1F2937)
+private val MapUnitSelectedBorder = Color(0xFF8C1435)
+private val MapStatusOccupiedFill = Color(0xFFA6F4A8)
+private val MapStatusFreeFill = Color(0xFFECE7EE)
+private val MapStatusRepairFill = Color(0xFFF4BCC6)
+private val MapLegendOccupiedAccent = Color(0xFF166534)
+private val MapLegendFreeAccent = Color(0xFF475569)
+private val MapLegendRepairAccent = Color(0xFF9F1239)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -58,58 +74,50 @@ fun FloorPlanScreen(
     onNavigateToDetail: (String?) -> Unit,
     onNavigateBack: () -> Unit
 ) {
+    val context = LocalContext.current
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
-    val skladyList by viewModel.vsechnySklady.collectAsStateWithLifecycle()
+    val isSeedingAreal by viewModel.isSeedingAreal.collectAsStateWithLifecycle()
+    val missingArealCount by viewModel.missingArealCount.collectAsStateWithLifecycle()
 
-    var selectedFacilityId by remember { mutableStateOf<String?>(null) }
     var activeStatusFilter by remember { mutableStateOf<String?>(null) }
     var zoomLevel by remember { mutableFloatStateOf(1.0f) }
     var inspectedKojeId by remember { mutableStateOf<String?>(null) }
+    var placingKojeId by remember { mutableStateOf<String?>(null) }
 
-    // Ensure valid facility selection when facilities arrive from cloud
-    val effectiveFacilityId = remember(skladyList, selectedFacilityId) {
-        when {
-            selectedFacilityId != null && skladyList.any { it.id == selectedFacilityId } -> selectedFacilityId
-            skladyList.isNotEmpty() -> skladyList.first().id
-            else -> null
-        }
+    val placedUnits = remember(kojeList) {
+        kojeList.filter { it.hasMapPosition() }
     }
-
-    val selectedFacility: Sklad? = remember(skladyList, effectiveFacilityId) {
-        skladyList.find { it.id == effectiveFacilityId }
+    val unplacedUnits = remember(kojeList) {
+        kojeList.filter { !it.hasMapPosition() }.sortedBy { it.znaceni }
     }
-
-    // Units belonging to selected facility (or unassigned units if none match)
-    val facilityUnits = remember(kojeList, effectiveFacilityId, skladyList) {
-        if (effectiveFacilityId == null) {
-            kojeList
-        } else {
-            val matched = kojeList.filter { it.skladId == effectiveFacilityId }
-            val unassigned = if (skladyList.firstOrNull()?.id == effectiveFacilityId) {
-                kojeList.filter { k -> k.skladId.isBlank() || skladyList.none { it.id == k.skladId } }
-            } else {
-                emptyList()
-            }
-            (matched + unassigned).sortedBy { it.znaceni }
-        }
+    val placingKoje = remember(kojeList, placingKojeId) {
+        placingKojeId?.let { id -> kojeList.find { it.id == id } }
     }
-
-    val freeCount = remember(facilityUnits) { facilityUnits.count { it.stav.equals("Volná", ignoreCase = true) } }
-    val occupiedCount = remember(facilityUnits) { facilityUnits.count { it.stav.equals("Obsazeno", ignoreCase = true) } }
-    val repairCount = remember(facilityUnits) { facilityUnits.count { it.stav.equals("Oprava", ignoreCase = true) } }
-    val occupancyPct = remember(facilityUnits, occupiedCount) {
-        if (facilityUnits.isEmpty()) 0 else (occupiedCount * 100) / facilityUnits.size
-    }
-
     val inspectedKoje = remember(kojeList, inspectedKojeId) {
         inspectedKojeId?.let { id -> kojeList.find { it.id == id } }
     }
 
-    val animatedTileHeight by animateDpAsState(
-        targetValue = (96f * zoomLevel).dp,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "tileHeight"
-    )
+    val freeCount = remember(kojeList) { kojeList.count { it.stav.equals("Volná", ignoreCase = true) } }
+    val occupiedCount = remember(kojeList) { kojeList.count { it.stav.equals("Obsazeno", ignoreCase = true) } }
+    val repairCount = remember(kojeList) { kojeList.count { it.stav.equals("Oprava", ignoreCase = true) } }
+    val occupancyPct = remember(kojeList, occupiedCount) {
+        if (kojeList.isEmpty()) 0 else (occupiedCount * 100) / kojeList.size
+    }
+
+    // Map coordinate extents in multiples of MAPA_GRID_STEP (200)
+    val maxXUnits = remember(placedUnits) {
+        val farthestX = placedUnits.maxOfOrNull { (it.mapaX ?: 0) + it.effectiveMapaSirka() } ?: 0
+        val padded = max(MAPA_DEFAULT_WIDTH, farthestX + MAPA_GRID_STEP * 2)
+        ceil(padded / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP
+    }
+    val maxYUnits = remember(placedUnits) {
+        val farthestY = placedUnits.maxOfOrNull { (it.mapaY ?: 0) + it.effectiveMapaVyska() } ?: 0
+        val padded = max(MAPA_DEFAULT_HEIGHT, farthestY + MAPA_GRID_STEP * 2)
+        ceil(padded / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP
+    }
+
+    val hScrollState = rememberScrollState()
+    val vScrollState = rememberScrollState()
 
     Scaffold(
         topBar = {
@@ -117,14 +125,14 @@ fun FloorPlanScreen(
                 title = {
                     Column {
                         Text(
-                            text = "Půdorys areálu",
+                            text = "Mapa areálu",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
-                            text = "v${com.example.BuildConfig.VERSION_NAME} • Živý přehled kójí",
+                            text = "Měřítko osy XY: $MAPA_GRID_STEP • ${placedUnits.size}/${kojeList.size} na mapě",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.85f)
+                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
                         )
                     }
                 },
@@ -142,21 +150,46 @@ fun FloorPlanScreen(
                     }
                 },
                 actions = {
+                    val arealTotal = AREAL_KOJE_CATALOG.size
+                    val arealMaxCode = arealTotal.toString().padStart(3, '0')
                     IconButton(
-                        onClick = { zoomLevel = (zoomLevel - 0.15f).coerceAtLeast(0.8f) },
+                        onClick = {
+                            viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
+                                Toast.makeText(
+                                    context,
+                                    if (ok) "Mapa areálu synchronizována ($count kójí 001–$arealMaxCode)"
+                                    else "Chyba: ${err ?: "selhalo"}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("floor_plan_seed_areal_button")
+                    ) {
+                        Icon(Icons.Default.GridOn, contentDescription = "Nahrát $arealTotal kójí areálu (001–$arealMaxCode)")
+                    }
+                    IconButton(
+                        onClick = { zoomLevel = (zoomLevel - 0.2f).coerceAtLeast(0.55f) },
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("floor_plan_zoom_out")
                     ) {
-                        Icon(Icons.Default.ZoomOut, contentDescription = "Oddálit půdorys")
+                        Icon(Icons.Default.ZoomOut, contentDescription = "Oddálit mapu")
                     }
                     IconButton(
-                        onClick = { zoomLevel = (zoomLevel + 0.15f).coerceAtMost(1.35f) },
+                        onClick = { zoomLevel = 1.0f },
+                        modifier = Modifier.minimumInteractiveComponentSize()
+                    ) {
+                        Icon(Icons.Default.CenterFocusStrong, contentDescription = "Výchozí měřítko")
+                    }
+                    IconButton(
+                        onClick = { zoomLevel = (zoomLevel + 0.2f).coerceAtMost(2.2f) },
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("floor_plan_zoom_in")
                     ) {
-                        Icon(Icons.Default.ZoomIn, contentDescription = "Přiblížit půdorys")
+                        Icon(Icons.Default.ZoomIn, contentDescription = "Přiblížit mapu")
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -184,117 +217,23 @@ fun FloorPlanScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // 1. Facility selector strip
-            if (skladyList.isNotEmpty()) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surface)
-                        .horizontalScroll(rememberScrollState())
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    skladyList.forEach { sklad ->
-                        val isSelected = sklad.id == effectiveFacilityId
-                        val unitCount = kojeList.count { it.skladId == sklad.id }
-                        FilterChip(
-                            selected = isSelected,
-                            onClick = {
-                                selectedFacilityId = sklad.id
-                                activeStatusFilter = null
-                            },
-                            label = {
-                                Text(
-                                    text = "${sklad.oznaceni} ($unitCount)",
-                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                    maxLines = 1
-                                )
-                            },
-                            leadingIcon = {
-                                Icon(
-                                    imageVector = Icons.Default.Warehouse,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp)
-                                )
-                            },
-                            modifier = Modifier.testTag("facility_chip_${sklad.id}")
-                        )
-                    }
-                }
-                HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f))
-            }
-
-            // 2. Facility KPI header & interactive status legend
+            // 1. Compact Status Legend & Occupancy Bar
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = selectedFacility?.oznaceni ?: "Všechny skladovací kóje",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            if (!selectedFacility?.popis.isNullOrBlank()) {
-                                Text(
-                                    text = selectedFacility?.popis.orEmpty(),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
-                        ) {
-                            Text(
-                                text = "Obsazenost $occupancyPct%",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
-                    // Interactive Live Status Legend
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        StatusLegendChip(
-                            label = "Volná",
-                            count = freeCount,
-                            accent = StatusFreeAccent,
-                            bg = StatusFreeBg,
-                            selected = activeStatusFilter == "Volná",
-                            onClick = {
-                                activeStatusFilter = if (activeStatusFilter == "Volná") null else "Volná"
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("legend_filter_free")
-                        )
-                        StatusLegendChip(
+                        MapLegendChip(
                             label = "Obsazeno",
                             count = occupiedCount,
-                            accent = StatusOccupiedAccent,
-                            bg = StatusOccupiedBg,
+                            fill = MapStatusOccupiedFill,
+                            accent = MapLegendOccupiedAccent,
                             selected = activeStatusFilter == "Obsazeno",
                             onClick = {
                                 activeStatusFilter = if (activeStatusFilter == "Obsazeno") null else "Obsazeno"
@@ -303,11 +242,24 @@ fun FloorPlanScreen(
                                 .weight(1f)
                                 .testTag("legend_filter_occupied")
                         )
-                        StatusLegendChip(
+                        MapLegendChip(
+                            label = "Volná",
+                            count = freeCount,
+                            fill = MapStatusFreeFill,
+                            accent = MapLegendFreeAccent,
+                            selected = activeStatusFilter == "Volná",
+                            onClick = {
+                                activeStatusFilter = if (activeStatusFilter == "Volná") null else "Volná"
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("legend_filter_free")
+                        )
+                        MapLegendChip(
                             label = "Oprava",
                             count = repairCount,
-                            accent = StatusRepairAccent,
-                            bg = StatusRepairBg,
+                            fill = MapStatusRepairFill,
+                            accent = MapLegendRepairAccent,
                             selected = activeStatusFilter == "Oprava",
                             onClick = {
                                 activeStatusFilter = if (activeStatusFilter == "Oprava") null else "Oprava"
@@ -316,224 +268,429 @@ fun FloorPlanScreen(
                                 .weight(1f)
                                 .testTag("legend_filter_repair")
                         )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "$occupancyPct%",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
                     }
                 }
             }
 
-            // 3. Interactive Architectural Floor Plan Canvas
-            BoxWithConstraints(
+            // 1b. Areal catalog auto-seed progress or 1-tap creation banner
+            if (isSeedingAreal || missingArealCount > 0) {
+                val arealTotal = AREAL_KOJE_CATALOG.size
+                val arealMaxCode = arealTotal.toString().padStart(3, '0')
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (isSeedingAreal) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(18.dp),
+                                strokeWidth = 2.dp
+                            )
+                            Text(
+                                text = "Vytvářím a usazuji $arealTotal kójí areálu (001–$arealMaxCode)...",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                        } else {
+                            Text(
+                                text = "Chybí $missingArealCount z $arealTotal kójí areálu na mapě",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Button(
+                                onClick = {
+                                    viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "Vytvořeno / usazeno $count kójí (001–$arealMaxCode)"
+                                            else "Chyba: ${err ?: "selhalo"}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                },
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("floor_plan_seed_areal_banner_button")
+                            ) {
+                                Text("Vytvořit $arealTotal kójí", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 2. Placing mode banner OR Unplaced units bar
+            if (placingKoje != null) {
+                Surface(
+                    color = MaterialTheme.colorScheme.tertiaryContainer,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "Klepněte do mřížky pro umístění kóje ${placingKoje.znaceni} (${placingKoje.effectiveMapaSirka()}×${placingKoje.effectiveMapaVyska()})",
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onTertiaryContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { placingKojeId = null }) {
+                            Text("Zrušit")
+                        }
+                    }
+                }
+            } else if (unplacedUnits.isNotEmpty()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "Neumístěné kóje (${unplacedUnits.size}) — klepněte pro umístění",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.weight(1f)
+                            )
+                            FilledTonalButton(
+                                onClick = {
+                                    val layout = computeAutoLayoutForUnplaced(kojeList)
+                                    unplacedUnits.forEach { u ->
+                                        val pos = layout[u.id]
+                                        if (pos != null) {
+                                            viewModel.updateKoje(
+                                                u.copy(
+                                                    mapaX = pos.first,
+                                                    mapaY = pos.second,
+                                                    mapaSirka = u.effectiveMapaSirka(),
+                                                    mapaVyska = u.effectiveMapaVyska()
+                                                )
+                                            )
+                                        }
+                                    }
+                                    Toast.makeText(
+                                        context,
+                                        "Rozmístěno ${unplacedUnits.size} kójí do mřížky (krok $MAPA_GRID_STEP)",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                modifier = Modifier.testTag("map_auto_place_button")
+                            ) {
+                                Icon(Icons.Default.AutoAwesomeMosaic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("Rozmístit vše", style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            unplacedUnits.forEach { u ->
+                                AssistChip(
+                                    onClick = { placingKojeId = u.id },
+                                    label = {
+                                        Text("${u.znaceni} (${u.effectiveMapaSirka()}×${u.effectiveMapaVyska()})")
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    }
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
+            // 3. Interactive XY Coordinate Map Canvas (Scale 200)
+            val density = LocalDensity.current
+            val cellDp = (32f * zoomLevel).dp
+            val leftRulerDp = 50.dp
+            val topRulerDp = 30.dp
+            val gridWidthDp = cellDp * (maxXUnits / MAPA_GRID_STEP)
+            val gridHeightDp = cellDp * (maxYUnits / MAPA_GRID_STEP)
+            val totalWidthDp = leftRulerDp + gridWidthDp + 24.dp
+            val totalHeightDp = topRulerDp + gridHeightDp + 32.dp
+
+            val cellPx = with(density) { cellDp.toPx() }
+            val leftRulerPx = with(density) { leftRulerDp.toPx() }
+            val topRulerPx = with(density) { topRulerDp.toPx() }
+            val pxPerUnit = cellPx / MAPA_GRID_STEP.toFloat()
+
+            Box(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxWidth()
+                    .background(MapBgWhite)
+                    .horizontalScroll(hScrollState)
+                    .verticalScroll(vScrollState)
+                    .testTag("floor_plan_blueprint_container")
             ) {
-                val isWideScreen = maxWidth >= 600.dp
-                val columnsCount = when {
-                    isWideScreen && zoomLevel <= 1.0f -> 4
-                    isWideScreen -> 3
-                    zoomLevel >= 1.2f -> 2
-                    else -> 3
+                val axisPaint = remember(density, zoomLevel) {
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = MapAxisText.toArgb()
+                        textSize = with(density) { 11.sp.toPx() }
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                    }
+                }
+                val yAxisPaint = remember(density, zoomLevel) {
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = MapAxisText.toArgb()
+                        textSize = with(density) { 11.sp.toPx() }
+                        textAlign = Paint.Align.RIGHT
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.NORMAL)
+                    }
+                }
+                val unitLabelPaint = remember(density, zoomLevel) {
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color(0xFF1F2937).toArgb()
+                        textSize = with(density) { (10.5f * zoomLevel.coerceIn(0.75f, 1.4f)).sp.toPx() }
+                        textAlign = Paint.Align.CENTER
+                        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    }
+                }
+                val subLabelPaint = remember(density, zoomLevel) {
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = Color(0xFF374151).toArgb()
+                        textSize = with(density) { (8.5f * zoomLevel.coerceIn(0.75f, 1.3f)).sp.toPx() }
+                        textAlign = Paint.Align.CENTER
+                    }
                 }
 
-                if (facilityUnits.isEmpty()) {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(24.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.GridOff,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.outline,
-                                modifier = Modifier.size(48.dp)
-                            )
-                            Text(
-                                text = "V tomto areálu zatím nejsou žádné kóje",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                textAlign = TextAlign.Center
-                            )
-                            Text(
-                                text = "Přidejte první skladovací kóji tlačítkem + a automaticky se vykreslí do půdorysu.",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                        }
-                    }
-                } else {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
-                            .padding(14.dp)
-                            .widthIn(max = 840.dp)
-                            .align(Alignment.TopCenter)
-                    ) {
-                        // Outer architectural building shell with blueprint grid
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = BlueprintPaper,
-                            border = BorderStroke(2.5.dp, BlueprintWall),
-                            shadowElevation = 3.dp,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .testTag("floor_plan_blueprint_container")
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .drawBehind {
-                                        val stepPx = 22.dp.toPx()
-                                        var x = stepPx
-                                        while (x < size.width) {
-                                            drawLine(
-                                                color = BlueprintGridLine.copy(alpha = 0.55f),
-                                                start = Offset(x, 0f),
-                                                end = Offset(x, size.height),
-                                                strokeWidth = 1f
-                                            )
-                                            x += stepPx
-                                        }
-                                        var y = stepPx
-                                        while (y < size.height) {
-                                            drawLine(
-                                                color = BlueprintGridLine.copy(alpha = 0.55f),
-                                                start = Offset(0f, y),
-                                                end = Offset(size.width, y),
-                                                strokeWidth = 1f
-                                            )
-                                            y += stepPx
-                                        }
-                                    }
-                                    .padding(14.dp)
-                            ) {
-                                // Building Header & Orientation Marker
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Default.Architecture,
-                                            contentDescription = null,
-                                            tint = BlueprintWall,
-                                            modifier = Modifier.size(16.dp)
+                Canvas(
+                    modifier = Modifier
+                        .width(totalWidthDp)
+                        .height(totalHeightDp)
+                        .pointerInput(placedUnits, placingKoje, pxPerUnit, leftRulerPx, topRulerPx) {
+                            detectTapGestures { tapOffset ->
+                                val mapXRaw = (tapOffset.x - leftRulerPx) / pxPerUnit
+                                val mapYRaw = (tapOffset.y - topRulerPx) / pxPerUnit
+                                if (mapXRaw < 0f || mapYRaw < 0f) return@detectTapGestures
+
+                                if (placingKoje != null) {
+                                    val snappedX = (floor(mapXRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
+                                        .coerceIn(0, 20000)
+                                    val snappedY = (floor(mapYRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
+                                        .coerceIn(0, 20000)
+                                    viewModel.updateKoje(
+                                        placingKoje.copy(
+                                            mapaX = snappedX,
+                                            mapaY = snappedY,
+                                            mapaSirka = placingKoje.effectiveMapaSirka(),
+                                            mapaVyska = placingKoje.effectiveMapaVyska()
                                         )
-                                        Text(
-                                            text = "PŮDORYS • ${facilityUnits.size} KÓJÍ",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.ExtraBold,
-                                            color = BlueprintWall,
-                                            letterSpacing = 0.8.sp
-                                        )
-                                    }
-                                    Text(
-                                        text = "Klepnutím upravíte stav",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    inspectedKojeId = placingKoje.id
+                                    placingKojeId = null
+                                    Toast.makeText(
+                                        context,
+                                        "Umístěno ${placingKoje.znaceni} na X=$snappedX, Y=$snappedY",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                    return@detectTapGestures
                                 }
 
-                                Spacer(modifier = Modifier.height(12.dp))
-
-                                // Group units into architectural bays separated by corridors
-                                val rows = remember(facilityUnits, columnsCount) {
-                                    buildFloorPlanRows(facilityUnits, columnsCount)
+                                // Hit test placed containers (topmost last)
+                                val hit = placedUnits.lastOrNull { k ->
+                                    val ux = (k.mapaX ?: 0).toFloat()
+                                    val uy = (k.mapaY ?: 0).toFloat()
+                                    val uw = k.effectiveMapaSirka().toFloat()
+                                    val uh = k.effectiveMapaVyska().toFloat()
+                                    mapXRaw >= ux && mapXRaw <= ux + uw && mapYRaw >= uy && mapYRaw <= uy + uh
                                 }
-
-                                rows.forEachIndexed { rowIndex, rowUnits ->
-                                    // Insert an architectural corridor after every 2 rows (or between first half and second half)
-                                    val showCorridorBefore = rowIndex > 0 && rowIndex % 2 == 1
-                                    if (showCorridorBefore) {
-                                        CorridorDivider(aisleNumber = (rowIndex / 2) + 1)
-                                    }
-
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 4.dp),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                    ) {
-                                        rowUnits.forEach { unit ->
-                                            val spanWeight = unitBayWeight(unit.typ, columnsCount)
-                                            val isDimmed = activeStatusFilter != null &&
-                                                !unit.stav.equals(activeStatusFilter, ignoreCase = true)
-                                            FloorPlanUnitTile(
-                                                koje = unit,
-                                                tileHeight = animatedTileHeight,
-                                                isDimmed = isDimmed,
-                                                isSelected = inspectedKojeId == unit.id,
-                                                onClick = { inspectedKojeId = unit.id },
-                                                modifier = Modifier.weight(spanWeight)
-                                            )
-                                        }
-                                        // Pad trailing row space so unit widths stay architecturally aligned
-                                        val usedSlots = rowUnits.sumOf { unitBaySlots(it.typ, columnsCount) }
-                                        if (usedSlots < columnsCount) {
-                                            Spacer(modifier = Modifier.weight((columnsCount - usedSlots).toFloat()))
-                                        }
-                                    }
-                                }
-
-                                Spacer(modifier = Modifier.height(14.dp))
-
-                                // Entrance gate / loading bay footer
-                                Box(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = BlueprintWall,
-                                        modifier = Modifier.padding(top = 2.dp)
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = Icons.Default.SensorDoor,
-                                                contentDescription = null,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(16.dp)
-                                            )
-                                            Text(
-                                                text = "HLAVNÍ VSTUP / VJEZD DO AREÁLU",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.ExtraBold,
-                                                color = Color.White,
-                                                letterSpacing = 0.8.sp
-                                            )
-                                        }
-                                    }
+                                if (hit != null) {
+                                    inspectedKojeId = hit.id
                                 }
                             }
                         }
+                ) {
+                    val gridRight = leftRulerPx + maxXUnits * pxPerUnit
+                    val gridBottom = topRulerPx + maxYUnits * pxPerUnit
 
-                        Spacer(modifier = Modifier.height(84.dp))
+                    // White canvas background
+                    drawRect(color = MapBgWhite, topLeft = Offset.Zero, size = size)
+
+                    // Vertical grid lines (every 200 units) + X axis labels (every 1000)
+                    var gx = 0
+                    while (gx <= maxXUnits) {
+                        val px = leftRulerPx + gx * pxPerUnit
+                        val isMajor = gx % 1000 == 0
+                        drawLine(
+                            color = if (isMajor) MapGridMajor else MapGridMinor,
+                            start = Offset(px, topRulerPx),
+                            end = Offset(px, gridBottom),
+                            strokeWidth = if (isMajor) 1.4f else 1f
+                        )
+                        if (isMajor && gx > 0) {
+                            drawIntoCanvas { canvas ->
+                                canvas.nativeCanvas.drawText(
+                                    gx.toString(),
+                                    px,
+                                    topRulerPx - 8.dp.toPx(),
+                                    axisPaint
+                                )
+                            }
+                        }
+                        gx += MAPA_GRID_STEP
+                    }
+
+                    // Horizontal grid lines (every 200 units) + Y axis labels (every 1000)
+                    var gy = 0
+                    while (gy <= maxYUnits) {
+                        val py = topRulerPx + gy * pxPerUnit
+                        val isMajor = gy % 1000 == 0
+                        drawLine(
+                            color = if (isMajor) MapGridMajor else MapGridMinor,
+                            start = Offset(leftRulerPx, py),
+                            end = Offset(gridRight, py),
+                            strokeWidth = if (isMajor) 1.4f else 1f
+                        )
+                        if (isMajor && gy > 0) {
+                            drawIntoCanvas { canvas ->
+                                canvas.nativeCanvas.drawText(
+                                    gy.toString(),
+                                    leftRulerPx - 8.dp.toPx(),
+                                    py + 4.dp.toPx(),
+                                    yAxisPaint
+                                )
+                            }
+                        }
+                        gy += MAPA_GRID_STEP
+                    }
+
+                    // Draw placed containers at exact (X, Y, Sirka, Vyska)
+                    placedUnits.forEach { koje ->
+                        val ux = leftRulerPx + (koje.mapaX ?: 0) * pxPerUnit
+                        val uy = topRulerPx + (koje.mapaY ?: 0) * pxPerUnit
+                        val uw = koje.effectiveMapaSirka() * pxPerUnit
+                        val uh = koje.effectiveMapaVyska() * pxPerUnit
+
+                        val isDimmed = activeStatusFilter != null &&
+                            !koje.stav.equals(activeStatusFilter, ignoreCase = true)
+                        val isSelected = inspectedKojeId == koje.id
+
+                        val baseFill = when (koje.stav.lowercase()) {
+                            "obsazeno" -> MapStatusOccupiedFill
+                            "oprava" -> MapStatusRepairFill
+                            else -> MapStatusFreeFill
+                        }
+                        val fill = if (isDimmed) baseFill.copy(alpha = 0.28f) else baseFill
+
+                        // Slight 1px inset so adjacent container borders stay crisp
+                        val inset = 0.75f
+                        val rectW = max(1f, uw - inset * 2)
+                        val rectH = max(1f, uh - inset * 2)
+                        drawRect(
+                            color = fill,
+                            topLeft = Offset(ux + inset, uy + inset),
+                            size = Size(rectW, rectH)
+                        )
+                        val hasFlagF = koje.popis.contains("příznak F", ignoreCase = true)
+                        if (hasFlagF && !isDimmed) {
+                            val stripH = rectH * 0.44f
+                            drawRect(
+                                color = MapStatusRepairFill,
+                                topLeft = Offset(ux + inset, uy + inset + rectH - stripH),
+                                size = Size(rectW, stripH)
+                            )
+                        }
+                        drawRect(
+                            color = if (isSelected) MapUnitSelectedBorder else MapUnitBorder,
+                            topLeft = Offset(ux + inset, uy + inset),
+                            size = Size(rectW, rectH),
+                            style = Stroke(width = if (isSelected) 3.dp.toPx() else 1.25.dp.toPx())
+                        )
+
+                        // Draw centered unit code (wrapped cleanly inside rectangle)
+                        drawIntoCanvas { canvas ->
+                            val nc = canvas.nativeCanvas
+                            nc.save()
+                            nc.clipRect(ux + 2f, uy + 2f, ux + uw - 2f, uy + uh - 2f)
+
+                            val textColor = if (isDimmed) Color(0xFF9CA3AF).toArgb() else Color(0xFF1F2937).toArgb()
+                            unitLabelPaint.color = textColor
+                            subLabelPaint.color = textColor
+
+                            val code = koje.znaceni.ifBlank { "?" }
+                            val maxCharsPerLine = max(4, ((uw - 6f) / (unitLabelPaint.textSize * 0.58f)).roundToInt())
+                            val lines = if (code.length > maxCharsPerLine && uh > unitLabelPaint.textSize * 2.4f) {
+                                code.chunked(maxCharsPerLine).take(3)
+                            } else {
+                                listOf(code)
+                            }
+                            val lineHeight = unitLabelPaint.textSize * 1.15f
+                            var textY = uy + lineHeight + 2f
+                            lines.forEach { ln ->
+                                nc.drawText(ln, ux + uw / 2f, textY, unitLabelPaint)
+                                textY += lineHeight
+                            }
+
+                            // Show F flag badge or tenant/size if space allows
+                            if (hasFlagF && uh >= cellPx * 0.85f) {
+                                nc.drawText("F", ux + uw / 2f, uy + uh - 5f, subLabelPaint)
+                            } else if (uh >= cellPx * 0.9f && uw >= cellPx * 1.6f) {
+                                val sub = if (koje.stav.equals("Obsazeno", ignoreCase = true) && !koje.najemceJmeno.isNullOrBlank()) {
+                                    koje.najemceJmeno.take(16)
+                                } else {
+                                    "${koje.effectiveMapaSirka()}×${koje.effectiveMapaVyska()}"
+                                }
+                                nc.drawText(sub, ux + uw / 2f, minOf(uy + uh - 4f, textY + 1f), subLabelPaint)
+                            }
+                            nc.restore()
+                        }
                     }
                 }
             }
         }
     }
 
-    // 4. Interactive Unit Quick-Action Bottom Sheet
+    // 4. Interactive Unit Inspector & Position Editor Bottom Sheet
     if (inspectedKoje != null) {
-        FloorPlanUnitSheet(
+        MapaKojeBottomSheet(
             koje = inspectedKoje,
-            facilityName = skladyList.find { it.id == inspectedKoje.skladId }?.oznaceni ?: "Bez přiřazeného skladu",
             onDismiss = { inspectedKojeId = null },
-            onQuickUpdate = { updated ->
+            onSaveKoje = { updated ->
                 viewModel.updateKoje(updated)
             },
             onOpenFullDetail = {
@@ -545,303 +702,62 @@ fun FloorPlanScreen(
     }
 }
 
-private fun unitBaySlots(typ: String, maxCols: Int): Int {
-    val norm = typ.trim().uppercase()
-    return when {
-        (norm.startsWith("XL") || norm == "L+") && maxCols >= 3 -> 2
-        else -> 1
-    }
-}
-
-private fun unitBayWeight(typ: String, maxCols: Int): Float = unitBaySlots(typ, maxCols).toFloat()
-
-private fun buildFloorPlanRows(units: List<Koje>, maxCols: Int): List<List<Koje>> {
-    val rows = mutableListOf<List<Koje>>()
-    var currentRow = mutableListOf<Koje>()
-    var used = 0
-    for (unit in units) {
-        val slots = unitBaySlots(unit.typ, maxCols)
-        if (used + slots > maxCols && currentRow.isNotEmpty()) {
-            rows.add(currentRow)
-            currentRow = mutableListOf()
-            used = 0
-        }
-        currentRow.add(unit)
-        used += slots
-    }
-    if (currentRow.isNotEmpty()) {
-        rows.add(currentRow)
-    }
-    return rows
-}
-
 @Composable
-private fun CorridorDivider(aisleNumber: Int) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp)
-            .height(26.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(CorridorFill)
-            .drawBehind {
-                val midY = size.height / 2f
-                drawLine(
-                    color = BlueprintWall.copy(alpha = 0.25f),
-                    start = Offset(12.dp.toPx(), midY),
-                    end = Offset(size.width - 12.dp.toPx(), midY),
-                    strokeWidth = 1.5.dp.toPx(),
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
-                )
-            },
-        contentAlignment = Alignment.Center
-    ) {
-        Surface(
-            color = CorridorFill,
-            shape = RoundedCornerShape(4.dp)
-        ) {
-            Text(
-                text = "PRŮCHOD / CHODBA $aisleNumber",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.Bold,
-                color = BlueprintWall.copy(alpha = 0.72f),
-                letterSpacing = 1.sp,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-            )
-        }
-    }
-}
-
-@Composable
-private fun StatusLegendChip(
+private fun MapLegendChip(
     label: String,
     count: Int,
+    fill: Color,
     accent: Color,
-    bg: Color,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = if (selected) accent else bg,
-        border = BorderStroke(if (selected) 2.dp else 1.dp, accent.copy(alpha = if (selected) 1f else 0.45f)),
+        shape = RoundedCornerShape(8.dp),
+        color = if (selected) accent else fill,
+        border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) accent else MapUnitBorder.copy(alpha = 0.6f)),
         modifier = modifier
-            .heightIn(min = 48.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .heightIn(min = 40.dp)
+            .clip(RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
     ) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center
         ) {
             Box(
                 modifier = Modifier
-                    .size(9.dp)
+                    .size(8.dp)
                     .clip(CircleShape)
                     .background(if (selected) Color.White else accent)
             )
-            Spacer(modifier = Modifier.width(5.dp))
-            Column(horizontalAlignment = Alignment.Start) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    color = if (selected) Color.White else accent,
-                    maxLines = 1
-                )
-                Text(
-                    text = "$count ks",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontSize = 10.sp,
-                    color = if (selected) Color.White.copy(alpha = 0.9f) else accent.copy(alpha = 0.85f),
-                    maxLines = 1
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun FloorPlanUnitTile(
-    koje: Koje,
-    tileHeight: Dp,
-    isDimmed: Boolean,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val (targetBg, targetAccent) = when (koje.stav.lowercase()) {
-        "volná", "volna" -> StatusFreeBg to StatusFreeAccent
-        "obsazeno" -> StatusOccupiedBg to StatusOccupiedAccent
-        "oprava" -> StatusRepairBg to StatusRepairAccent
-        else -> MaterialTheme.colorScheme.surfaceVariant to MaterialTheme.colorScheme.outline
-    }
-
-    val animatedBg by animateColorAsState(
-        targetValue = if (isDimmed) targetBg.copy(alpha = 0.32f) else targetBg,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "unitBg"
-    )
-    val animatedAccent by animateColorAsState(
-        targetValue = if (isDimmed) targetAccent.copy(alpha = 0.35f) else targetAccent,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "unitAccent"
-    )
-
-    Surface(
-        shape = RoundedCornerShape(10.dp),
-        color = animatedBg,
-        border = BorderStroke(
-            width = if (isSelected) 2.5.dp else 1.5.dp,
-            color = if (isSelected) BlueprintWall else animatedAccent
-        ),
-        shadowElevation = if (isDimmed) 0.dp else 2.dp,
-        modifier = modifier
-            .height(tileHeight)
-            .heightIn(min = 76.dp)
-            .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .testTag("floor_unit_${koje.id}")
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .drawBehind {
-                    // Subtle architectural roller-door notch at bottom center of each bay
-                    val doorW = size.width * 0.44f
-                    val startX = (size.width - doorW) / 2f
-                    val y = size.height - 3.dp.toPx()
-                    drawLine(
-                        color = animatedAccent.copy(alpha = 0.7f),
-                        start = Offset(startX, y),
-                        end = Offset(startX + doorW, y),
-                        strokeWidth = 3.dp.toPx()
-                    )
-                }
-        ) {
-            // Left live-status color ribbon
-            Box(
-                modifier = Modifier
-                    .fillMaxHeight()
-                    .width(5.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            colors = listOf(animatedAccent, animatedAccent.copy(alpha = 0.72f))
-                        )
-                    )
-                    .align(Alignment.CenterStart)
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = "$label ($count)",
+                style = MaterialTheme.typography.labelSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (selected) Color.White else Color(0xFF1F2937),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
             )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(start = 10.dp, end = 7.dp, top = 7.dp, bottom = 9.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-                // Top row: Unit ID + Size tag
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(
-                        text = koje.znaceni.ifBlank { "?" },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = if (isDimmed) Color.Gray else Color(0xFF1C191D),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Surface(
-                        shape = RoundedCornerShape(4.dp),
-                        color = animatedAccent.copy(alpha = 0.18f)
-                    ) {
-                        Text(
-                            text = koje.typ.ifBlank { "M" },
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = animatedAccent,
-                            modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
-                        )
-                    }
-                }
-
-                // Middle info: Tenant or status
-                val subText = when {
-                    koje.stav.equals("Obsazeno", ignoreCase = true) && !koje.najemceJmeno.isNullOrBlank() ->
-                        koje.najemceJmeno
-                    else -> koje.stav
-                }
-                Text(
-                    text = subText,
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = animatedAccent,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                // Bottom row: PIN badge
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    if (koje.kod.isNotBlank()) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(
-                                imageVector = Icons.Default.Key,
-                                contentDescription = null,
-                                tint = animatedAccent.copy(alpha = 0.85f),
-                                modifier = Modifier.size(11.dp)
-                            )
-                            Spacer(modifier = Modifier.width(2.dp))
-                            Text(
-                                text = koje.kod,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDimmed) Color.Gray else Color(0xFF3F3539),
-                                maxLines = 1
-                            )
-                        }
-                    } else {
-                        Spacer(modifier = Modifier.width(1.dp))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(animatedAccent)
-                    )
-                }
-            }
         }
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FloorPlanUnitSheet(
+private fun MapaKojeBottomSheet(
     koje: Koje,
-    facilityName: String,
     onDismiss: () -> Unit,
-    onQuickUpdate: (Koje) -> Unit,
+    onSaveKoje: (Koje) -> Unit,
     onOpenFullDetail: () -> Unit
 ) {
+    var posX by remember(koje.id, koje.mapaX) { mutableIntStateOf(koje.mapaX ?: 0) }
+    var posY by remember(koje.id, koje.mapaY) { mutableIntStateOf(koje.mapaY ?: 0) }
+    var sizeX by remember(koje.id, koje.mapaSirka) { mutableIntStateOf(koje.effectiveMapaSirka()) }
+    var sizeY by remember(koje.id, koje.mapaVyska) { mutableIntStateOf(koje.effectiveMapaVyska()) }
     var selectedStatus by remember(koje.id, koje.stav) { mutableStateOf(koje.stav) }
-    var tenantName by remember(koje.id, koje.najemceJmeno) { mutableStateOf(koje.najemceJmeno.orEmpty()) }
-    var tenantContact by remember(koje.id, koje.najemceKontakt) { mutableStateOf(koje.najemceKontakt.orEmpty()) }
-
-    val statusOptions = listOf(
-        Triple("Volná", StatusFreeAccent, StatusFreeBg),
-        Triple("Obsazeno", StatusOccupiedAccent, StatusOccupiedBg),
-        Triple("Oprava", StatusRepairAccent, StatusRepairBg)
-    )
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -851,8 +767,8 @@ private fun FloorPlanUnitSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
+                .padding(horizontal = 18.dp)
+                .padding(bottom = 22.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Row(
@@ -861,178 +777,244 @@ private fun FloorPlanUnitSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
+                    val sysPrefix = if (koje.kod.isNotBlank()) "#${koje.kod} / " else ""
                     Text(
-                        text = "Kóje ${koje.znaceni} • Typ ${koje.typ.ifBlank { "M" }}",
-                        style = MaterialTheme.typography.headlineSmall,
+                        text = "${sysPrefix}${koje.znaceni} • Typ ${koje.typ.ifBlank { "M" }}",
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
+                    val subtitle = if (!koje.najemceJmeno.isNullOrBlank()) {
+                        "Nájemce: ${koje.najemceJmeno}"
+                    } else {
+                        "Stav: ${koje.stav}"
+                    }
                     Text(
-                        text = facilityName,
+                        text = subtitle,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (koje.popis.isNotBlank()) {
+                        Text(
+                            text = koje.popis,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
-                if (koje.kod.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                OutlinedButton(
+                    onClick = onOpenFullDetail,
+                    modifier = Modifier.testTag("sheet_open_detail_button")
+                ) {
+                    Text("Detail")
+                }
+            }
+
+            // Position & Dimensions on Map (Step 200)
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                        Text(
+                            text = "Souřadnice a rozměr (krok $MAPA_GRID_STEP)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        TextButton(
+                            onClick = {
+                                val tmp = sizeX
+                                sizeX = sizeY
+                                sizeY = tmp
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                            modifier = Modifier.testTag("sheet_rotate_size_button")
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Key,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(16.dp)
-                            )
+                            Icon(Icons.Default.ScreenRotationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = "PIN ${koje.kod}",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
+                            Text("Otočit X↔Y")
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CoordinateStepper(
+                            label = "X",
+                            value = posX,
+                            minVal = 0,
+                            maxVal = 20000,
+                            step = MAPA_GRID_STEP,
+                            onChange = { posX = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                        CoordinateStepper(
+                            label = "Y",
+                            value = posY,
+                            minVal = 0,
+                            maxVal = 20000,
+                            step = MAPA_GRID_STEP,
+                            onChange = { posY = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        CoordinateStepper(
+                            label = "Vel. X",
+                            value = sizeX,
+                            minVal = 200,
+                            maxVal = 5000,
+                            step = MAPA_GRID_STEP,
+                            onChange = { sizeX = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                        CoordinateStepper(
+                            label = "Vel. Y",
+                            value = sizeY,
+                            minVal = 200,
+                            maxVal = 5000,
+                            step = MAPA_GRID_STEP,
+                            onChange = { sizeY = it },
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Quick container size presets matching attachment
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "S 200×200" to (200 to 200),
+                            "M 400×200" to (400 to 200),
+                            "L 600×200" to (600 to 200),
+                            "XL 200×600" to (200 to 600)
+                        ).forEach { (lbl, dims) ->
+                            FilterChip(
+                                selected = sizeX == dims.first && sizeY == dims.second,
+                                onClick = {
+                                    sizeX = dims.first
+                                    sizeY = dims.second
+                                },
+                                label = { Text(lbl, style = MaterialTheme.typography.labelSmall) }
                             )
                         }
                     }
                 }
             }
 
-            if (!koje.obrazekUri.isNullOrBlank()) {
-                AppAsyncImage(
-                    model = koje.obrazekUri,
-                    contentDescription = "Fotografie kóje ${koje.znaceni}",
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(130.dp)
-                        .clip(RoundedCornerShape(12.dp)),
-                    contentScale = ContentScale.Crop
-                )
+            // Quick status selection
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                listOf("Volná", "Obsazeno", "Oprava").forEach { st ->
+                    FilterChip(
+                        selected = selectedStatus.equals(st, ignoreCase = true),
+                        onClick = { selectedStatus = st },
+                        label = { Text(st) },
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("sheet_status_$st")
+                    )
+                }
             }
-
-            if (koje.popis.isNotBlank()) {
-                Text(
-                    text = koje.popis,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Text(
-                text = "Rychlá změna stavu",
-                style = MaterialTheme.typography.labelLarge,
-                fontWeight = FontWeight.Bold
-            )
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                statusOptions.forEach { (stavLabel, accent, bg) ->
-                    val isCurrent = selectedStatus.equals(stavLabel, ignoreCase = true)
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isCurrent) accent else bg,
-                        border = BorderStroke(1.5.dp, accent),
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable {
-                                selectedStatus = stavLabel
-                                if (stavLabel != "Obsazeno") {
-                                    onQuickUpdate(
-                                        koje.copy(
-                                            stav = stavLabel,
-                                            obsazeno = false,
-                                            najemceJmeno = if (stavLabel == "Volná") null else koje.najemceJmeno,
-                                            najemceKontakt = if (stavLabel == "Volná") null else koje.najemceKontakt
-                                        )
-                                    )
-                                }
-                            }
-                            .testTag("sheet_status_$stavLabel")
-                    ) {
-                        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(vertical = 10.dp)) {
-                            Text(
-                                text = stavLabel,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isCurrent) Color.White else accent
-                            )
-                        }
-                    }
-                }
-            }
-
-            AnimatedVisibility(visible = selectedStatus.equals("Obsazeno", ignoreCase = true)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = tenantName,
-                        onValueChange = { tenantName = it },
-                        label = { Text("Jméno nájemce") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sheet_tenant_name_input")
-                    )
-                    OutlinedTextField(
-                        value = tenantContact,
-                        onValueChange = { tenantContact = it },
-                        label = { Text("Telefon / kontakt") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("sheet_tenant_contact_input")
-                    )
-                    Button(
-                        onClick = {
-                            onQuickUpdate(
-                                koje.copy(
-                                    stav = "Obsazeno",
-                                    obsazeno = true,
-                                    najemceJmeno = tenantName.trim().ifBlank { null },
-                                    najemceKontakt = tenantContact.trim().ifBlank { null }
-                                )
-                            )
-                            onDismiss()
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .testTag("sheet_save_occupied_button")
-                    ) {
-                        Icon(Icons.Default.Check, contentDescription = null)
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Uložit obsazení")
-                    }
-                }
-            }
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                OutlinedButton(
-                    onClick = onDismiss,
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                ) {
-                    Text("Zavřít")
-                }
                 Button(
-                    onClick = onOpenFullDetail,
+                    onClick = {
+                        onSaveKoje(
+                            koje.copy(
+                                stav = selectedStatus,
+                                obsazeno = selectedStatus.equals("Obsazeno", ignoreCase = true),
+                                mapaX = posX,
+                                mapaY = posY,
+                                mapaSirka = sizeX,
+                                mapaVyska = sizeY
+                            )
+                        )
+                        onDismiss()
+                    },
                     modifier = Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
-                        .testTag("sheet_open_detail_button")
+                        .testTag("sheet_save_map_button")
                 ) {
-                    Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Default.Save, contentDescription = null)
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Detail kóje")
+                    Text("Uložit pozici a stav")
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CoordinateStepper(
+    label: String,
+    value: Int,
+    minVal: Int,
+    maxVal: Int,
+    step: Int,
+    onChange: (Int) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(8.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(
+                onClick = { onChange((value - step).coerceIn(minVal, maxVal)) },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.Default.Remove, contentDescription = "Snížit $label", modifier = Modifier.size(18.dp))
+            }
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = value.toString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+            IconButton(
+                onClick = { onChange((value + step).coerceIn(minVal, maxVal)) },
+                modifier = Modifier.size(38.dp)
+            ) {
+                Icon(Icons.Default.Add, contentDescription = "Zvýšit $label", modifier = Modifier.size(18.dp))
             }
         }
     }

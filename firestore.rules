@@ -54,6 +54,14 @@ service cloud.firestore {
       return !('najemci' in data) || data.najemci == null || (data.najemci is list && data.najemci.size() <= 100);
     }
 
+    function isValidOptionalFotografie(data) {
+      return !('fotografie' in data) || data.fotografie == null || (data.fotografie is list && data.fotografie.size() <= 4);
+    }
+
+    function isValidOptionalBoundedInt(data, field, minVal, maxVal) {
+      return !(field in data) || data[field] == null || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+    }
+
     function isValidKoje(data) {
       return data.znaceni is string && data.znaceni.size() >= 1 && data.znaceni.size() <= 100 &&
              data.kod is string && data.kod.size() <= 100 &&
@@ -65,16 +73,26 @@ service cloud.firestore {
              isValidOptionalString(data, 'najemceJmeno', 200) &&
              isValidOptionalString(data, 'najemceKontakt', 200) &&
              isValidOptionalNajemci(data) &&
+             isValidOptionalFotografie(data) &&
              isValidOptionalString(data, 'obrazekUri', 600000) &&
+             isValidOptionalBoundedInt(data, 'mapaX', 0, 20000) &&
+             isValidOptionalBoundedInt(data, 'mapaY', 0, 20000) &&
+             isValidOptionalBoundedInt(data, 'mapaSirka', 50, 5000) &&
+             isValidOptionalBoundedInt(data, 'mapaVyska', 50, 5000) &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
 
     function isValidRezervace(data) {
       return data.jmeno is string && data.jmeno.size() >= 1 && data.jmeno.size() <= 200 &&
+             isValidOptionalString(data, 'adresa', 300) &&
+             isValidOptionalString(data, 'ico', 20) &&
+             isValidOptionalString(data, 'dic', 30) &&
              data.email is string && data.email.size() <= 200 &&
              data.telefon is string && data.telefon.size() <= 100 &&
              data.pozadovanyTyp is string && data.pozadovanyTyp.size() <= 50 &&
+             isValidOptionalString(data, 'delkaNajmu', 100) &&
+             isValidOptionalString(data, 'cena', 200) &&
              data.zprava is string && data.zprava.size() <= 4000 &&
              data.op is string && data.op.size() <= 100 &&
              data.platceDph is bool &&
@@ -123,14 +141,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(kojeId) &&
                          incoming().keys().hasAll(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'skladId', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'fotografie', 'obrazekUri', 'skladId', 'mapaX', 'mapaY', 'mapaSirka', 'mapaVyska', 'createdAt', 'updatedAt']) &&
                          isValidKoje(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(kojeId) &&
                          isValidKoje(incoming()) &&
-                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'fotografie', 'obrazekUri', 'skladId', 'mapaX', 'mapaY', 'mapaSirka', 'mapaVyska', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'obrazekUri', 'skladId', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['znaceni', 'kod', 'typ', 'popis', 'stav', 'obsazeno', 'najemceJmeno', 'najemceKontakt', 'najemci', 'fotografie', 'obrazekUri', 'skladId', 'mapaX', 'mapaY', 'mapaSirka', 'mapaVyska', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(kojeId);
       }
 
@@ -140,14 +158,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(rezervaceId) &&
                          incoming().keys().hasAll(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['jmeno', 'adresa', 'ico', 'dic', 'email', 'telefon', 'pozadovanyTyp', 'delkaNajmu', 'cena', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          isValidRezervace(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(rezervaceId) &&
                          isValidRezervace(incoming()) &&
-                         incoming().keys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['jmeno', 'adresa', 'ico', 'dic', 'email', 'telefon', 'pozadovanyTyp', 'delkaNajmu', 'cena', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['jmeno', 'email', 'telefon', 'pozadovanyTyp', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['jmeno', 'adresa', 'ico', 'dic', 'email', 'telefon', 'pozadovanyTyp', 'delkaNajmu', 'cena', 'zprava', 'datumZahajeni', 'ukonceniPronajmu', 'datumSchuzky', 'op', 'platceDph', 'smlouvaOdeslana', 'stav', 'datumVytvoreni', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(rezervaceId);
       }
 

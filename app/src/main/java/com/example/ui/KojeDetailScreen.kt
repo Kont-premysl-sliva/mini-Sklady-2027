@@ -1,6 +1,9 @@
 package com.example.ui
 
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -18,19 +21,31 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.DEFAULT_SKLAD_ID
 import com.example.data.Koje
+import com.example.data.MAPA_GRID_STEP
 import com.example.data.NajemceZaznam
+import com.example.data.Rezervace
+import com.example.data.defaultMapaSirka
+import com.example.data.defaultMapaVyska
+import com.example.data.nextSystemNumber
+import com.example.data.sortNajemciWithActiveLast
+import com.example.data.verifyActiveTenant
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+
+private const val MAX_KOJE_PHOTOS = 4
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,56 +57,103 @@ fun KojeDetailScreen(
     val isNew = (kojeId == null || kojeId == "-1" || kojeId == "new" || kojeId.isBlank())
     val koje by (if (!isNew) viewModel.getKojeById(kojeId!!) else kotlinx.coroutines.flow.flowOf(null))
         .collectAsStateWithLifecycle(initialValue = null)
+    val allKojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
     var znaceni by remember { mutableStateOf("") }
-    // Preserved silently for backward compatibility with existing Firestore records
+    // Systémové číslo (001, 002, ...) a jediný sklad areálu
     var preservedKod by remember { mutableStateOf("") }
-    var preservedSkladId by remember { mutableStateOf("") }
+    var preservedSkladId by remember { mutableStateOf(DEFAULT_SKLAD_ID) }
     var typ by remember { mutableStateOf("M") }
     var popis by remember { mutableStateOf("") }
     var stav by remember { mutableStateOf("Volná") }
     var najemceJmeno by remember { mutableStateOf("") }
     var najemceKontakt by remember { mutableStateOf("") }
     var najemci by remember { mutableStateOf<List<NajemceZaznam>>(emptyList()) }
-    var obrazekUri by remember { mutableStateOf<String?>(null) }
+    var fotografieSlots by remember { mutableStateOf<List<String?>>(List(MAX_KOJE_PHOTOS) { null }) }
+    var isProcessingPhoto by remember { mutableStateOf(false) }
+    var mapaXText by remember { mutableStateOf("") }
+    var mapaYText by remember { mutableStateOf("") }
+    var mapaSirkaText by remember { mutableStateOf("400") }
+    var mapaVyskaText by remember { mutableStateOf("200") }
 
     var isLoaded by remember(kojeId) { mutableStateOf(false) }
 
-    LaunchedEffect(koje) {
+    LaunchedEffect(koje, allKojeList) {
         if (!isLoaded && koje != null) {
             koje?.let {
                 znaceni = it.znaceni
-                preservedKod = it.kod
-                preservedSkladId = it.skladId
+                preservedKod = it.kod.ifBlank { nextSystemNumber(allKojeList) }
+                preservedSkladId = it.skladId.ifBlank { DEFAULT_SKLAD_ID }
                 typ = it.typ.ifBlank { "M" }
                 popis = it.popis
                 stav = it.stav
                 najemceJmeno = it.najemceJmeno ?: ""
                 najemceKontakt = it.najemceKontakt ?: ""
                 najemci = it.najemci
-                obrazekUri = it.obrazekUri
+                val initialPhotos = if (it.fotografie.isNotEmpty()) {
+                    it.fotografie.take(MAX_KOJE_PHOTOS)
+                } else {
+                    listOfNotNull(it.obrazekUri?.takeIf { uri -> uri.isNotBlank() })
+                }
+                fotografieSlots = List(MAX_KOJE_PHOTOS) { idx -> initialPhotos.getOrNull(idx) }
+                mapaXText = it.mapaX?.toString() ?: ""
+                mapaYText = it.mapaY?.toString() ?: ""
+                mapaSirkaText = (it.mapaSirka ?: defaultMapaSirka(it.typ)).toString()
+                mapaVyskaText = (it.mapaVyska ?: defaultMapaVyska(it.typ)).toString()
             }
             isLoaded = true
         } else if (isNew && !isLoaded) {
+            preservedKod = nextSystemNumber(allKojeList)
+            preservedSkladId = DEFAULT_SKLAD_ID
             isLoaded = true
+        } else if (isNew && preservedKod.isBlank()) {
+            preservedKod = nextSystemNumber(allKojeList)
         }
     }
 
+    val sortedZakaznici = remember(rezervaceList) {
+        rezervaceList.sortedBy { it.jmeno.lowercase(Locale.getDefault()) }
+    }
+
+    val tenantCheck = remember(najemci, najemceJmeno, stav) {
+        verifyActiveTenant(najemci, najemceJmeno, stav)
+    }
+
     var showZakaznikDialog by remember { mutableStateOf(false) }
+    var zakaznikSearchQuery by remember { mutableStateOf("") }
     var showSignatureDialog by remember { mutableStateOf(false) }
+
+    // Nájemce add/edit dialog state
     var showNajemceDialog by remember { mutableStateOf(false) }
     var editingNajemceIndex by remember { mutableStateOf<Int?>(null) }
     var dNazev by remember { mutableStateOf("") }
     var dPredano by remember { mutableStateOf("") }
     var dVraceno by remember { mutableStateOf("") }
     var dKontejner by remember { mutableStateOf("") }
+    var dSelectedKontakt by remember { mutableStateOf("") }
+    var dCustomerDropdownExpanded by remember { mutableStateOf(false) }
+    var dCustomerFilter by remember { mutableStateOf("") }
+
+    // Photo picker & editor state
+    var activePhotoSlot by remember { mutableStateOf(0) }
+    var editingPhotoSlot by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
-    val todayFormatted = remember {
-        SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()).format(Date())
+    val dateFormatter = remember { SimpleDateFormat("dd.MM.yyyy", Locale.getDefault()) }
+    val todayFormatted = remember { dateFormatter.format(Date()) }
+
+    fun formatMillisOrEmpty(millis: Long?): String {
+        return if (millis != null && millis > 0L) dateFormatter.format(Date(millis)) else ""
+    }
+
+    fun applyCustomerToNajemceFields(zakaznik: Rezervace) {
+        dNazev = zakaznik.jmeno
+        dPredano = formatMillisOrEmpty(zakaznik.datumZahajeni).ifBlank { todayFormatted }
+        dVraceno = formatMillisOrEmpty(zakaznik.ukonceniPronajmu)
+        dSelectedKontakt = zakaznik.telefon.ifBlank { zakaznik.email }
     }
 
     fun openAddNajemceDialog() {
@@ -99,6 +161,9 @@ fun KojeDetailScreen(
         dNazev = ""
         dPredano = todayFormatted
         dVraceno = ""
+        dSelectedKontakt = ""
+        dCustomerFilter = ""
+        dCustomerDropdownExpanded = false
         dKontejner = najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
             ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
         showNajemceDialog = true
@@ -111,24 +176,66 @@ fun KojeDetailScreen(
         dPredano = entry.predano
         dVraceno = entry.vraceno
         dKontejner = entry.kontejner
+        dSelectedKontakt = ""
+        dCustomerFilter = ""
+        dCustomerDropdownExpanded = false
         showNajemceDialog = true
     }
 
-    val photoLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        contract = androidx.activity.result.contract.ActivityResultContracts.GetContent()
-    ) { uri: android.net.Uri? ->
+    fun sortAndVerifyActiveTenant() {
+        val sorted = sortNajemciWithActiveLast(najemci)
+        najemci = sorted
+        val check = verifyActiveTenant(sorted, najemceJmeno, stav)
+        if (check.activeTenant != null) {
+            najemceJmeno = check.activeTenant.nazev
+            stav = "Obsazeno"
+            if (najemceKontakt.isBlank()) {
+                val matched = sortedZakaznici.firstOrNull {
+                    it.jmeno.trim().equals(check.activeTenant.nazev.trim(), ignoreCase = true)
+                }
+                if (matched != null) {
+                    najemceKontakt = matched.telefon.ifBlank { matched.email }
+                }
+            }
+            Toast.makeText(
+                context,
+                "Ověřeno: Aktuální nájemce je ${check.activeTenant.nazev} (poslední řádek)",
+                Toast.LENGTH_SHORT
+            ).show()
+        } else {
+            if (stav == "Obsazeno") {
+                stav = "Volná"
+                najemceJmeno = ""
+                najemceKontakt = ""
+            }
+            Toast.makeText(context, "Ověřeno: Kóje nemá aktivního nájemce", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    val photoPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
         if (uri != null) {
+            val targetSlot = activePhotoSlot.coerceIn(0, MAX_KOJE_PHOTOS - 1)
             coroutineScope.launch {
-                val dataUri = viewModel.processAndCompressImageToDataUri(context, uri)
+                isProcessingPhoto = true
+                val dataUri = loadAndCompressPhotoUri(context, uri, maxLengthChars = 175_000)
+                isProcessingPhoto = false
                 if (dataUri != null) {
-                    obrazekUri = dataUri
-                    Toast.makeText(context, "Fotografie načtena a připravena k synchronizaci", Toast.LENGTH_SHORT).show()
-                    viewModel.parseImageToKojePopis(context, uri) { extractedNumber, parsedPopis ->
-                        if (extractedNumber.isNotEmpty()) {
-                            znaceni = extractedNumber
-                        }
-                        if (parsedPopis.isNotEmpty()) {
-                            popis = parsedPopis
+                    fotografieSlots = fotografieSlots.toMutableList().apply { set(targetSlot, dataUri) }
+                    Toast.makeText(
+                        context,
+                        "Foto ${targetSlot + 1} načteno — můžete jej ořezat, zvětšit či otočit",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (targetSlot == 0 && znaceni.isBlank() && popis.isBlank()) {
+                        viewModel.parseImageToKojePopis(context, uri) { extractedNumber, parsedPopis ->
+                            if (extractedNumber.isNotEmpty() && znaceni.isBlank()) {
+                                znaceni = extractedNumber
+                            }
+                            if (parsedPopis.isNotEmpty() && popis.isBlank()) {
+                                popis = parsedPopis
+                            }
                         }
                     }
                 } else {
@@ -138,27 +245,54 @@ fun KojeDetailScreen(
         }
     }
 
+    fun launchPhotoPicker(slotIndex: Int) {
+        activePhotoSlot = slotIndex
+        photoPickerLauncher.launch(
+            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+        )
+    }
+
     fun saveKojeAction() {
-        val activeTenantFromList = najemci.lastOrNull { it.vraceno.isBlank() && it.nazev.isNotBlank() }
+        val sortedNajemci = sortNajemciWithActiveLast(najemci)
+        val finalCheck = verifyActiveTenant(sortedNajemci, najemceJmeno, stav)
+        val activeTenantFromList = finalCheck.activeTenant
+
+        val resolvedStav = if (activeTenantFromList != null && stav == "Volná") "Obsazeno" else stav
         val resolvedNajemceJmeno = when {
-            najemceJmeno.trim().isNotEmpty() -> najemceJmeno.trim()
             activeTenantFromList != null -> activeTenantFromList.nazev.trim()
+            najemceJmeno.trim().isNotEmpty() && resolvedStav == "Obsazeno" -> najemceJmeno.trim()
             else -> null
         }
-        val generatedId = if (isNew) "koje_${System.currentTimeMillis()}" else (kojeId ?: "koje_${System.currentTimeMillis()}")
+
+        val compactPhotos = fotografieSlots.mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .take(MAX_KOJE_PHOTOS)
+        val primaryPhoto = compactPhotos.firstOrNull()
+
+        val parsedMapaX = mapaXText.trim().toIntOrNull()?.coerceIn(0, 20000)
+        val parsedMapaY = mapaYText.trim().toIntOrNull()?.coerceIn(0, 20000)
+        val parsedMapaSirka = (mapaSirkaText.trim().toIntOrNull() ?: defaultMapaSirka(typ)).coerceIn(50, 5000)
+        val parsedMapaVyska = (mapaVyskaText.trim().toIntOrNull() ?: defaultMapaVyska(typ)).coerceIn(50, 5000)
+
+        val finalSysCode = preservedKod.trim().ifBlank { nextSystemNumber(allKojeList) }
+        val generatedId = if (isNew) "koje_$finalSysCode" else (kojeId ?: "koje_${System.currentTimeMillis()}")
         val item = Koje(
             id = generatedId,
             znaceni = znaceni.trim().ifEmpty { "Kóje" },
-            kod = preservedKod.trim(),
+            kod = finalSysCode,
             typ = typ,
-            skladId = preservedSkladId.trim(),
+            skladId = preservedSkladId.trim().ifBlank { DEFAULT_SKLAD_ID },
             popis = popis.trim(),
-            stav = stav,
-            obsazeno = stav == "Obsazeno",
-            najemceJmeno = if (stav == "Obsazeno" || activeTenantFromList != null) resolvedNajemceJmeno else null,
-            najemceKontakt = if (stav == "Obsazeno") najemceKontakt.trim().takeIf { it.isNotEmpty() } else null,
-            najemci = najemci,
-            obrazekUri = obrazekUri
+            stav = resolvedStav,
+            obsazeno = resolvedStav == "Obsazeno",
+            najemceJmeno = if (resolvedStav == "Obsazeno" || activeTenantFromList != null) resolvedNajemceJmeno else null,
+            najemceKontakt = if (resolvedStav == "Obsazeno" || activeTenantFromList != null) najemceKontakt.trim().takeIf { it.isNotEmpty() } else null,
+            najemci = sortedNajemci,
+            fotografie = compactPhotos,
+            obrazekUri = primaryPhoto,
+            mapaX = parsedMapaX,
+            mapaY = parsedMapaY,
+            mapaSirka = parsedMapaSirka,
+            mapaVyska = parsedMapaVyska
         )
 
         if (isNew) {
@@ -171,15 +305,151 @@ fun KojeDetailScreen(
         onNavigateBack()
     }
 
+    // Photo Editor Dialog (Crop, Zoom, Rotate)
+    val slotToEdit = editingPhotoSlot
+    val photoSourceToEdit = slotToEdit?.let { fotografieSlots.getOrNull(it) }
+    if (slotToEdit != null && !photoSourceToEdit.isNullOrBlank()) {
+        ImageEditorDialog(
+            imageSource = photoSourceToEdit,
+            title = "Upravit Foto ${slotToEdit + 1}",
+            onDismiss = { editingPhotoSlot = null },
+            onSave = { editedDataUri ->
+                fotografieSlots = fotografieSlots.toMutableList().apply { set(slotToEdit, editedDataUri) }
+                editingPhotoSlot = null
+                Toast.makeText(context, "Foto ${slotToEdit + 1} upraveno", Toast.LENGTH_SHORT).show()
+            }
+        )
+    }
+
+    // Add/Edit Nájemce Dialog (loads from Zákazníci)
     if (showNajemceDialog) {
+        val filteredDialogCustomers = remember(sortedZakaznici, dCustomerFilter) {
+            val q = dCustomerFilter.trim().lowercase(Locale.getDefault())
+            if (q.isEmpty()) sortedZakaznici
+            else sortedZakaznici.filter {
+                it.jmeno.lowercase(Locale.getDefault()).contains(q) ||
+                    it.telefon.lowercase(Locale.getDefault()).contains(q) ||
+                    it.email.lowercase(Locale.getDefault()).contains(q)
+            }
+        }
         AlertDialog(
             onDismissRequest = { showNajemceDialog = false },
             title = { Text(if (editingNajemceIndex == null) "Přidat nájemce" else "Upravit nájemce") },
             text = {
                 Column(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
+                    // Picker from Zákazníci
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Vybrat ze seznamu Zákazníci (${sortedZakaznici.size})",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                TextButton(
+                                    onClick = { dCustomerDropdownExpanded = !dCustomerDropdownExpanded },
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                    modifier = Modifier.testTag("najemce_pick_customer_toggle")
+                                ) {
+                                    Text(if (dCustomerDropdownExpanded) "Skrýt" else "Zobrazit")
+                                }
+                            }
+                            if (dCustomerDropdownExpanded || (editingNajemceIndex == null && sortedZakaznici.isNotEmpty() && dNazev.isBlank())) {
+                                if (sortedZakaznici.isEmpty()) {
+                                    Text(
+                                        text = "Seznam Zákazníci je zatím prázdný.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                } else {
+                                    OutlinedTextField(
+                                        value = dCustomerFilter,
+                                        onValueChange = { dCustomerFilter = it },
+                                        placeholder = { Text("Hledat zákazníka...") },
+                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                                        singleLine = true,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(max = 160.dp)
+                                            .verticalScroll(rememberScrollState()),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        filteredDialogCustomers.forEach { zakaznik ->
+                                            Surface(
+                                                shape = RoundedCornerShape(8.dp),
+                                                color = MaterialTheme.colorScheme.surface,
+                                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        applyCustomerToNajemceFields(zakaznik)
+                                                        dCustomerDropdownExpanded = false
+                                                    }
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                                    verticalAlignment = Alignment.CenterVertically
+                                                ) {
+                                                    Column(modifier = Modifier.weight(1f)) {
+                                                        Text(
+                                                            text = zakaznik.jmeno.ifBlank { "(bez jména)" },
+                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            fontWeight = FontWeight.SemiBold,
+                                                            maxLines = 1,
+                                                            overflow = TextOverflow.Ellipsis
+                                                        )
+                                                        val sub = listOf(zakaznik.telefon, zakaznik.email)
+                                                            .filter { it.isNotBlank() }
+                                                            .joinToString(" • ")
+                                                        if (sub.isNotBlank()) {
+                                                            Text(
+                                                                text = sub,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                                maxLines = 1,
+                                                                overflow = TextOverflow.Ellipsis
+                                                            )
+                                                        }
+                                                    }
+                                                    if (zakaznik.stav.isNotBlank()) {
+                                                        Text(
+                                                            text = zakaznik.stav,
+                                                            style = MaterialTheme.typography.labelSmall,
+                                                            color = MaterialTheme.colorScheme.primary
+                                                        )
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     OutlinedTextField(
                         value = dNazev,
                         onValueChange = { dNazev = it },
@@ -237,13 +507,18 @@ fun KojeDetailScreen(
                             kontejner = dKontejner.trim()
                         )
                         val idx = editingNajemceIndex
-                        najemci = if (idx != null && idx in najemci.indices) {
+                        val rawUpdated = if (idx != null && idx in najemci.indices) {
                             najemci.toMutableList().apply { set(idx, updatedEntry) }
                         } else {
                             najemci + updatedEntry
                         }
-                        if (updatedEntry.vraceno.isBlank()) {
-                            najemceJmeno = updatedEntry.nazev
+                        najemci = sortNajemciWithActiveLast(rawUpdated)
+                        val checkAfter = verifyActiveTenant(najemci, najemceJmeno, stav)
+                        if (checkAfter.activeTenant != null) {
+                            najemceJmeno = checkAfter.activeTenant.nazev
+                            if (dSelectedKontakt.isNotBlank() && checkAfter.activeTenant.nazev == cleanedNazev) {
+                                najemceKontakt = dSelectedKontakt
+                            }
                             if (stav == "Volná") {
                                 stav = "Obsazeno"
                             }
@@ -263,36 +538,77 @@ fun KojeDetailScreen(
         )
     }
 
+    // All-Zákazníci Quick Assign Dialog
     if (showZakaznikDialog) {
-        val availableZakaznici = rezervaceList.filter { it.stav == "Nová" }
+        val filteredZakaznici = remember(sortedZakaznici, zakaznikSearchQuery) {
+            val q = zakaznikSearchQuery.trim().lowercase(Locale.getDefault())
+            if (q.isEmpty()) sortedZakaznici
+            else sortedZakaznici.filter {
+                it.jmeno.lowercase(Locale.getDefault()).contains(q) ||
+                    it.telefon.lowercase(Locale.getDefault()).contains(q) ||
+                    it.email.lowercase(Locale.getDefault()).contains(q)
+            }
+        }
         AlertDialog(
             onDismissRequest = { showZakaznikDialog = false },
-            title = { Text("Vybrat zákazníka") },
+            title = { Text("Vybrat zákazníka ze seznamu Zákazníci") },
             text = {
-                if (availableZakaznici.isEmpty()) {
-                    Text("Nejsou k dispozici žádní noví zákazníci pro přiřazení.")
-                } else {
-                    LazyColumn(modifier = Modifier.heightIn(max = 400.dp)) {
-                        items(availableZakaznici) { zakaznik ->
-                            ListItem(
-                                headlineContent = { Text(zakaznik.jmeno) },
-                                supportingContent = { Text("${zakaznik.email}\n${zakaznik.telefon}") },
-                                modifier = Modifier.clickable {
-                                    najemceJmeno = zakaznik.jmeno
-                                    najemceKontakt = zakaznik.telefon
-                                    stav = "Obsazeno"
-                                    val defaultKontejner = najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
-                                        ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
-                                    najemci = najemci + NajemceZaznam(
-                                        nazev = zakaznik.jmeno,
-                                        predano = todayFormatted,
-                                        vraceno = "",
-                                        kontejner = defaultKontejner
-                                    )
-                                    viewModel.updateRezervace(zakaznik.copy(stav = "Vyřízeno"))
-                                    showZakaznikDialog = false
-                                }
-                            )
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = zakaznikSearchQuery,
+                        onValueChange = { zakaznikSearchQuery = it },
+                        placeholder = { Text("Hledat podle jména, telefonu nebo e-mailu...") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    if (filteredZakaznici.isEmpty()) {
+                        Text(
+                            "Žádný zákazník v seznamu Zákazníci neodpovídá filtru.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                            items(filteredZakaznici, key = { it.id.ifBlank { it.jmeno + it.telefon } }) { zakaznik ->
+                                ListItem(
+                                    headlineContent = {
+                                        Text(
+                                            zakaznik.jmeno.ifBlank { "(bez jména)" },
+                                            fontWeight = FontWeight.SemiBold
+                                        )
+                                    },
+                                    supportingContent = {
+                                        val details = listOf(zakaznik.telefon, zakaznik.email, zakaznik.stav)
+                                            .filter { it.isNotBlank() }
+                                            .joinToString(" • ")
+                                        Text(details.ifBlank { "Bez kontaktu" })
+                                    },
+                                    modifier = Modifier.clickable {
+                                        najemceJmeno = zakaznik.jmeno
+                                        najemceKontakt = zakaznik.telefon.ifBlank { zakaznik.email }
+                                        stav = "Obsazeno"
+                                        val defaultKontejner = najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
+                                            ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
+                                        val predanoStr = formatMillisOrEmpty(zakaznik.datumZahajeni).ifBlank { todayFormatted }
+                                        val vracenoStr = formatMillisOrEmpty(zakaznik.ukonceniPronajmu)
+                                        najemci = sortNajemciWithActiveLast(
+                                            najemci + NajemceZaznam(
+                                                nazev = zakaznik.jmeno,
+                                                predano = predanoStr,
+                                                vraceno = vracenoStr,
+                                                kontejner = defaultKontejner
+                                            )
+                                        )
+                                        if (zakaznik.stav == "Nová") {
+                                            viewModel.updateRezervace(zakaznik.copy(stav = "Vyřízeno"))
+                                        }
+                                        zakaznikSearchQuery = ""
+                                        showZakaznikDialog = false
+                                    }
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            }
                         }
                     }
                 }
@@ -311,6 +627,7 @@ fun KojeDetailScreen(
             onDismiss = { showSignatureDialog = false },
             onConfirm = { signatureBitmap, smsCode ->
                 showSignatureDialog = false
+                val compactPhotos = fotografieSlots.mapNotNull { it?.takeIf { s -> s.isNotBlank() } }
                 val tempKoje = Koje(
                     id = if (isNew) "koje_${System.currentTimeMillis()}" else (kojeId ?: ""),
                     znaceni = znaceni,
@@ -322,7 +639,8 @@ fun KojeDetailScreen(
                     najemceJmeno = najemceJmeno,
                     najemceKontakt = najemceKontakt,
                     najemci = najemci,
-                    obrazekUri = obrazekUri
+                    fotografie = compactPhotos,
+                    obrazekUri = compactPhotos.firstOrNull()
                 )
                 com.example.utils.PdfGenerator.generateContractMap(
                     context = context,
@@ -379,85 +697,105 @@ fun KojeDetailScreen(
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            // Photo Section
+            // 4-Photo Gallery Section with Crop / Zoom / Rotate Editor
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(200.dp),
+                modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
             ) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .clickable(enabled = !isLoading) { photoLauncher.launch("image/*") },
-                    contentAlignment = Alignment.Center
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    if (!obrazekUri.isNullOrBlank()) {
-                        AppAsyncImage(
-                            model = obrazekUri,
-                            contentDescription = "Fotografie kóje",
-                            modifier = Modifier.fillMaxSize(),
-                            contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                        )
-                    } else {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Icon(
-                                Icons.Default.Image,
-                                contentDescription = null,
-                                modifier = Modifier.size(48.dp),
-                                tint = MaterialTheme.colorScheme.primary
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                "Klepnutím přidáte fotografii kóje",
-                                style = MaterialTheme.typography.bodyMedium,
+                                text = "Fotografie kóje (max 4)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Klepněte na fotografii pro ořez, zvětšení nebo otočení",
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            Text(
-                                "Synchronizuje se živě s PC aplikací",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.primary
-                            )
+                        }
+                        if (isLoading || isProcessingPhoto) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
                         }
                     }
 
-                    if (isLoading) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = 0.4f)),
-                            contentAlignment = Alignment.Center
+                    // 2x2 Grid of 4 Photo Slots
+                    for (row in 0 until 2) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                            for (col in 0 until 2) {
+                                val slotIdx = row * 2 + col
+                                val photoData = fotografieSlots.getOrNull(slotIdx)
+                                PhotoSlotCard(
+                                    slotIndex = slotIdx,
+                                    photoData = photoData,
+                                    enabled = !isLoading && !isProcessingPhoto,
+                                    onAddOrReplace = { launchPhotoPicker(slotIdx) },
+                                    onEdit = { editingPhotoSlot = slotIdx },
+                                    onDelete = {
+                                        fotografieSlots = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            if (!obrazekUri.isNullOrBlank()) {
+            // Read-only system number badge (auto-assigned from 001)
+            val displaySysNumber = preservedKod.ifBlank { nextSystemNumber(allKojeList) }
+            Surface(
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    TextButton(
-                        onClick = { obrazekUri = null },
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                    ) {
-                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text("Odstranit fotografii")
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Icon(
+                            imageVector = Icons.Default.Tag,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = "Systémové číslo: #$displaySysNumber",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
                     }
+                    Text(
+                        text = "Hlavní areál",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    )
                 }
             }
 
             OutlinedTextField(
                 value = znaceni,
                 onValueChange = { znaceni = it },
-                label = { Text("Označení kóje (např. A01, S 17003)") },
+                label = { Text("Označení kóje (např. SKLAD. KON994051-4, M17005)") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("koje_znaceni_input"),
@@ -488,7 +826,7 @@ fun KojeDetailScreen(
                         onDismissRequest = { typExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        listOf("S", "M", "L", "XL").forEach { typOption ->
+                        listOf("XS", "S", "M", "L", "L+", "XL").forEach { typOption ->
                             DropdownMenuItem(
                                 text = { Text("Typ $typOption") },
                                 onClick = {
@@ -524,7 +862,126 @@ fun KojeDetailScreen(
                 maxLines = 4
             )
 
-            // Nájemci Table Section (Název | Předáno | Vráceno | Kontejner)
+            // Mapa areálu Coordinates & Container Dimensions (Scale 200)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Mapa areálu (měřítko osy $MAPA_GRID_STEP)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Souřadnice X, Y a rozměr kontejneru X × Y",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                val oldW = mapaSirkaText
+                                mapaSirkaText = mapaVyskaText
+                                mapaVyskaText = oldW
+                            },
+                            modifier = Modifier.testTag("koje_map_rotate_size_button")
+                        ) {
+                            Icon(Icons.Default.ScreenRotationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Otočit X↔Y")
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = mapaXText,
+                            onValueChange = { v -> mapaXText = v.filter { it.isDigit() } },
+                            label = { Text("Souřadnice X") },
+                            placeholder = { Text("např. 600") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_x_input")
+                        )
+                        OutlinedTextField(
+                            value = mapaYText,
+                            onValueChange = { v -> mapaYText = v.filter { it.isDigit() } },
+                            label = { Text("Souřadnice Y") },
+                            placeholder = { Text("např. 1000") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_y_input")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = mapaSirkaText,
+                            onValueChange = { v -> mapaSirkaText = v.filter { it.isDigit() } },
+                            label = { Text("Velikost X (šířka)") },
+                            placeholder = { Text("400") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_sirka_input")
+                        )
+                        OutlinedTextField(
+                            value = mapaVyskaText,
+                            onValueChange = { v -> mapaVyskaText = v.filter { it.isDigit() } },
+                            label = { Text("Velikost Y (výška)") },
+                            placeholder = { Text("200") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_vyska_input")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "S 200×200" to (200 to 200),
+                            "M 400×200" to (400 to 200),
+                            "L 600×200" to (600 to 200),
+                            "XL 200×600" to (200 to 600)
+                        ).forEach { (label, dims) ->
+                            FilterChip(
+                                selected = mapaSirkaText == dims.first.toString() && mapaVyskaText == dims.second.toString(),
+                                onClick = {
+                                    mapaSirkaText = dims.first.toString()
+                                    mapaVyskaText = dims.second.toString()
+                                },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Nájemci Table Section (Název | Předáno | Vráceno | Kontejner) + Active Tenant Verification
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
@@ -545,7 +1002,7 @@ fun KojeDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "Přehled a historie pronájmů kontejneru",
+                                text = "Načítáno ze seznamu Zákazníci • aktivní nájemce na konci",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -562,6 +1019,62 @@ fun KojeDetailScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
 
+                    // Active-Tenant Verification Banner
+                    val bannerBg = if (tenantCheck.isWarning) {
+                        MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+                    } else {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                    }
+                    val bannerFg = if (tenantCheck.isWarning) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    }
+                    Surface(
+                        color = bannerBg,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tenant_verification_banner")
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (tenantCheck.isWarning) Icons.Default.Warning else Icons.Default.VerifiedUser,
+                                    contentDescription = if (tenantCheck.isWarning) "Upozornění ověření nájemce" else "Nájemce ověřen",
+                                    tint = bannerFg,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                                Text(
+                                    text = tenantCheck.message,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = bannerFg,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            if (tenantCheck.isWarning) {
+                                FilledTonalButton(
+                                    onClick = { sortAndVerifyActiveTenant() },
+                                    modifier = Modifier.testTag("verify_fix_tenant_button"),
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+                                ) {
+                                    Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Seřadit a ověřit")
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
                     if (najemci.isEmpty()) {
                         Surface(
                             color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -569,7 +1082,7 @@ fun KojeDetailScreen(
                             modifier = Modifier.fillMaxWidth()
                         ) {
                             Text(
-                                text = "Zatím žádní zapsaní nájemci. Klepněte na \"Přidat\" pro vložení záznamu.",
+                                text = "Zatím žádní zapsaní nájemci. Klepněte na \"Přidat\" a vyberte ze seznamu Zákazníci.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(12.dp)
@@ -594,7 +1107,7 @@ fun KojeDetailScreen(
                                         text = "Název",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.Bold,
-                                        modifier = Modifier.width(150.dp)
+                                        modifier = Modifier.width(170.dp)
                                     )
                                     Text(
                                         text = "Předáno",
@@ -620,12 +1133,15 @@ fun KojeDetailScreen(
                                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                                 najemci.forEachIndexed { index, zaznam ->
+                                    val isCurrentActiveRow = index == tenantCheck.activeIndex
                                     Row(
                                         modifier = Modifier
                                             .clickable { openEditNajemceDialog(index) }
                                             .background(
-                                                if (zaznam.vraceno.isBlank()) {
-                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.14f)
+                                                if (isCurrentActiveRow) {
+                                                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
+                                                } else if (zaznam.vraceno.isBlank()) {
+                                                    MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.18f)
                                                 } else {
                                                     Color.Transparent
                                                 }
@@ -633,14 +1149,23 @@ fun KojeDetailScreen(
                                             .padding(horizontal = 10.dp, vertical = 6.dp),
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text(
-                                            text = zaznam.nazev.ifBlank { "-" },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            fontWeight = if (zaznam.vraceno.isBlank()) FontWeight.SemiBold else FontWeight.Normal,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                            modifier = Modifier.width(150.dp)
-                                        )
+                                        Column(modifier = Modifier.width(170.dp)) {
+                                            Text(
+                                                text = zaznam.nazev.ifBlank { "-" },
+                                                style = MaterialTheme.typography.bodySmall,
+                                                fontWeight = if (isCurrentActiveRow) FontWeight.Bold else FontWeight.Normal,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            if (isCurrentActiveRow) {
+                                                Text(
+                                                    text = "Aktuální nájemce",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    fontWeight = FontWeight.SemiBold
+                                                )
+                                            }
+                                        }
                                         Text(
                                             text = zaznam.predano,
                                             style = MaterialTheme.typography.bodySmall,
@@ -702,10 +1227,14 @@ fun KojeDetailScreen(
 
                         Button(
                             onClick = { showZakaznikDialog = true },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .testTag("assign_from_zakaznici_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.tertiary)
                         ) {
-                            Text("Přiřadit zákazníka z poptávek")
+                            Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Vybrat ze seznamu Zákazníci")
                         }
 
                         OutlinedTextField(
@@ -718,7 +1247,7 @@ fun KojeDetailScreen(
                         OutlinedTextField(
                             value = najemceKontakt,
                             onValueChange = { najemceKontakt = it },
-                            label = { Text("Kontakt (Telefon)") },
+                            label = { Text("Kontakt (Telefon / E-mail)") },
                             modifier = Modifier.fillMaxWidth(),
                             singleLine = true
                         )
@@ -750,6 +1279,145 @@ fun KojeDetailScreen(
             }
 
             Spacer(modifier = Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+private fun PhotoSlotCard(
+    slotIndex: Int,
+    photoData: String?,
+    enabled: Boolean,
+    onAddOrReplace: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hasPhoto = !photoData.isNullOrBlank()
+    Card(
+        modifier = modifier,
+        shape = RoundedCornerShape(10.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f)),
+        border = BorderStroke(
+            width = if (slotIndex == 0 && hasPhoto) 1.5.dp else 1.dp,
+            color = if (slotIndex == 0 && hasPhoto) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(126.dp)
+                    .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
+                    .clickable(enabled = enabled) {
+                        if (hasPhoto) onEdit() else onAddOrReplace()
+                    }
+                    .testTag("koje_photo_slot_${slotIndex + 1}"),
+                contentAlignment = Alignment.Center
+            ) {
+                if (hasPhoto) {
+                    AppAsyncImage(
+                        model = photoData,
+                        contentDescription = "Fotografie kóje ${slotIndex + 1}",
+                        modifier = Modifier.fillMaxSize(),
+                        contentScale = ContentScale.Crop
+                    )
+                    // Slot badge
+                    Surface(
+                        color = Color.Black.copy(alpha = 0.62f),
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier
+                            .align(Alignment.TopStart)
+                            .padding(6.dp)
+                    ) {
+                        Text(
+                            text = if (slotIndex == 0) "Foto 1 • Hlavní" else "Foto ${slotIndex + 1}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                        )
+                    }
+                } else {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.AddPhotoAlternate,
+                            contentDescription = "Přidat fotografii ${slotIndex + 1}",
+                            modifier = Modifier.size(30.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = if (slotIndex == 0) "Foto 1 (Hlavní)" else "Foto ${slotIndex + 1}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "Přidat foto",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            if (hasPhoto) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onEdit,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("koje_photo_edit_${slotIndex + 1}")
+                    ) {
+                        Icon(
+                            Icons.Default.CropRotate,
+                            contentDescription = "Upravit foto ${slotIndex + 1} (ořez, zvětšení, otočení)",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onAddOrReplace,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("koje_photo_replace_${slotIndex + 1}")
+                    ) {
+                        Icon(
+                            Icons.Default.PhotoLibrary,
+                            contentDescription = "Nahradit foto ${slotIndex + 1}",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onDelete,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("koje_photo_delete_${slotIndex + 1}")
+                    ) {
+                        Icon(
+                            Icons.Default.Delete,
+                            contentDescription = "Smazat foto ${slotIndex + 1}",
+                            tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            }
         }
     }
 }

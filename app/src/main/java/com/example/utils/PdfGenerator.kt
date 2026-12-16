@@ -40,10 +40,33 @@ object PdfGenerator {
         var y = 60f
         canvas.drawText("MINISKLADY - ZÁZNAM ZÁKAZNÍKA", 48f, y, titlePaint)
         y += 36f
-        canvas.drawText("Jméno: ${rezervace.jmeno}", 48f, y, bodyPaint); y += 22f
+        canvas.drawText("Kóje: ${rezervace.pozadovanyTyp}", 48f, y, bodyPaint); y += 22f
+        if (rezervace.delkaNajmu.isNotBlank()) {
+            canvas.drawText("Délka nájmu: ${rezervace.delkaNajmu}", 48f, y, bodyPaint); y += 22f
+        }
+        if (rezervace.cena.isNotBlank()) {
+            canvas.drawText("Cena: ${rezervace.cena}", 48f, y, bodyPaint); y += 22f
+        }
+        y += 8f
+        canvas.drawText("Zákazník: ${rezervace.jmeno}", 48f, y, bodyPaint); y += 22f
+        if (rezervace.ico.isNotBlank()) {
+            val dicPart = if (rezervace.dic.isNotBlank()) "  •  DIČ: ${rezervace.dic}" else ""
+            val dphPart = if (rezervace.platceDph) " (Plátce DPH)" else " (Neplátce DPH)"
+            canvas.drawText("IČO: ${rezervace.ico}$dicPart$dphPart", 48f, y, bodyPaint); y += 22f
+        }
+        if (rezervace.adresa.isNotBlank()) {
+            canvas.drawText("Adresa: ${rezervace.adresa}", 48f, y, bodyPaint); y += 22f
+        }
         canvas.drawText("Telefon: ${rezervace.telefon}", 48f, y, bodyPaint); y += 22f
         canvas.drawText("E-mail: ${rezervace.email}", 48f, y, bodyPaint); y += 22f
-        canvas.drawText("Požadovaný typ kóje: ${rezervace.pozadovanyTyp}", 48f, y, bodyPaint); y += 22f
+        val zahajeni = com.example.data.WebOrderParser.formatMillisToIsoDate(rezervace.datumZahajeni)
+        val ukonceni = com.example.data.WebOrderParser.formatMillisToIsoDate(rezervace.ukonceniPronajmu)
+        if (zahajeni.isNotBlank()) {
+            canvas.drawText("Datum zahájení: $zahajeni", 48f, y, bodyPaint); y += 22f
+        }
+        if (ukonceni.isNotBlank()) {
+            canvas.drawText("Ukončení pronájmu: $ukonceni", 48f, y, bodyPaint); y += 22f
+        }
         canvas.drawText("Stav: ${rezervace.stav}", 48f, y, bodyPaint); y += 28f
         if (rezervace.zprava.isNotBlank()) {
             canvas.drawText("Poznámka: ${rezervace.zprava.take(120)}", 48f, y, bodyPaint)

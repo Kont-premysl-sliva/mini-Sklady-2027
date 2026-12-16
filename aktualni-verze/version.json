@@ -1,9 +1,9 @@
 {
   "appName": "Minisklady",
-  "version": "v2.8",
-  "versionName": "2.8",
-  "versionCode": 9,
-  "releaseDate": "2026-12-13",
+  "version": "v2.17",
+  "versionName": "2.17",
+  "versionCode": 18,
+  "releaseDate": "2026-12-15",
   "pcFile": "minisklady_pc.html",
   "apkFile": "Minisklady-aktualni.apk",
   "apkReady": false,
@@ -11,5 +11,6 @@
   "apkSha256": "",
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
-  "notes": "Úprava detailu kóje na Androidu i PC: odebrány položky Kód kóje / PIN zámku a Sklad, přidána synchronizovaná tabulka Nájemci (Název, Předáno, Vráceno, Kontejner)."
+  "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
+  "notes": "Ověření a zobrazení plného Firebase User ID (8ca5hFqacLbZpdqhD2ArV8klsBj2) v Android i PC verzi pro jistotu shodné synchronizace účtu v Cloud Firestore."
 }

@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.AREAL_KOJE_CATALOG
 import com.example.data.Koje
 
 import androidx.compose.ui.draw.clip
@@ -35,7 +36,7 @@ fun DashboardScreen(
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA")
+    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "MAPA")
 
     val filteredList = when (selectedTabIndex) {
         1 -> kojeList.filter { it.stav.equals("Volná", ignoreCase = true) }
@@ -52,6 +53,8 @@ fun DashboardScreen(
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val isConnected by viewModel.isFirebaseConnected.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
+    val isSeedingAreal by viewModel.isSeedingAreal.collectAsStateWithLifecycle()
+    val missingArealCount by viewModel.missingArealCount.collectAsStateWithLifecycle()
 
     if (showFirebaseConfigDialog) {
         AlertDialog(
@@ -95,6 +98,27 @@ fun DashboardScreen(
                             Text("Přihlášený Google účet:", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(currentUser?.email?.ifBlank { "Google účet" } ?: "Nepřihlášen", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold)
                             Spacer(modifier = Modifier.height(6.dp))
+                            Text("Firebase User ID (UID):", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            val signedUid = currentUser?.uid.orEmpty()
+                            val isExpectedUid = signedUid == com.example.data.FirebaseManager.EXPECTED_FIREBASE_UID
+                            Text(
+                                text = signedUid.ifBlank { "Nepřihlášen" },
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            if (signedUid.isNotBlank()) {
+                                Text(
+                                    text = if (isExpectedUid) {
+                                        "✓ Shodný synchronizační účet s PC"
+                                    } else {
+                                        "⚠ Jiné UID než očekávané (${com.example.data.FirebaseManager.EXPECTED_FIREBASE_UID})"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (isExpectedUid) Color(0xFF1B5E20) else Color(0xFFB45309)
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text("Aktuálně synchronizováno: ${kojeList.size} kójí", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
@@ -115,6 +139,31 @@ fun DashboardScreen(
                     ) {
                         Text("Nahrát lokální data / Synchronizovat")
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    val arealTotal = AREAL_KOJE_CATALOG.size
+                    val arealMaxCode = arealTotal.toString().padStart(3, '0')
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
+                                if (ok) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Nahráno / aktualizováno $count kójí areálu (001–$arealMaxCode)",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    android.widget.Toast.makeText(context, "Chyba: ${err ?: "selhalo"}", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("seed_areal_65_button")
+                    ) {
+                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Nahrát $arealTotal kójí areálu (001–$arealMaxCode)")
+                    }
                 }
             },
             confirmButton = {
@@ -128,14 +177,14 @@ fun DashboardScreen(
     if (showPcVersionDialog) {
         AlertDialog(
             onDismissRequest = { showPcVersionDialog = false },
-            title = { Text("PC Verze ke stažení") },
+            title = { Text("PC Verze pro Google Chrome") },
             text = {
                 Column {
-                    Text("Samostatný soubor minisklady_pc.html je připraven.")
+                    Text("Samostatný soubor minisklady_pc.html (v${com.example.BuildConfig.VERSION_NAME}) je připraven pro Google Chrome.")
                     Spacer(modifier = Modifier.height(6.dp))
-                    Text("Můžete jej otevřít v jakémkoliv prohlížeči (Chrome, Edge, Firefox) na PC bez nutnosti cokoliv instalovat. Podporuje správu kójí, skladů, rezervací i offline ukládání.")
+                    Text("Pro neblokované Google přihlášení a živou synchronizaci s Firebase spusťte PC verzi přes online HTTPS adresu (lze nainstalovat jako ikonu na plochu Chrome PWA), nebo si přímo v aplikaci jedním kliknutím stáhněte lokální spouštěč Spustit_Minisklady.bat (Windows) do stejné složky.")
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Kliknutím na tlačítko níže si soubor můžete poslat e-mailem, na Disk nebo sdílet do PC.", style = MaterialTheme.typography.bodySmall)
+                    Text("Kliknutím na tlačítko níže si soubor minisklady_pc.html pošlete e-mailem, na Disk nebo nasdílíte do PC.", style = MaterialTheme.typography.bodySmall)
                 }
             },
             confirmButton = {
@@ -347,8 +396,8 @@ fun DashboardScreen(
                             modifier = Modifier.testTag("dashboard_floor_plan_button")
                         ) {
                             Icon(
-                                imageVector = Icons.Default.GridView,
-                                contentDescription = "Půdorys areálu"
+                                imageVector = Icons.Default.Map,
+                                contentDescription = "Mapa areálu"
                             )
                         }
                         IconButton(onClick = { showProfileDialog = true }) {
@@ -376,7 +425,7 @@ fun DashboardScreen(
                                 onClick = { menuExpanded = false }
                             )
                             DropdownMenuItem(
-                                text = { Text("PŮDORYS AREÁLU") },
+                                text = { Text("MAPA") },
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToFloorPlan()
@@ -387,13 +436,6 @@ fun DashboardScreen(
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToRezervace()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("SKLADY") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onNavigateToSklady()
                                 }
                             )
                             DropdownMenuItem(
@@ -432,10 +474,32 @@ fun DashboardScreen(
                     edgePadding = 0.dp
                 ) {
                     tabs.forEachIndexed { index, title ->
+                        val isMapaTab = title == "MAPA"
                         Tab(
-                            selected = selectedTabIndex == index,
-                            onClick = { selectedTabIndex = index },
-                            text = { Text(title) }
+                            selected = !isMapaTab && selectedTabIndex == index,
+                            onClick = {
+                                if (isMapaTab) {
+                                    onNavigateToFloorPlan()
+                                } else {
+                                    selectedTabIndex = index
+                                }
+                            },
+                            modifier = if (isMapaTab) Modifier.testTag("dashboard_tab_mapa") else Modifier,
+                            text = {
+                                if (isMapaTab) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Icon(
+                                            imageVector = Icons.Default.Map,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(title, fontWeight = FontWeight.Bold)
+                                    }
+                                } else {
+                                    Text(title)
+                                }
+                            }
                         )
                     }
                 }
@@ -455,6 +519,76 @@ fun DashboardScreen(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
+
+            if (isSeedingAreal || missingArealCount > 0) {
+                item {
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                if (isSeedingAreal) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.5.dp
+                                    )
+                                } else {
+                                    Icon(
+                                        imageVector = Icons.Default.Map,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                }
+                                val arealTotal = AREAL_KOJE_CATALOG.size
+                                val arealMaxCode = arealTotal.toString().padStart(3, '0')
+                                Text(
+                                    text = if (isSeedingAreal) {
+                                        "Vytvářím a usazuji $arealTotal kójí areálu (001–$arealMaxCode) do mapy..."
+                                    } else {
+                                        "V mapě areálu chybí $missingArealCount z $arealTotal kójí podle schématu (001–$arealMaxCode)."
+                                    },
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                            if (!isSeedingAreal) {
+                                val arealTotal = AREAL_KOJE_CATALOG.size
+                                val arealMaxCode = arealTotal.toString().padStart(3, '0')
+                                Button(
+                                    onClick = {
+                                        viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
+                                            android.widget.Toast.makeText(
+                                                context,
+                                                if (ok) "Vytvořeno / usazeno $count kójí areálu (001–$arealMaxCode)"
+                                                else "Chyba: ${err ?: "selhalo"}",
+                                                android.widget.Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("dashboard_seed_areal_banner_button")
+                                ) {
+                                    Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("Vytvořit a usadit $arealTotal kójí (001–$arealMaxCode)")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
 
             items(filteredList) { koje ->
                 KojeKartaZkracena(koje = koje, onClick = { onNavigateToDetail(koje.id) })
@@ -555,14 +689,14 @@ fun KojeKartaZkracena(koje: Koje, onClick: () -> Unit) {
                 if (koje.kod.isNotBlank()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
-                            imageVector = Icons.Default.Key,
+                            imageVector = Icons.Default.Tag,
                             contentDescription = null,
                             modifier = Modifier.size(14.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
-                            text = "Kód / PIN: ${koje.kod}",
+                            text = "Systémové č. ${koje.kod}",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.primary
