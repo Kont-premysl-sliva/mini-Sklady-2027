@@ -33,13 +33,13 @@ private fun makePayingCustomer(
         op = "",
         platceDph = dic.trim().isNotEmpty(),
         smlouvaOdeslana = true,
-        stav = "Dokončena",
+        stav = "Nová",
         datumVytvoreni = 1_765_000_000_000L + (200 - num) * 1000L
     )
 }
 
 /**
- * Stávající již platící zákazníci ze seznamu účetnictví (104 záznamů) pro sekci Zákazníci / Realizované.
+ * Stávající již platící zákazníci ze seznamu účetnictví (104 záznamů) pro sekci Zákazníci / Nové (čekají na přiřazení kóje).
  * Idempotentní deterministická ID (cust_001 .. cust_104) shodná mezi Android a PC aplikací.
  */
 val PAYING_CUSTOMERS_CATALOG: List<Rezervace> = listOf(

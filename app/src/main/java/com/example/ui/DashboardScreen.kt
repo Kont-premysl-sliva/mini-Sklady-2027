@@ -52,8 +52,12 @@ fun DashboardScreen(
     var showFirebaseConfigDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
     var showConfirmFreeAllDialog by remember { mutableStateOf(false) }
+    var showConfirmAllCustomersNewDialog by remember { mutableStateOf(false) }
     val occupiedCount = remember(kojeList) {
         kojeList.count { it.stav.equals("Obsazeno", ignoreCase = true) || it.obsazeno }
+    }
+    val nonNewCustomersCount = remember(rezervaceList) {
+        rezervaceList.count { !it.stav.trim().equals("Nová", ignoreCase = true) }
     }
     val context = androidx.compose.ui.platform.LocalContext.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
@@ -93,6 +97,43 @@ fun DashboardScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showConfirmFreeAllDialog = false }) {
+                    Text("Zrušit")
+                }
+            }
+        )
+    }
+
+    if (showConfirmAllCustomersNewDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmAllCustomersNewDialog = false },
+            title = { Text("Označit všechny zákazníky jako Nové?") },
+            text = {
+                Text("Všichni zákazníci, kteří zatím nejsou ve stavu Nová ($nonNewCustomersCount), budou označeni jako Nová (čekají na přiřazení kóje) a synchronizováni do Firebase Firestore.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirmAllCustomersNewDialog = false
+                        viewModel.oznacitVsechnyZakaznikyJakoNove { ok, count, err ->
+                            android.widget.Toast.makeText(
+                                context,
+                                if (ok) {
+                                    if (count > 0) "Označeno $count zákazníků jako Nová"
+                                    else "Všichni zákazníci jsou již označeni jako Nová"
+                                } else {
+                                    "Chyba: ${err ?: "selhalo"}"
+                                },
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.testTag("confirm_mark_all_customers_new_dashboard_button")
+                ) {
+                    Text("Označit jako Nové")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmAllCustomersNewDialog = false }) {
                     Text("Zrušit")
                 }
             }
@@ -216,7 +257,7 @@ fun DashboardScreen(
                                 if (ok) {
                                     android.widget.Toast.makeText(
                                         context,
-                                        "Doplněno $count platících zákazníků do Zákazníci / Realizované",
+                                        "Doplněno $count platících zákazníků do Zákazníci / Nové",
                                         android.widget.Toast.LENGTH_SHORT
                                     ).show()
                                 } else {
@@ -229,6 +270,21 @@ fun DashboardScreen(
                         Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Nahrát / doplnit ${PAYING_CUSTOMERS_CATALOG.size} platících zákazníků")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            showFirebaseConfigDialog = false
+                            showConfirmAllCustomersNewDialog = true
+                        },
+                        enabled = nonNewCustomersCount > 0,
+                        modifier = Modifier.fillMaxWidth().testTag("mark_all_customers_new_button")
+                    ) {
+                        Icon(Icons.Default.PersonAdd, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Označit všechny zákazníky jako Nové ($nonNewCustomersCount)")
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))

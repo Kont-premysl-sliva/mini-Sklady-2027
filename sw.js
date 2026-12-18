@@ -1,8 +1,8 @@
-/* Minisklady PWA Service Worker (v2.22)
+/* Minisklady PWA Service Worker (v2.23)
  * Network-first shell caching for Chrome PWA installability.
  * Strictly bypasses Firebase Auth, Firestore, Google OAuth, and ARES API requests.
  */
-const CACHE_NAME = 'minisklady-pwa-v2.22';
+const CACHE_NAME = 'minisklady-pwa-v2.23';
 const SHELL_ASSETS = [
   './',
   './minisklady_pc.html',

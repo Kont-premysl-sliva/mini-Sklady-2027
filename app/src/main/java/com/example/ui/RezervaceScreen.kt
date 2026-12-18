@@ -91,6 +91,7 @@ fun RezervaceScreen(
     var showAddOptionsDialog by remember { mutableStateOf(false) }
     var showWebOrderDialog by remember { mutableStateOf(false) }
     var showManualAddDialog by remember { mutableStateOf(false) }
+    var showConfirmMarkAllNewDialog by remember { mutableStateOf(false) }
 
     // Direct Web Order Import Dialog (miniSKLADY.cz)
     if (showWebOrderDialog) {
@@ -443,6 +444,48 @@ fun RezervaceScreen(
         rezervaceList.filter { !isRealizovaneStatus(it.stav) && !isStornoStatus(it.stav) }
     }
 
+    val nonNewCount = remember(rezervaceList) {
+        rezervaceList.count { !it.stav.trim().equals("Nová", ignoreCase = true) }
+    }
+
+    if (showConfirmMarkAllNewDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmMarkAllNewDialog = false },
+            title = { Text("Označit všechny zákazníky jako Nové?") },
+            text = {
+                Text("Všichni zákazníci, kteří zatím nejsou ve stavu Nová ($nonNewCount), budou označeni jako Nová a synchronizováni do Firebase Firestore.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirmMarkAllNewDialog = false
+                        viewModel.oznacitVsechnyZakaznikyJakoNove { ok, count, err ->
+                            Toast.makeText(
+                                context,
+                                if (ok) {
+                                    if (count > 0) "Označeno $count zákazníků jako Nová"
+                                    else "Všichni zákazníci jsou již označeni jako Nová"
+                                } else {
+                                    "Chyba: ${err ?: "selhalo"}"
+                                },
+                                Toast.LENGTH_SHORT
+                            ).show()
+                            if (ok) selectedTabIndex = 0
+                        }
+                    },
+                    modifier = Modifier.testTag("confirm_mark_all_customers_new_button")
+                ) {
+                    Text("Označit jako Nové")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmMarkAllNewDialog = false }) {
+                    Text("Zrušit")
+                }
+            }
+        )
+    }
+
     LaunchedEffect(noveList.size, realizovaneList.size) {
         if (!hasAutoPickedTab && (noveList.isNotEmpty() || realizovaneList.isNotEmpty())) {
             if (noveList.isEmpty() && realizovaneList.isNotEmpty()) {
@@ -602,14 +645,14 @@ fun RezervaceScreen(
                     }
                 }
 
-                if (selectedTabIndex == 1 && missingPayingCount > 0) {
+                if (selectedTabIndex == 0 && missingPayingCount > 0) {
                     Surface(
                         onClick = {
                             viewModel.nahrajPlatciZakazniky(forceRestoreMissing = true) { ok, count, err ->
                                 if (ok) {
                                     Toast.makeText(
                                         context,
-                                        "Nahráno $count platících zákazníků do sekce Realizované",
+                                        "Nahráno $count platících zákazníků do sekce Nové",
                                         Toast.LENGTH_SHORT
                                     ).show()
                                 } else {
@@ -633,13 +676,25 @@ fun RezervaceScreen(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(
-                                text = "Doplnit $missingPayingCount chybějících platících zákazníků do Realizovaných",
+                                text = "Doplnit $missingPayingCount chybějících platících zákazníků do Nových",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.weight(1f)
                             )
                         }
+                    }
+                } else if (selectedTabIndex != 0 && nonNewCount > 0) {
+                    OutlinedButton(
+                        onClick = { showConfirmMarkAllNewDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag("mark_all_customers_new_tab_button")
+                    ) {
+                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Označit všechny zákazníky jako Nové ($nonNewCount)")
                     }
                 } else {
                     // Quick banner to import customer directly from miniSKLADY.cz web order

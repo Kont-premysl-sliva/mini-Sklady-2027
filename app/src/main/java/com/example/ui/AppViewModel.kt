@@ -163,6 +163,17 @@ class AppViewModel(
                             uzivatel = aktualniUzivatel
                         )
                     }
+                    val firstNoveTry = repository.oznacitVsechnyZakaznikyJakoNove(
+                        onlyIfNotMigratedV223 = true,
+                        uzivatel = aktualniUzivatel
+                    )
+                    if (firstNoveTry.isFailure) {
+                        delay(2000L)
+                        repository.oznacitVsechnyZakaznikyJakoNove(
+                            onlyIfNotMigratedV223 = true,
+                            uzivatel = aktualniUzivatel
+                        )
+                    }
                 } finally {
                     _isSeedingAreal.value = false
                     _isSeedingCustomers.value = false
@@ -230,6 +241,20 @@ class AppViewModel(
         viewModelScope.launch {
             val res = repository.oznacitVsechnyObsazeneJakoVolne(
                 onlyIfNotMigratedV219 = false,
+                uzivatel = aktualniUzivatel
+            )
+            if (res.isSuccess) {
+                onResult(true, res.getOrDefault(0), null)
+            } else {
+                onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
+            }
+        }
+    }
+
+    fun oznacitVsechnyZakaznikyJakoNove(onResult: (Boolean, Int, String?) -> Unit) {
+        viewModelScope.launch {
+            val res = repository.oznacitVsechnyZakaznikyJakoNove(
+                onlyIfNotMigratedV223 = false,
                 uzivatel = aktualniUzivatel
             )
             if (res.isSuccess) {

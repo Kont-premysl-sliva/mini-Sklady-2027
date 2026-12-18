@@ -275,7 +275,7 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun payingCustomersCatalog_has104ValidUniqueCustomersUnderRealizovane() {
+    fun payingCustomersCatalog_has104ValidUniqueCustomersUnderNove() {
         val customers = com.example.data.PAYING_CUSTOMERS_CATALOG
         assertEquals(104, customers.size)
 
@@ -295,7 +295,7 @@ class ExampleUnitTest {
             assertTrue("telefon too long for ${c.id}", c.telefon.length <= 100)
             assertTrue("cena too long for ${c.id}", c.cena.length <= 200)
             assertTrue("zprava too long for ${c.id}", c.zprava.length <= 4000)
-            assertEquals("Dokončena", c.stav)
+            assertEquals("Nová", c.stav)
             assertEquals("", c.pozadovanyTyp)
             assertTrue(c.smlouvaOdeslana)
             assertEquals(c.dic.isNotEmpty(), c.platceDph)

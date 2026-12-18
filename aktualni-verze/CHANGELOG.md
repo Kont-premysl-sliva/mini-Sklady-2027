@@ -1,5 +1,10 @@
 # Přehled změn – Minisklady
 
+## v2.23 (18. 12. 2026)
+
+- **Označení všech zákazníků jako Nová (Android i PC):** Všech 104 platících zákazníků ve výchozím katalogu je nyní vedeno pod stavem **Nová** (protože zatím nemají přiřazenou kóji) a při spuštění aplikace se jednorázově (bezpečně napříč zařízeními přes cloudový marker, bez přepsání později přiřazených zákazníků) přepnou do stavu **Nová** i všichni stávající zákazníci ve Firebase Firestore a lokální mezipaměti.
+- **Tlačítko pro hromadné přepnutí zákazníků:** V PC i Android verzi (v sekci **Zákazníci** i v **Nastavení / Firebase**) přibylo tlačítko s potvrzením **Označit všechny zákazníky jako Nové**.
+
 ## v2.22 (18. 12. 2026)
 
 - **Spolehlivá živá synchronizace zákazníků na Androidu:** Nasazena aktuální bezpečnostní pravidla Firestore (`firestore.rules`) pokrývající všechna pole zákazníků (`adresa`, `ico`, `dic`, `delkaNajmu`, `cena`, termíny), přepnuty Firestore listenery v mobilní aplikaci na trvalé živé odběry s automatickým obnovením po výpadku sítě, přidáno tlačítko ruční synchronizace přímo v sekci **Zákazníci**, zobrazení počtu synchronizovaných zákazníků v dialogu Firebase a automatické zobrazení záložky **Realizované**, pokud je **Nové** prázdné.

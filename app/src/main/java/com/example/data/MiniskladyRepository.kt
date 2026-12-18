@@ -783,7 +783,7 @@ class MiniskladyRepository(
 
     /**
      * Aditivně nahraje stávající platící zákazníky (cust_001 .. cust_104) do kolekce `rezervace`
-     * pod stavem "Dokončena" (zobrazí se v sekci Zákazníci / Realizované).
+     * pod stavem "Nová" (zobrazí se v sekci Zákazníci / Nové, dokud jim nebude přiřazena kóje).
      * Nikdy nepřepíše již existující nebo uživatelem upravené záznamy.
      */
     suspend fun nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing: Boolean = false): Result<Int> {
@@ -822,7 +822,7 @@ class MiniskladyRepository(
             prefs.edit().putBoolean(seededKey, true).apply()
             zaznamenejUdalost(
                 "Zákazníci",
-                "Nahráno ${missingCustomers.size} stávajících platících zákazníků do sekce Zákazníci / Realizované",
+                "Nahráno ${missingCustomers.size} stávajících platících zákazníků do sekce Zákazníci / Nové",
                 auth.currentUser?.displayName ?: "Správce"
             )
             FirebaseManager.updateFirestoreStatus(true, null)
@@ -960,6 +960,95 @@ class MiniskladyRepository(
                 zaznamenejUdalost(
                     "Hromadná změna",
                     "Všech $affected obsazených kójí bylo označeno jako Volná",
+                    actor
+                )
+            }
+
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(affected)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Označí všechny zákazníky v kolekci `rezervace`, kteří ještě nemají stav "Nová", jako "Nová"
+     * (protože zatím nemají přiřazenou kóji).
+     * Při `onlyIfNotMigratedV223 = true` se provede maximálně jednou pro daného uživatele napříč všemi zařízeními
+     * (hlídáno cloudovým dokumentem `udalosti/ud_v223_zakaznici_nove`), aby nikdy nepřepsala později přiřazené zákazníky.
+     */
+    suspend fun oznacitVsechnyZakaznikyJakoNove(
+        onlyIfNotMigratedV223: Boolean = false,
+        uzivatel: String = "Správce"
+    ): Result<Int> {
+        var path = "users/unauthenticated/rezervace"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/rezervace"
+            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+            val localFlag = "zakaznici_nove_v223_$uid"
+            val markerRef = userCollection(uid, "udalosti").document("ud_v223_zakaznici_nove")
+
+            if (onlyIfNotMigratedV223) {
+                if (prefs.getBoolean(localFlag, false)) {
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+                val markerExists = markerRef.get().await().exists()
+                if (markerExists) {
+                    prefs.edit().putBoolean(localFlag, true).apply()
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+            }
+
+            val existingSnap = userCollection(uid, "rezervace").get().await()
+            val toResetDocs = existingSnap.documents.mapNotNull { doc ->
+                val r = parseRezervaceFromDoc(doc)
+                if (!r.stav.trim().equals("Nová", ignoreCase = true)) {
+                    doc to r
+                } else {
+                    null
+                }
+            }
+
+            for (chunk in toResetDocs.chunked(350)) {
+                val batch = db.batch()
+                for ((doc, r) in chunk) {
+                    val updated = r.copy(stav = "Nová")
+                    batch.update(doc.reference, rezervaceUpdatePayload(updated))
+                }
+                batch.commit().await()
+            }
+
+            val affected = toResetDocs.size
+            val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
+            if (onlyIfNotMigratedV223) {
+                val markerPayload = mapOf(
+                    "uzivatel" to actor,
+                    "typZmeny" to "Hromadná změna",
+                    "popis" to (if (affected > 0) {
+                        "Všech $affected zákazníků bylo označeno jako Nová (čeká na přiřazení kóje)"
+                    } else {
+                        "Ověření: všichni zákazníci jsou již označeni jako Nová"
+                    }),
+                    "datumCas" to System.currentTimeMillis(),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                try {
+                    markerRef.set(markerPayload).await()
+                } catch (_: Exception) {
+                    // Marker could already be created concurrently by another device
+                }
+                prefs.edit().putBoolean(localFlag, true).apply()
+            } else if (affected > 0) {
+                zaznamenejUdalost(
+                    "Hromadná změna",
+                    "Všech $affected zákazníků bylo označeno jako Nová (čeká na přiřazení kóje)",
                     actor
                 )
             }
