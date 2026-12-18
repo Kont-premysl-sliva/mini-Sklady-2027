@@ -12,7 +12,6 @@ import com.example.data.AuthManager
 import com.example.data.FirebaseManager
 import com.example.data.Koje
 import com.example.data.MiniskladyRepository
-import com.example.data.PAYING_CUSTOMERS_CATALOG
 import com.example.data.Rezervace
 import com.example.data.Sklad
 import com.example.data.Udalost
@@ -102,9 +101,6 @@ class AppViewModel(
     private val _isSeedingAreal = MutableStateFlow(false)
     val isSeedingAreal: StateFlow<Boolean> = _isSeedingAreal
 
-    private val _isSeedingCustomers = MutableStateFlow(false)
-    val isSeedingCustomers: StateFlow<Boolean> = _isSeedingCustomers
-
     val missingArealCount: StateFlow<Int> = vsechnyKoje
         .map { list ->
             val byId = list.associateBy { it.id }
@@ -112,17 +108,6 @@ class AppViewModel(
                 val existing = byId[unit.id]
                 existing == null || !existing.hasMapPosition()
             }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = 0
-        )
-
-    val missingPayingCustomersCount: StateFlow<Int> = vsechnyRezervace
-        .map { list ->
-            val existingIds = list.map { it.id }.toSet()
-            PAYING_CUSTOMERS_CATALOG.count { it.id !in existingIds }
         }
         .stateIn(
             scope = viewModelScope,
@@ -139,18 +124,12 @@ class AppViewModel(
         if (userId.isNotBlank()) {
             viewModelScope.launch {
                 _isSeedingAreal.value = true
-                _isSeedingCustomers.value = true
                 try {
                     repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
                     val firstTry = repository.nahratArealKojeDoFirestore(forceResetLayout = false)
                     if (firstTry.isFailure) {
                         delay(2000L)
                         repository.nahratArealKojeDoFirestore(forceResetLayout = false)
-                    }
-                    val firstCustTry = repository.nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing = false)
-                    if (firstCustTry.isFailure) {
-                        delay(2000L)
-                        repository.nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing = false)
                     }
                     val firstVolneTry = repository.oznacitVsechnyObsazeneJakoVolne(
                         onlyIfNotMigratedV219 = true,
@@ -176,7 +155,6 @@ class AppViewModel(
                     }
                 } finally {
                     _isSeedingAreal.value = false
-                    _isSeedingCustomers.value = false
                 }
             }
         }
@@ -213,26 +191,6 @@ class AppViewModel(
                 }
             } finally {
                 _isSeedingAreal.value = false
-            }
-        }
-    }
-
-    fun nahrajPlatciZakazniky(forceRestoreMissing: Boolean = true, onResult: (Boolean, Int, String?) -> Unit) {
-        if (_isSeedingCustomers.value) {
-            onResult(false, 0, "Nahrávání ${PAYING_CUSTOMERS_CATALOG.size} platících zákazníků již probíhá…")
-            return
-        }
-        viewModelScope.launch {
-            _isSeedingCustomers.value = true
-            try {
-                val res = repository.nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing = forceRestoreMissing)
-                if (res.isSuccess) {
-                    onResult(true, res.getOrDefault(0), null)
-                } else {
-                    onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
-                }
-            } finally {
-                _isSeedingCustomers.value = false
             }
         }
     }

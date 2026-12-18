@@ -131,10 +131,10 @@ object WebOrderParser {
      * Délka nájmu: 6 měsíců
      * Cena: 2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)
      * --------------------------------------
-     * Zákazník: Sýkorová Eva
-     * Adresa: Veverková 15/12, Ostrava 700 30
-     * Telefon: +420 736 476 215
-     * E-mail: evule13.v@seznam.cz
+     * Zákazník: Novák Jan
+     * Adresa: Nádražní 10, Ostrava 702 00
+     * Telefon: +420 777 000 000
+     * E-mail: jan.novak@example.cz
      * Datum zahájení: 2026-12-09
      * Ukončení pronájmu: 2027-06-09
      * Poznámka: Možné prodloužení

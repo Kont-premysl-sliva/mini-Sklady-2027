@@ -1,5 +1,9 @@
 # Přehled změn – Minisklady
 
+## v2.24 (18. 12. 2026)
+
+- **Bezpečná příprava pro veřejný GitHub Pages (odstranění osobních údajů ze zdrojového kódu):** Ze všech zdrojových souborů (PC i Android aplikace, testů a ukázkových placeholderů) byl kompletně odstraněn napevno uložený seznam 104 zákazníků i reálné ukázkové kontakty. Veškerá data zákazníků jsou nyní uložena výhradně v soukromé databázi Firebase Cloud Firestore chráněné přihlášením Google účtem, takže lze repozitář bezpečně přepnout na veřejný pro bezplatné spouštění přes GitHub Pages a instalaci PWA s červenou ikonou **M**.
+
 ## v2.23 (18. 12. 2026)
 
 - **Označení všech zákazníků jako Nová (Android i PC):** Všech 104 platících zákazníků ve výchozím katalogu je nyní vedeno pod stavem **Nová** (protože zatím nemají přiřazenou kóji) a při spuštění aplikace se jednorázově (bezpečně napříč zařízeními přes cloudový marker, bez přepsání později přiřazených zákazníků) přepnou do stavu **Nová** i všichni stávající zákazníci ve Firebase Firestore a lokální mezipaměti.
@@ -56,7 +60,7 @@
 
 ## v2.12 (13. 12. 2026)
 
-- **65 samostatných kójí areálu (systémová čísla `001`–`065`):** Vytvořeno všech 65 kontejnerů přesně podle mapy areálu včetně pojmenování, popisů a souřadnic/velikostí v měřítku 200 (vč. nájemce `Eco Vehicle s.r.o.` u kóje `001 / SKLAD. KON994051-4`) a automatického nahrání do Firebase Firestore.
+- **65 samostatných kójí areálu (systémová čísla `001`–`065`):** Vytvořeno všech 65 kontejnerů přesně podle mapy areálu včetně pojmenování, popisů a souřadnic/velikostí v měřítku 200 a automatického nahrání do Firebase Firestore.
 - **Zrušení sekce SKLADY z hlavního menu (Android i PC):** Areál je sjednocen pod jeden hlavní sklad bez zbytečného členění.
 - **Záložka `MAPA` v hlavním vodorovném menu (Android i PC):** Interaktivní mapa areálu je dostupná přímo jako samostatná záložka **MAPA** v hlavním vodorovném menu.
 

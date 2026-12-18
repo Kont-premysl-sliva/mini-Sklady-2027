@@ -26,32 +26,32 @@ class ExampleUnitTest {
     @Test
     fun verifyActiveTenant_verifiedWhenLastRowIsActiveAndLatest() {
         val list = listOf(
-            NajemceZaznam("Lachovski Mateusz", "17.08.2018", "16.04.2023", "S 17003"),
-            NajemceZaznam("Šimarová Hanka", "27.06.2023", "11.07.2023", "Skladový S 17003"),
-            NajemceZaznam("Brady Martina", "15.07.2023", "", "Skladový S 17003")
+            NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003"),
+            NajemceZaznam("Eva Nováková", "27.06.2023", "11.07.2023", "Skladový S 17003"),
+            NajemceZaznam("Jan Novák", "15.07.2023", "", "Skladový S 17003")
         )
-        val res = verifyActiveTenant(list, "Brady Martina", "Obsazeno")
+        val res = verifyActiveTenant(list, "Jan Novák", "Obsazeno")
         assertFalse(res.isWarning)
         assertTrue(res.isLastRow)
         assertEquals(2, res.activeIndex)
-        assertEquals("Brady Martina", res.activeTenant?.nazev)
+        assertEquals("Jan Novák", res.activeTenant?.nazev)
     }
 
     @Test
     fun verifyActiveTenant_warnsWhenActiveTenantNotOnLastRowAndSortFixesIt() {
         val list = listOf(
-            NajemceZaznam("Brady Martina", "15.07.2023", "", "Skladový S 17003"),
-            NajemceZaznam("Lachovski Mateusz", "17.08.2018", "16.04.2023", "S 17003")
+            NajemceZaznam("Jan Novák", "15.07.2023", "", "Skladový S 17003"),
+            NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003")
         )
-        val res = verifyActiveTenant(list, "Brady Martina", "Obsazeno")
+        val res = verifyActiveTenant(list, "Jan Novák", "Obsazeno")
         assertTrue(res.isWarning)
         assertFalse(res.isLastRow)
 
         val sorted = sortNajemciWithActiveLast(list)
-        val resAfter = verifyActiveTenant(sorted, "Brady Martina", "Obsazeno")
+        val resAfter = verifyActiveTenant(sorted, "Jan Novák", "Obsazeno")
         assertFalse(resAfter.isWarning)
         assertTrue(resAfter.isLastRow)
-        assertEquals("Brady Martina", sorted.last().nazev)
+        assertEquals("Jan Novák", sorted.last().nazev)
     }
 
     @Test
@@ -69,7 +69,7 @@ class ExampleUnitTest {
     @Test
     fun verifyActiveTenant_warnsWhenObsazenoHasNoActiveTenant() {
         val list = listOf(
-            NajemceZaznam("Lachovski Mateusz", "17.08.2018", "16.04.2023", "S 17003")
+            NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003")
         )
         val res = verifyActiveTenant(list, "", "Obsazeno")
         assertTrue(res.isWarning)
@@ -106,10 +106,10 @@ class ExampleUnitTest {
             Délka nájmu: 6 měsíců
             Cena: 2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)
             --------------------------------------
-            Zákazník: Sýkorová Eva
-            Adresa: Veverková 15/12, Ostrava 700 30
-            Telefon: +420 736 476 215
-            E-mail: evule13.v@seznam.cz
+            Zákazník: Novák Jan
+            Adresa: Nádražní 10, Ostrava 702 00
+            Telefon: +420 777 000 000
+            E-mail: jan.novak@example.cz
             Datum zahájení: 2026-12-09
             Ukončení pronájmu: 2027-06-09
             Poznámka: Možné prodloužení
@@ -121,10 +121,10 @@ class ExampleUnitTest {
         assertEquals("L+", parsed.rezervace.pozadovanyTyp)
         assertEquals("6 měsíců", parsed.rezervace.delkaNajmu)
         assertEquals("2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)", parsed.rezervace.cena)
-        assertEquals("Sýkorová Eva", parsed.rezervace.jmeno)
-        assertEquals("Veverková 15/12, Ostrava 700 30", parsed.rezervace.adresa)
-        assertEquals("+420 736 476 215", parsed.rezervace.telefon)
-        assertEquals("evule13.v@seznam.cz", parsed.rezervace.email)
+        assertEquals("Novák Jan", parsed.rezervace.jmeno)
+        assertEquals("Nádražní 10, Ostrava 702 00", parsed.rezervace.adresa)
+        assertEquals("+420 777 000 000", parsed.rezervace.telefon)
+        assertEquals("jan.novak@example.cz", parsed.rezervace.email)
         assertEquals("2026-12-09", parsed.datumZahajeniIso)
         assertEquals("2027-06-09", parsed.ukonceniPronajmuIso)
         assertEquals("Možné prodloužení", parsed.rezervace.zprava)
@@ -259,15 +259,15 @@ class ExampleUnitTest {
         val companyOrder = """
             REZERVACE SKLADU - miniSKLADY.cz
             Kóje: Kóje L
-            Firma: Eco Vehicle s.r.o.
+            Firma: Ukázková Firma s.r.o.
             IČO: 27082440
             DIČ: CZ27082440
-            Adresa: Jankovcova 1522/53, Praha 7
-            Telefon: +420 777 111 222
-            E-mail: info@ecovehicle.cz
+            Adresa: Nádražní 10, Ostrava 702 00
+            Telefon: +420 777 000 000
+            E-mail: info@example.cz
         """.trimIndent()
         val orderParsed = com.example.data.WebOrderParser.parse(companyOrder)
-        assertEquals("Eco Vehicle s.r.o.", orderParsed.rezervace.jmeno)
+        assertEquals("Ukázková Firma s.r.o.", orderParsed.rezervace.jmeno)
         assertEquals("27082440", orderParsed.rezervace.ico)
         assertEquals("CZ27082440", orderParsed.rezervace.dic)
         assertTrue(orderParsed.rezervace.platceDph)
@@ -275,44 +275,11 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun payingCustomersCatalog_has104ValidUniqueCustomersUnderNove() {
-        val customers = com.example.data.PAYING_CUSTOMERS_CATALOG
-        assertEquals(104, customers.size)
-
-        val validIdRegex = Regex("^[a-zA-Z0-9_\\-]{1,128}$")
-        val ids = mutableSetOf<String>()
-        customers.forEachIndexed { idx, c ->
-            val expectedId = "cust_" + (idx + 1).toString().padStart(3, '0')
-            assertEquals(expectedId, c.id)
-            assertTrue("Duplicate id ${c.id}", ids.add(c.id))
-            assertTrue("Invalid Firestore id ${c.id}", validIdRegex.matches(c.id))
-            assertTrue("Blank jmeno for ${c.id}", c.jmeno.isNotBlank())
-            assertTrue("jmeno too long for ${c.id}", c.jmeno.length <= 200)
-            assertTrue("adresa too long for ${c.id}", c.adresa.length <= 300)
-            assertTrue("ico too long for ${c.id}", c.ico.length <= 20)
-            assertTrue("dic too long for ${c.id}", c.dic.length <= 30)
-            assertTrue("email too long for ${c.id}", c.email.length <= 200)
-            assertTrue("telefon too long for ${c.id}", c.telefon.length <= 100)
-            assertTrue("cena too long for ${c.id}", c.cena.length <= 200)
-            assertTrue("zprava too long for ${c.id}", c.zprava.length <= 4000)
-            assertEquals("Nová", c.stav)
-            assertEquals("", c.pozadovanyTyp)
-            assertTrue(c.smlouvaOdeslana)
-            assertEquals(c.dic.isNotEmpty(), c.platceDph)
-        }
-
-        // Spot checks across all 3 source sheets including duplicate customer name with two distinct prices
-        assertEquals("Absolín Martin", customers[0].jmeno)
-        assertEquals("3 300,00 Kč", customers[0].cena)
-        assertEquals("Cygal Dominik", customers[17].jmeno)
-        assertEquals("3 723,00 Kč", customers[17].cena)
-        assertEquals("Cygal Dominik", customers[18].jmeno)
-        assertEquals("1 228,25 Kč", customers[18].cena)
-        assertEquals("Eco Vehicle s.r.o.", customers[24].jmeno)
-        assertEquals("08336491", customers[24].ico)
-        assertEquals("CZ08336491", customers[24].dic)
-        assertEquals("Zdenkovič Jan", customers[103].jmeno)
-        assertTrue(customers[103].zprava.contains("260101103"))
+    fun payingCustomersCatalog_containsNoHardcodedCustomerPii() {
+        assertTrue(
+            "Source code must not embed personal customer records",
+            com.example.data.PAYING_CUSTOMERS_CATALOG.isEmpty()
+        )
     }
 }
 

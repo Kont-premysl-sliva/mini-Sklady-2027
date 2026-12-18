@@ -782,61 +782,6 @@ class MiniskladyRepository(
     }
 
     /**
-     * Aditivně nahraje stávající platící zákazníky (cust_001 .. cust_104) do kolekce `rezervace`
-     * pod stavem "Nová" (zobrazí se v sekci Zákazníci / Nové, dokud jim nebude přiřazena kóje).
-     * Nikdy nepřepíše již existující nebo uživatelem upravené záznamy.
-     */
-    suspend fun nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing: Boolean = false): Result<Int> {
-        var path = "users/unauthenticated/rezervace"
-        return try {
-            val uid = requireUserId()
-            path = "users/$uid/rezervace"
-            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
-            val seededKey = "paying_customers_v218_seeded_$uid"
-
-            val existingSnap = userCollection(uid, "rezervace").get().await()
-            val existingIds = existingSnap.documents.map { it.id }.toSet()
-            val hasAnyCatalogInCloud = PAYING_CUSTOMERS_CATALOG.any { it.id in existingIds }
-
-            if (!forceRestoreMissing && prefs.getBoolean(seededKey, false) && hasAnyCatalogInCloud) {
-                FirebaseManager.updateFirestoreStatus(true, null)
-                return Result.success(0)
-            }
-
-            val missingCustomers = PAYING_CUSTOMERS_CATALOG.filter { it.id !in existingIds }
-            if (missingCustomers.isEmpty()) {
-                prefs.edit().putBoolean(seededKey, true).apply()
-                FirebaseManager.updateFirestoreStatus(true, null)
-                return Result.success(0)
-            }
-
-            for (chunk in missingCustomers.chunked(350)) {
-                val batch = db.batch()
-                for (cust in chunk) {
-                    val docRef = userCollection(uid, "rezervace").document(cust.id)
-                    batch.set(docRef, rezervaceCreatePayload(cust))
-                }
-                batch.commit().await()
-            }
-
-            prefs.edit().putBoolean(seededKey, true).apply()
-            zaznamenejUdalost(
-                "Zákazníci",
-                "Nahráno ${missingCustomers.size} stávajících platících zákazníků do sekce Zákazníci / Nové",
-                auth.currentUser?.displayName ?: "Správce"
-            )
-            FirebaseManager.updateFirestoreStatus(true, null)
-            Result.success(missingCustomers.size)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, path)
-            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
-            Result.failure(e)
-        }
-    }
-
-    /**
      * Vynutí přímé načtení kolekce `rezervace` ze serveru Firestore (se záložním fallbackem na mezipaměť při offline stavu).
      */
     suspend fun overitSynchronizaciZakazniku(): Result<Int> {
@@ -1363,7 +1308,5 @@ class MiniskladyRepository(
 
     private fun defaultKoje() = AREAL_KOJE_CATALOG
 
-    private fun defaultRezervace() = listOf(
-        Rezervace(id = "rez_1", jmeno = "Petr Svoboda", email = "petr@svoboda.cz", telefon = "+420 721 333 444", pozadovanyTyp = "M", zprava = "Zájem o pronájem na 3 měsíce", stav = "Nová")
-    )
+    private fun defaultRezervace(): List<Rezervace> = emptyList()
 }

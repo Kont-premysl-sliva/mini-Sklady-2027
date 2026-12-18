@@ -454,7 +454,7 @@ fun KojeDetailScreen(
                         value = dNazev,
                         onValueChange = { dNazev = it },
                         label = { Text("Název *") },
-                        placeholder = { Text("např. Brady Martina") },
+                        placeholder = { Text("např. Novák Jan") },
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("najemce_nazev_input"),

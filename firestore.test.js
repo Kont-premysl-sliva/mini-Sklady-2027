@@ -144,7 +144,7 @@ test("Owner can manage Koje; another user cannot read or write Alice's Koje", as
       stav: "Volná",
       obsazeno: false,
       najemci: [
-        { nazev: "Lachovski Mateusz", predano: "17.08.2018", vraceno: "16.04.2023", kontejner: "S 17003" }
+        { nazev: "Novák Petr", predano: "17.08.2018", vraceno: "16.04.2023", kontejner: "S 17003" }
       ],
       skladId: "sklad_1",
       createdAt: created,
@@ -156,11 +156,11 @@ test("Owner can manage Koje; another user cannot read or write Alice's Koje", as
     aliceKoje.doc("koje_1").update({
       stav: "Obsazeno",
       obsazeno: true,
-      najemceJmeno: "Brady Martina",
+      najemceJmeno: "Dvořáková Jana",
       najemceKontakt: "+420 777 111 222",
       najemci: [
-        { nazev: "Lachovski Mateusz", predano: "17.08.2018", vraceno: "16.04.2023", kontejner: "S 17003" },
-        { nazev: "Brady Martina", predano: "23.05.2023", vraceno: "", kontejner: "Skladový S 17003" }
+        { nazev: "Novák Petr", predano: "17.08.2018", vraceno: "16.04.2023", kontejner: "S 17003" },
+        { nazev: "Dvořáková Jana", predano: "23.05.2023", vraceno: "", kontejner: "Skladový S 17003" }
       ],
       fotografie: [
         "data:image/jpeg;base64,AAA1",
@@ -222,10 +222,10 @@ test("Owner can create and update Rezervace with optional dates", async () => {
 
   await assertSucceeds(
     rez.doc("rez_1").set({
-      jmeno: "Sýkorová Eva",
-      adresa: "Veverková 15/12, Ostrava 700 30",
-      email: "evule13.v@seznam.cz",
-      telefon: "+420 736 476 215",
+      jmeno: "Novák Jan",
+      adresa: "Nádražní 10, Ostrava 702 00",
+      email: "jan.novak@example.cz",
+      telefon: "+420 777 000 000",
       pozadovanyTyp: "L+",
       delkaNajmu: "6 měsíců",
       cena: "2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)",
@@ -245,8 +245,8 @@ test("Owner can create and update Rezervace with optional dates", async () => {
   await assertSucceeds(
     rez.doc("rez_1").update({
       stav: "Vyřizuje se",
-      jmeno: "Eco Vehicle s.r.o.",
-      adresa: "Veverková 15/12, Ostrava 700 30",
+      jmeno: "Ukázková Firma s.r.o.",
+      adresa: "Nádražní 10, Ostrava 702 00",
       ico: "27082440",
       dic: "CZ27082440",
       platceDph: true,
@@ -331,8 +331,8 @@ test("Owner can batch-create and layout-update real AREAL_KOJE_CATALOG units (00
     popis: "Skladový kontejner SKLAD. KON994051-4 (typ XL, 200×600) – horní levá sekce • ev. č. 183",
     stav: "Obsazeno",
     obsazeno: true,
-    najemceJmeno: "Eco Vehicle s.r.o.",
-    najemci: [{ nazev: "Eco Vehicle s.r.o.", predano: "", vraceno: "", kontejner: "SKLAD. KON994051-4" }],
+    najemceJmeno: "Ukázková Firma s.r.o.",
+    najemci: [{ nazev: "Ukázková Firma s.r.o.", predano: "", vraceno: "", kontejner: "SKLAD. KON994051-4" }],
     fotografie: [],
     skladId: "sklad_1",
     mapaX: 0,

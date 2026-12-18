@@ -521,7 +521,7 @@ fun RezervaceDetailScreen(
                 value = adresa,
                 onValueChange = { adresa = it },
                 label = { Text(if (isCompany) "Sídlo firmy" else "Adresa") },
-                placeholder = { Text("Veverková 15/12, Ostrava 700 30") },
+                placeholder = { Text("Nádražní 10, Ostrava 702 00") },
                 modifier = Modifier.fillMaxWidth(),
                 singleLine = true
             )

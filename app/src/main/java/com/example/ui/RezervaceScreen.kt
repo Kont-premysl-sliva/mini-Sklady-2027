@@ -40,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AresClient
-import com.example.data.PAYING_CUSTOMERS_CATALOG
 import com.example.data.Rezervace
 import com.example.data.WebOrderParser
 import java.text.Collator
@@ -55,10 +54,10 @@ private const val WEB_ORDER_PLACEHOLDER =
         "Délka nájmu: 6 měsíců\n" +
         "Cena: 2 990 Kč s DPH / měsíc (2 471 Kč bez DPH)\n" +
         "--------------------------------------\n" +
-        "Zákazník: Sýkorová Eva\n" +
-        "Adresa: Veverková 15/12, Ostrava 700 30\n" +
-        "Telefon: +420 736 476 215\n" +
-        "E-mail: evule13.v@seznam.cz\n" +
+        "Zákazník: Novák Jan\n" +
+        "Adresa: Nádražní 10, Ostrava 702 00\n" +
+        "Telefon: +420 777 000 000\n" +
+        "E-mail: jan.novak@example.cz\n" +
         "Datum zahájení: 2026-12-09\n" +
         "Ukončení pronájmu: 2027-06-09\n" +
         "Poznámka: Možné prodloužení"
@@ -262,7 +261,7 @@ fun RezervaceScreen(
                         value = mAdresa,
                         onValueChange = { mAdresa = it },
                         label = { Text(if (mIsCompany) "Sídlo firmy" else "Adresa") },
-                        placeholder = { Text("Veverková 15/12, Ostrava 700 30") },
+                        placeholder = { Text("Nádražní 10, Ostrava 702 00") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true
                     )
@@ -420,7 +419,6 @@ fun RezervaceScreen(
     var selectedTabIndex by remember { mutableStateOf(0) }
     var hasAutoPickedTab by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
-    val missingPayingCount by viewModel.missingPayingCustomersCount.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val czechCollator = remember { Collator.getInstance(Locale("cs", "CZ")).apply { strength = Collator.PRIMARY } }
 
@@ -645,46 +643,7 @@ fun RezervaceScreen(
                     }
                 }
 
-                if (selectedTabIndex == 0 && missingPayingCount > 0) {
-                    Surface(
-                        onClick = {
-                            viewModel.nahrajPlatciZakazniky(forceRestoreMissing = true) { ok, count, err ->
-                                if (ok) {
-                                    Toast.makeText(
-                                        context,
-                                        "Nahráno $count platících zákazníků do sekce Nové",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    Toast.makeText(context, "Chyba: ${err ?: "selhalo"}", Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                            .testTag("seed_paying_customers_banner"),
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text(
-                                text = "Doplnit $missingPayingCount chybějících platících zákazníků do Nových",
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
-                } else if (selectedTabIndex != 0 && nonNewCount > 0) {
+                if (selectedTabIndex != 0 && nonNewCount > 0) {
                     OutlinedButton(
                         onClick = { showConfirmMarkAllNewDialog = true },
                         modifier = Modifier
