@@ -9,6 +9,7 @@ import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
@@ -830,6 +831,42 @@ class MiniskladyRepository(
             throw e
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Vynutí přímé načtení kolekce `rezervace` ze serveru Firestore (se záložním fallbackem na mezipaměť při offline stavu).
+     */
+    suspend fun overitSynchronizaciZakazniku(): Result<Int> {
+        var path = "users/unauthenticated/rezervace"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/rezervace"
+            val snap = try {
+                userCollection(uid, "rezervace").get(Source.SERVER).await()
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                userCollection(uid, "rezervace").get().await()
+            }
+            val list = snap.documents.map { doc ->
+                try {
+                    doc.toObject(Rezervace::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                        ?.copy(id = doc.id)
+                        ?: parseRezervaceFromDoc(doc)
+                } catch (_: Exception) {
+                    parseRezervaceFromDoc(doc)
+                }
+            }.sortedByDescending { it.datumVytvoreni }
+            saveRezervaceCache(list)
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(list.size)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.LIST, path)
             FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
             Result.failure(e)
         }

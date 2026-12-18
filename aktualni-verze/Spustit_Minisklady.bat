@@ -36,16 +36,27 @@ if (-not $entryFile) {
 }
 
 function Open-InChrome([string]$url) {
-    $chromePaths = @(
-        (Join-Path $env:ProgramFiles 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Google\Chrome\Application\chrome.exe'),
-        (Join-Path $env:LocalAppData 'Google\Chrome\Application\chrome.exe')
-    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
-
-    if ($chromePaths.Count -gt 0) {
-        Start-Process -FilePath $chromePaths[0] -ArgumentList @($url)
-    } else {
-        Start-Process $url
+    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LocalAppData) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+    $chromeExe = $null
+    foreach ($r in $roots) {
+        $candidate = Join-Path $r 'Google\Chrome\Application\chrome.exe'
+        if (Test-Path -LiteralPath $candidate -PathType Leaf) {
+            $chromeExe = $candidate
+            break
+        }
+    }
+    try {
+        if ($chromeExe) {
+            Start-Process -FilePath $chromeExe -ArgumentList @($url)
+        } else {
+            Start-Process $url
+        }
+    } catch {
+        try {
+            Start-Process $url
+        } catch {
+            Write-Host "Nepodarilo se automaticky otevrit Chrome. Otevrete rucne v prohlizeci: $url" -ForegroundColor Yellow
+        }
     }
 }
 

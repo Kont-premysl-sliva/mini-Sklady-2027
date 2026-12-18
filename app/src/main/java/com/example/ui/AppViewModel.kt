@@ -19,13 +19,16 @@ import com.example.data.Udalost
 import com.example.data.hasMapPosition
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -45,7 +48,31 @@ class AppViewModel(
     val firebaseProjectId: String = FirebaseManager.getProjectId(application.applicationContext)
     val firestoreDatabaseId: String = FirebaseManager.getDatabaseId(application.applicationContext)
 
-    private fun <T> Flow<List<T>>.toSafeListState(): StateFlow<List<T>> = this
+    private val refreshTrigger = MutableStateFlow(0)
+
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> Flow<List<T>>.toSafeListState(): StateFlow<List<T>> = refreshTrigger
+        .flatMapLatest { this }
+        .retryWhen { error, attempt ->
+            val firestoreError = generateSequence(error) { it.cause }
+                .filterIsInstance<FirebaseFirestoreException>()
+                .firstOrNull()
+            if (firestoreError == null && error is CancellationException) return@retryWhen false
+            val rootError = firestoreError ?: error
+            FirebaseManager.updateFirestoreStatus(
+                false,
+                rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
+            )
+            if (firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                return@retryWhen false
+            }
+            if (attempt < 5L) {
+                delay(2000L * (attempt + 1L))
+                true
+            } else {
+                false
+            }
+        }
         .catch { error ->
             val firestoreError = generateSequence(error) { it.cause }
                 .filterIsInstance<FirebaseFirestoreException>()
@@ -60,7 +87,7 @@ class AppViewModel(
         }
         .stateIn(
             scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
+            started = SharingStarted.Eagerly,
             initialValue = emptyList()
         )
 
@@ -224,9 +251,48 @@ class AppViewModel(
     fun updateSklad(sklad: Sklad) = viewModelScope.launch { repository.updateSklad(sklad, aktualniUzivatel) }
     fun deleteSklad(sklad: Sklad) = viewModelScope.launch { repository.deleteSklad(sklad, aktualniUzivatel) }
 
-    fun updateRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.updateRezervace(rezervace, aktualniUzivatel) }
-    fun addRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.insertRezervace(rezervace, aktualniUzivatel) }
-    fun deleteRezervace(rezervace: Rezervace) = viewModelScope.launch { repository.deleteRezervace(rezervace, aktualniUzivatel) }
+    fun obnovitSynchronizaciZakazniku(onResult: (Boolean, Int, String?) -> Unit) {
+        viewModelScope.launch {
+            refreshTrigger.value = refreshTrigger.value + 1
+            val res = repository.overitSynchronizaciZakazniku()
+            if (res.isSuccess) {
+                onResult(true, res.getOrDefault(0), null)
+            } else {
+                onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
+            }
+        }
+    }
+
+    fun updateRezervace(rezervace: Rezervace) = viewModelScope.launch {
+        val res = repository.updateRezervace(rezervace, aktualniUzivatel)
+        if (res.isFailure) {
+            android.widget.Toast.makeText(
+                getApplication(),
+                "Chyba synchronizace zákazníka: ${res.exceptionOrNull()?.localizedMessage ?: "nepodařilo se uložit"}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    fun addRezervace(rezervace: Rezervace) = viewModelScope.launch {
+        val res = repository.insertRezervace(rezervace, aktualniUzivatel)
+        if (res.isFailure) {
+            android.widget.Toast.makeText(
+                getApplication(),
+                "Chyba uložení zákazníka do Firebase: ${res.exceptionOrNull()?.localizedMessage ?: "nepodařilo se uložit"}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+    fun deleteRezervace(rezervace: Rezervace) = viewModelScope.launch {
+        val res = repository.deleteRezervace(rezervace, aktualniUzivatel)
+        if (res.isFailure) {
+            android.widget.Toast.makeText(
+                getApplication(),
+                "Chyba smazání zákazníka ve Firebase: ${res.exceptionOrNull()?.localizedMessage ?: "nepodařilo se smazat"}",
+                android.widget.Toast.LENGTH_LONG
+            ).show()
+        }
+    }
 
     fun fetchAresByIco(ico: String, onResult: (Result<AresSubject>) -> Unit) {
         viewModelScope.launch {

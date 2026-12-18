@@ -21,8 +21,10 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -415,20 +417,39 @@ fun RezervaceScreen(
     }
 
     var selectedTabIndex by remember { mutableStateOf(0) }
+    var hasAutoPickedTab by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val missingPayingCount by viewModel.missingPayingCustomersCount.collectAsStateWithLifecycle()
+    val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val czechCollator = remember { Collator.getInstance(Locale("cs", "CZ")).apply { strength = Collator.PRIMARY } }
 
-    val noveList = remember(rezervaceList) {
-        rezervaceList.filter { it.stav == "Nová" || it.stav == "Vyřizuje se" }
-    }
+    fun normalizedStatus(raw: String): String = raw.trim().lowercase(Locale.ROOT)
+    fun isRealizovaneStatus(raw: String): Boolean = normalizedStatus(raw) in setOf(
+        "vyřízeno", "zpracováno", "dokončena", "dokončeno", "realizována", "realizováno"
+    )
+    fun isStornoStatus(raw: String): Boolean = normalizedStatus(raw) in setOf(
+        "storno", "zamítnuto", "stornována", "stornováno", "zrušena", "zrušeno"
+    )
+
     val realizovaneList = remember(rezervaceList, czechCollator) {
         rezervaceList
-            .filter { it.stav == "Vyřízeno" || it.stav == "Zpracováno" || it.stav == "Dokončena" }
+            .filter { isRealizovaneStatus(it.stav) }
             .sortedWith { a, b -> czechCollator.compare(a.jmeno, b.jmeno) }
     }
     val stornoList = remember(rezervaceList) {
-        rezervaceList.filter { it.stav == "Storno" || it.stav == "Zamítnuto" || it.stav == "Stornována" }
+        rezervaceList.filter { isStornoStatus(it.stav) }
+    }
+    val noveList = remember(rezervaceList) {
+        rezervaceList.filter { !isRealizovaneStatus(it.stav) && !isStornoStatus(it.stav) }
+    }
+
+    LaunchedEffect(noveList.size, realizovaneList.size) {
+        if (!hasAutoPickedTab && (noveList.isNotEmpty() || realizovaneList.isNotEmpty())) {
+            if (noveList.isEmpty() && realizovaneList.isNotEmpty()) {
+                selectedTabIndex = 1
+            }
+            hasAutoPickedTab = true
+        }
     }
 
     val tabs = listOf(
@@ -471,6 +492,21 @@ fun RezervaceScreen(
                         }
                     },
                     actions = {
+                        IconButton(
+                            onClick = {
+                                viewModel.obnovitSynchronizaciZakazniku { ok, count, err ->
+                                    Toast.makeText(
+                                        context,
+                                        if (ok) "Synchronizováno z Firebase: $count zákazníků"
+                                        else "Chyba synchronizace: ${err ?: "nepodařilo se připojit"}",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                }
+                            },
+                            modifier = Modifier.testTag("refresh_customers_sync_button")
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = "Synchronizovat zákazníky z Firebase")
+                        }
                         IconButton(
                             onClick = { showWebOrderDialog = true },
                             modifier = Modifier.testTag("import_web_order_top_button")
@@ -528,7 +564,45 @@ fun RezervaceScreen(
                         .testTag("customers_search_field")
                 )
 
-                if (selectedTabIndex == 1 && missingPayingCount == PAYING_CUSTOMERS_CATALOG.size) {
+                if (!firestoreError.isNullOrBlank()) {
+                    Surface(
+                        onClick = {
+                            viewModel.obnovitSynchronizaciZakazniku { ok, count, err ->
+                                Toast.makeText(
+                                    context,
+                                    if (ok) "Synchronizováno z Firebase: $count zákazníků"
+                                    else "Chyba synchronizace: ${err ?: "nepodařilo se připojit"}",
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag("customers_firestore_error_banner"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.errorContainer
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.Sync, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                            Text(
+                                text = "Chyba synchronizace Firebase: $firestoreError (klepnutím zkusíte znovu)",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+
+                if (selectedTabIndex == 1 && missingPayingCount > 0) {
                     Surface(
                         onClick = {
                             viewModel.nahrajPlatciZakazniky(forceRestoreMissing = true) { ok, count, err ->
@@ -559,7 +633,7 @@ fun RezervaceScreen(
                         ) {
                             Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(
-                                text = "Nahrát ${PAYING_CUSTOMERS_CATALOG.size} stávajících platících zákazníků do Realizovaných",
+                                text = "Doplnit $missingPayingCount chybějících platících zákazníků do Realizovaných",
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer,

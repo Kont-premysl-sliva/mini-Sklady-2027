@@ -1,5 +1,17 @@
 # Přehled změn – Minisklady
 
+## v2.22 (18. 12. 2026)
+
+- **Spolehlivá živá synchronizace zákazníků na Androidu:** Nasazena aktuální bezpečnostní pravidla Firestore (`firestore.rules`) pokrývající všechna pole zákazníků (`adresa`, `ico`, `dic`, `delkaNajmu`, `cena`, termíny), přepnuty Firestore listenery v mobilní aplikaci na trvalé živé odběry s automatickým obnovením po výpadku sítě, přidáno tlačítko ruční synchronizace přímo v sekci **Zákazníci**, zobrazení počtu synchronizovaných zákazníků v dialogu Firebase a automatické zobrazení záložky **Realizované**, pokud je **Nové** prázdné.
+
+## v2.21 (18. 12. 2026)
+
+- **Červená ikona `M` pro všechny webové stránky (favicon):** Přidána výrazná červená ikona s bílým písmenem **M** vložená přímo jako SVG data URI do všech HTML stránek (`minisklady_pc.html`, `index.html`, `download.html`, rezervační formuláře) i do `icon-minisklady.svg`, takže se ikona zobrazuje v záložce prohlížeče okamžitě i při samostatném lokálním spuštění bez dalších souborů.
+
+## v2.20 (18. 12. 2026)
+
+- **Oprava lokálního spouštěče `Spustit_Minisklady.bat` pro Windows:** Opravena chyba PowerShellu při detekci jediné instalace Google Chrome (`Start-Process -FilePath $chromePaths[0]` předával pouze písmeno `C` a ukončil lokální server s chybou „Systém nemůže nalézt uvedený soubor“). Spouštěč nyní bezpečně vyhledá `chrome.exe`, má ošetřené spuštění přes `try/catch` a lokální server `http://localhost:8765` běží spolehlivě v jakékoli konfiguraci Windows.
+
 ## v2.19 (18. 12. 2026)
 
 - **Označení všech obsazených kójí jako Volná (Android i PC):** Všech 144 kójí ve výchozím katalogu je nyní nastaveno jako **Volná** (`obsazeno = false`) a při spuštění aplikace se jednorázově (bezpečně napříč zařízeními přes cloudový marker, bez rizika pozdějšího přepsání nově přiřazených nájemců) přepnou i všechny aktuálně obsazené kóje v Cloud Firestore a lokální mezipaměti na **Volná** (kóje ve stavu **Oprava** zůstávají beze změny).

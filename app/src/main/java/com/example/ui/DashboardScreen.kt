@@ -35,6 +35,7 @@ fun DashboardScreen(
     onLogout: () -> Unit = {}
 ) {
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
+    val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "MAPA")
@@ -161,7 +162,7 @@ fun DashboardScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
-                            Text("Aktuálně synchronizováno: ${kojeList.size} kójí", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            Text("Aktuálně synchronizováno: ${kojeList.size} kójí • ${rezervaceList.size} zákazníků", style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
                         }
                     }
 

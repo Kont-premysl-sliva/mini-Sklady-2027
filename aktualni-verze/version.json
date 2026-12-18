@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.19",
-  "versionName": "2.19",
-  "versionCode": 20,
+  "version": "v2.22",
+  "versionName": "2.22",
+  "versionCode": 23,
   "releaseDate": "2026-12-18",
   "pcFile": "minisklady_pc.html",
   "apkFile": "Minisklady-aktualni.apk",
@@ -12,5 +12,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Všechny obsazené kóje jsou hromadně označeny jako Volná (výchozí katalog 144 kójí, jednorázová synchronizovaná aktualizace v Cloud Firestore i tlačítko pro ruční uvolnění obsazených kójí v Android a PC verzi)."
+  "notes": "Oprava a posílení živé synchronizace zákazníků na Androidu (trvalý živý listener Firestore s automatickým opakováním po výpadku sítě, nasazená aktuální pravidla Firestore pro všechna pole zákazníků, tlačítko okamžité synchronizace a automatické otevření záložky Realizované)."
 }

@@ -3,13 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minisklady v2.17 - Správa kójí</title>
-<meta name="theme-color" content="#8c1435">
+<title>Minisklady v2.22 - Správa kójí</title>
+<meta name="theme-color" content="#d32f2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Minisklady">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" type="image/svg+xml" href="./icon-minisklady.svg">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e53935'/%3E%3Cstop offset='100%25' stop-color='%23b71c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M13 48V16h9l10 15 10-15h9v32h-9V29l-8 12h-4l-8-12v19z' fill='%23ffffff'/%3E%3C/svg%3E">
+<link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e53935'/%3E%3Cstop offset='100%25' stop-color='%23b71c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M13 48V16h9l10 15 10-15h9v32h-9V29l-8 12h-4l-8-12v19z' fill='%23ffffff'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="./icon-minisklady-192.png">
 <!-- Firebase Modular SDK (v10.12.0) loaded below when running over HTTPS / localhost -->
 <style>
@@ -2394,7 +2395,7 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.19";
+const APP_VERSION = "v2.22";
 const APP_VERSION_DATE = "18.12.2026";
 const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
 const EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2";
@@ -4157,12 +4158,17 @@ function buildWindowsLauncherScript() {
         '    exit 1',
         '}',
         'function Open-InChrome([string]$url) {',
-        '    $chromePaths = @(',
-        '        (Join-Path $env:ProgramFiles \'Google\\Chrome\\Application\\chrome.exe\'),',
-        '        (Join-Path ${env:ProgramFiles(x86)} \'Google\\Chrome\\Application\\chrome.exe\'),',
-        '        (Join-Path $env:LocalAppData \'Google\\Chrome\\Application\\chrome.exe\')',
-        '    ) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }',
-        '    if ($chromePaths.Count -gt 0) { Start-Process -FilePath $chromePaths[0] -ArgumentList @($url) } else { Start-Process $url }',
+        '    $roots = @($env:ProgramFiles, ${env:ProgramFiles(x86)}, $env:LocalAppData) | Where-Object { -not [string]::IsNullOrWhiteSpace($_) }',
+        '    $chromeExe = $null',
+        '    foreach ($r in $roots) {',
+        '        $candidate = Join-Path $r \'Google\\Chrome\\Application\\chrome.exe\'',
+        '        if (Test-Path -LiteralPath $candidate -PathType Leaf) { $chromeExe = $candidate; break }',
+        '    }',
+        '    try {',
+        '        if ($chromeExe) { Start-Process -FilePath $chromeExe -ArgumentList @($url) } else { Start-Process $url }',
+        '    } catch {',
+        '        try { Start-Process $url } catch { Write-Host "Nepodarilo se automaticky otevrit Chrome. Otevrete rucne v prohlizeci: $url" -ForegroundColor Yellow }',
+        '    }',
         '}',
         'foreach ($p in 8765..8775) {',
         '    try {',
@@ -4897,6 +4903,7 @@ async function seedPayingCustomersToFirestore(forceRestoreMissing = true, showAl
         const msg = e?.message || String(e);
         lastSyncError = msg;
         updateSyncInfoText(`Chyba při nahrávání platících zákazníků: ` + msg);
+        showSyncBanner('Chyba při synchronizaci platících zákazníků do Firebase: ' + msg, { warn: false, showSignInBtn: false });
         if (showAlerts) alert('Chyba při nahrávání platících zákazníků: ' + msg);
         return 0;
     } finally {
