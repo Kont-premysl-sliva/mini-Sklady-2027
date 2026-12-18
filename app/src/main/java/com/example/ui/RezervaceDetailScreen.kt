@@ -95,7 +95,7 @@ fun RezervaceDetailScreen(
         dic = if (isCompany) dic.trim().uppercase(Locale.ROOT).take(30) else "",
         telefon = telefon.trim(),
         email = email.trim(),
-        pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp).ifBlank { "M" },
+        pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp),
         delkaNajmu = delkaNajmu.trim(),
         cena = cena.trim(),
         datumZahajeni = WebOrderParser.parseOrderDateToMillis(datumZahajeniText),
@@ -133,7 +133,7 @@ fun RezervaceDetailScreen(
                 dic = subject.dic,
                 telefon = telefon.trim(),
                 email = email.trim(),
-                pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp).ifBlank { "M" },
+                pozadovanyTyp = WebOrderParser.normalizeKojeTyp(pozadovanyTyp),
                 delkaNajmu = delkaNajmu.trim(),
                 cena = cena.trim(),
                 datumZahajeni = WebOrderParser.parseOrderDateToMillis(datumZahajeniText),
@@ -656,7 +656,7 @@ fun RezervaceDetailScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = stav,
+                        value = if (stav == "Dokončena") "Realizovaná (Dokončena)" else stav,
                         onValueChange = {},
                         readOnly = true,
                         modifier = Modifier
@@ -673,11 +673,18 @@ fun RezervaceDetailScreen(
                         onDismissRequest = { stavExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        listOf("Nová", "Vyřizuje se", "Dokončena", "Vyřízeno", "Stornována", "Storno").forEach { stavOption ->
+                        listOf(
+                            "Nová" to "Nová",
+                            "Vyřizuje se" to "Vyřizuje se",
+                            "Dokončena" to "Realizovaná (Dokončena)",
+                            "Vyřízeno" to "Vyřízeno",
+                            "Stornována" to "Stornována",
+                            "Storno" to "Storno"
+                        ).forEach { (stavValue, stavLabel) ->
                             DropdownMenuItem(
-                                text = { Text(stavOption) },
+                                text = { Text(stavLabel) },
                                 onClick = {
-                                    stav = stavOption
+                                    stav = stavValue
                                     stavExpanded = false
                                 }
                             )

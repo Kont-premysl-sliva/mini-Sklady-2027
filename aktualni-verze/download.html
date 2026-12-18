@@ -196,7 +196,7 @@
             <div class="meta-list">
                 <div class="meta-item">
                     <div class="meta-label">Verze</div>
-                    <div class="meta-val" id="metaVersion">v2.17 (kód 18)</div>
+                    <div class="meta-val" id="metaVersion">v2.18 (kód 19)</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Datum vydání</div>
@@ -225,9 +225,9 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 document.getElementById("verBadge").textContent =
-                    (data.appName || "Minisklady") + " • " + (data.version || "v2.17");
+                    (data.appName || "Minisklady") + " • " + (data.version || "v2.18");
                 document.getElementById("metaVersion").textContent =
-                    (data.version || "v2.17") + " (kód " + (data.versionCode || "-") + ")";
+                    (data.version || "v2.18") + " (kód " + (data.versionCode || "-") + ")";
                 document.getElementById("metaDate").textContent = data.releaseDate || "-";
                 document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
                 if (data.notes) {

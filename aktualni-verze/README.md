@@ -4,7 +4,7 @@ Tento adresář slouží jako centrální místo pro **aktuální vydané verze*
 
 ## Obsah adresáře
 
-- **`minisklady_pc.html`** – aktuální PC webová aplikace (v2.17) připravená jako Chrome PWA napojená na živý Cloud Firestore
+- **`minisklady_pc.html`** – aktuální PC webová aplikace (v2.18) připravená jako Chrome PWA napojená na živý Cloud Firestore
 - **`Spustit_Minisklady.bat` / `Spustit_Minisklady.command`** – jednoklikové lokální spouštěče pro Windows (bez Pythonu a admin práv) a macOS/Linux pro spuštění v Google Chrome na `http://localhost:8765` bez blokování Google přihlášení
 - **`Minisklady-aktualni.apk`** – aktuální podepsaný instalační balíček pro Android (vytváří se automaticky při spuštění GitHub Actions workflow se stejným SHA-1 otiskem, jaký je registrován ve Firebase)
 - **`CHANGELOG.md`** – přehled novinek a změn v jednotlivých verzích

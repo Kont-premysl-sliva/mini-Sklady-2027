@@ -15,10 +15,12 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddPhotoAlternate
 import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,8 +38,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AresClient
+import com.example.data.PAYING_CUSTOMERS_CATALOG
 import com.example.data.Rezervace
 import com.example.data.WebOrderParser
+import java.text.Collator
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -411,13 +415,49 @@ fun RezervaceScreen(
     }
 
     var selectedTabIndex by remember { mutableStateOf(0) }
-    val tabs = listOf("Nové", "Vyřízeno", "Storno")
+    var searchQuery by remember { mutableStateOf("") }
+    val missingPayingCount by viewModel.missingPayingCustomersCount.collectAsStateWithLifecycle()
+    val czechCollator = remember { Collator.getInstance(Locale("cs", "CZ")).apply { strength = Collator.PRIMARY } }
 
-    val filteredRezervace = when (selectedTabIndex) {
-        0 -> rezervaceList.filter { it.stav == "Nová" || it.stav == "Vyřizuje se" }
-        1 -> rezervaceList.filter { it.stav == "Vyřízeno" || it.stav == "Zpracováno" || it.stav == "Dokončena" }
-        2 -> rezervaceList.filter { it.stav == "Storno" || it.stav == "Zamítnuto" || it.stav == "Stornována" }
+    val noveList = remember(rezervaceList) {
+        rezervaceList.filter { it.stav == "Nová" || it.stav == "Vyřizuje se" }
+    }
+    val realizovaneList = remember(rezervaceList, czechCollator) {
+        rezervaceList
+            .filter { it.stav == "Vyřízeno" || it.stav == "Zpracováno" || it.stav == "Dokončena" }
+            .sortedWith { a, b -> czechCollator.compare(a.jmeno, b.jmeno) }
+    }
+    val stornoList = remember(rezervaceList) {
+        rezervaceList.filter { it.stav == "Storno" || it.stav == "Zamítnuto" || it.stav == "Stornována" }
+    }
+
+    val tabs = listOf(
+        "Nové (${noveList.size})",
+        "Realizované (${realizovaneList.size})",
+        "Storno (${stornoList.size})"
+    )
+
+    val tabFiltered = when (selectedTabIndex) {
+        0 -> noveList
+        1 -> realizovaneList
+        2 -> stornoList
         else -> rezervaceList
+    }
+
+    val filteredRezervace = remember(tabFiltered, searchQuery) {
+        val q = searchQuery.trim().lowercase(Locale.getDefault())
+        if (q.isEmpty()) tabFiltered
+        else tabFiltered.filter { r ->
+            r.jmeno.lowercase(Locale.getDefault()).contains(q) ||
+                r.adresa.lowercase(Locale.getDefault()).contains(q) ||
+                r.ico.lowercase(Locale.getDefault()).contains(q) ||
+                r.dic.lowercase(Locale.getDefault()).contains(q) ||
+                r.telefon.lowercase(Locale.getDefault()).contains(q) ||
+                r.email.lowercase(Locale.getDefault()).contains(q) ||
+                r.pozadovanyTyp.lowercase(Locale.getDefault()).contains(q) ||
+                r.cena.lowercase(Locale.getDefault()).contains(q) ||
+                r.zprava.lowercase(Locale.getDefault()).contains(q)
+        }
     }
 
     Scaffold(
@@ -450,7 +490,7 @@ fun RezervaceScreen(
                         Tab(
                             selected = selectedTabIndex == index,
                             onClick = { selectedTabIndex = index },
-                            text = { Text(title) }
+                            text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         )
                     }
                 }
@@ -468,60 +508,124 @@ fun RezervaceScreen(
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             Column(modifier = Modifier.fillMaxSize()) {
-                // Quick banner to import customer directly from miniSKLADY.cz web order
-                Surface(
-                    onClick = { showWebOrderDialog = true },
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = { Text("Hledat zákazníka, firmu, IČO, telefon, e-mail…") },
+                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (searchQuery.isNotEmpty()) {
+                            IconButton(onClick = { searchQuery = "" }) {
+                                Icon(Icons.Default.Close, contentDescription = "Vymazat hledání")
+                            }
+                        }
+                    },
+                    singleLine = true,
+                    shape = RoundedCornerShape(12.dp),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .testTag("import_web_order_banner"),
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    tonalElevation = 1.dp
-                ) {
-                    Row(
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .testTag("customers_search_field")
+                )
+
+                if (selectedTabIndex == 1 && missingPayingCount == PAYING_CUSTOMERS_CATALOG.size) {
+                    Surface(
+                        onClick = {
+                            viewModel.nahrajPlatciZakazniky(forceRestoreMissing = true) { ok, count, err ->
+                                if (ok) {
+                                    Toast.makeText(
+                                        context,
+                                        "Nahráno $count platících zákazníků do sekce Realizované",
+                                        Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    Toast.makeText(context, "Chyba: ${err ?: "selhalo"}", Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag("seed_paying_customers_banner"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
-                        Icon(
-                            imageVector = Icons.Default.Language,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-                        Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Icon(Icons.Default.Refresh, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(
-                                text = "Načíst zákazníka z objednávky webu",
-                                style = MaterialTheme.typography.titleSmall,
+                                text = "Nahrát ${PAYING_CUSTOMERS_CATALOG.size} stávajících platících zákazníků do Realizovaných",
+                                style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Text(
-                                text = "Vložte text objednávky z miniSKLADY.cz (Kóje, cena, adresa, termín)",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.weight(1f)
                             )
                         }
-                        Icon(
-                            imageVector = Icons.Default.ContentPaste,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary
-                        )
+                    }
+                } else {
+                    // Quick banner to import customer directly from miniSKLADY.cz web order
+                    Surface(
+                        onClick = { showWebOrderDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .testTag("import_web_order_banner"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        tonalElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 14.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Language,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Načíst zákazníka z objednávky webu",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "Vložte text objednávky z miniSKLADY.cz (Kóje, cena, adresa, termín)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
+                                )
+                            }
+                            Icon(
+                                imageVector = Icons.Default.ContentPaste,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
                     }
                 }
 
                 if (filteredRezervace.isEmpty()) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("V této sekci nejsou žádní zákazníci", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            if (searchQuery.isNotBlank()) "Hledání neodpovídají žádní zákazníci" else "V této sekci nejsou žádní zákazníci",
+                            style = MaterialTheme.typography.bodyLarge
+                        )
                     }
                 } else {
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(horizontal = 16.dp),
-                        contentPadding = PaddingValues(top = 4.dp, bottom = 84.dp),
+                        contentPadding = PaddingValues(top = 6.dp, bottom = 84.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(filteredRezervace, key = { it.id.ifBlank { it.datumVytvoreni.toString() } }) { rezervace ->
@@ -752,7 +856,7 @@ fun RezervaceCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = rezervace.stav,
+                            text = if (rezervace.stav == "Dokončena") "Realizovaná" else rezervace.stav,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                             color = MaterialTheme.colorScheme.onError,
                             style = MaterialTheme.typography.labelSmall

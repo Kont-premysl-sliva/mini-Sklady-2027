@@ -1866,6 +1866,7 @@ tbody tr:hover td { background: #f8e8ed; }
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-p btn-sm" onclick="openModal('modalAiParse')">📥 Načíst z objednávky webu</button>
                 <button class="btn btn-out btn-sm" onclick="openModal('modalRezervace')">+ Nový zákazník ručně</button>
+                <button class="btn btn-out btn-sm" onclick="seedPayingCustomersToFirestore(true, true)" title="Aditivně doplnit stávající platící zákazníky ze seznamu">👥 Doplnit platící zákazníky (104)</button>
             </div>
         </div>
         <div id="rezCardsWrap" class="pohoda-grid"></div>
@@ -1986,6 +1987,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-p" onclick="syncFetchCloud()">Načíst z Firebase</button>
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
+                <button class="btn btn-out" onclick="seedPayingCustomersToFirestore(true, true)">Nahrát / doplnit 104 platících zákazníků (Realizované)</button>
                 <button class="btn btn-out" onclick="location.reload()">Obnovit stránku</button>
             </div>
             <div style="margin-top:14px;padding:12px;background:var(--wine-50);border-radius:6px;border:1px solid var(--border-light);font-size:12px;color:var(--muted);">
@@ -2391,7 +2393,7 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.17";
+const APP_VERSION = "v2.18";
 const APP_VERSION_DATE = "15.12.2026";
 const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
 const EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2";
@@ -2611,6 +2613,148 @@ function buildArealKojeCatalog() {
 
 const AREAL_KOJE_CATALOG = buildArealKojeCatalog();
 
+function makePayingCustomer(num, jmeno, cena, adresa, telefon, email, dic = '', ico = '', doklad = '', poznamkaExtra = '') {
+    const id = 'cust_' + String(num).padStart(3, '0');
+    const parts = [];
+    if (doklad) parts.push('Č. dokladu: ' + doklad);
+    parts.push('Stávající platící zákazník – čeká na přiřazení kóje');
+    if (poznamkaExtra) parts.push(poznamkaExtra);
+    return {
+        id,
+        jmeno: String(jmeno || '').trim().slice(0, 200),
+        adresa: String(adresa || '').trim().slice(0, 300),
+        ico: String(ico || '').trim().slice(0, 20),
+        dic: String(dic || '').trim().toUpperCase().slice(0, 30),
+        email: String(email || '').trim().slice(0, 200),
+        telefon: String(telefon || '').trim().slice(0, 100),
+        pozadovanyTyp: '',
+        delkaNajmu: '',
+        cena: String(cena || '').trim().slice(0, 200),
+        zprava: parts.join(' • ').slice(0, 4000),
+        op: '',
+        platceDph: Boolean(String(dic || '').trim()),
+        smlouvaOdeslana: true,
+        stav: 'Dokončena',
+        datumVytvoreni: 1765000000000 + (200 - num) * 1000
+    };
+}
+
+function buildPayingCustomersCatalog() {
+    return [
+        // Strana 1 (001–037)
+        makePayingCustomer(1, "Absolín Martin", "3 300,00 Kč", "Ahepjukova 4, Ostrava 2 702 00", "774 302 628", "martin.absolin@post.cz"),
+        makePayingCustomer(2, "Agelon servis s.r.o.", "3 306,51 Kč", "28. října 2663/150, Ostrava 702 00", "602 123 531 (Bujnoch Jiří)", "jiri.bujnoch@subwayova.cz", "CZ29382084", "29382084"),
+        makePayingCustomer(3, "Akcičky smích. radost", "2 203,49 Kč", "Smetanovo náměstí 1, Ostrava 702 00", "775309128 Fučík R., účetní 607073817", "fakturace@rainbowrun.cz; margita.dolezalova@contaduria.cz", "", "02133962"),
+        makePayingCustomer(4, "ALL4EL service s.r.o.", "3 051,00 Kč", "Pulkavova 1171/20, Ostrava 716 00", "603 423 088", "info@all4el.cz", "CZ01408089", "01408089"),
+        makePayingCustomer(5, "Bachratý Jiří", "3 490,00 Kč", "Sokolovská 69, Ostrava-Poruba 708 00", "735 973 177", "bachratyjirka@gmail.com"),
+        makePayingCustomer(6, "Beza Jiří", "1 800,00 Kč", "Okružní 1078 / 14, Havířov - Šumbark 736 01", "722 542 513", "jazeb@outlook.cz"),
+        makePayingCustomer(7, "Blahut Lukáš", "3 306,51 Kč", "Jugoslávská 2842/45, Ostrava 30 700 30", "605 445 349", "lukblahut@gmail.com"),
+        makePayingCustomer(8, "Blanarikova Yveta", "3 000,00 Kč", "Via Giardino 58, Sale Marasino 250 57, IT", "+420731274138, +393200882027", "yveta@hotmail.it"),
+        makePayingCustomer(9, "Bohemian Capital Group", "2 793,00 Kč", "Sharjah Media City, Sharjah, UAE (AE)", "724 686 633 (Mašlaň Lukáš)", "lukas.maslan@seznam.cz", "", "1702091.01"),
+        makePayingCustomer(10, "Brady Martina", "2 990,00 Kč", "Dolní Domaslavice, Dolní Domaslavice 739 38", "734 514 426", "martinaberesova@seznam.cz"),
+        makePayingCustomer(11, "Bulín Miroslav, Ing.", "2 690,00 Kč", "E.Krásnohorské 21, Opava 746 01", "739 675 337", "miroslavbulin@gmail.com"),
+        makePayingCustomer(12, "Cimalová Yvona", "3 390,00 Kč", "Mariánskohorská 2787, Ostrava 9 709 00", "736 774 852 (původní 739145066)", "y.cimalova@gmail.com"),
+        makePayingCustomer(13, "cleanzen s.r.o.", "2 890,00 Kč", "Dlouhá 3403/2b, Ostrava 702 00", "731 349 675, 603 317 315", "cleanzen@cleanzen.cz", "CZ23495642", "23495642"),
+        makePayingCustomer(14, "Cmíral Radek", "2 690,00 Kč", "Horní 1765, Frýdek-Místek 738 01", "731 714 375", "CmiralR@centrum.cz"),
+        makePayingCustomer(15, "Company VOMO s.r.o.", "2 240,00 Kč", "Okrajní 350/1, Ostrava 712 00", "731 744 523 Vojtěch Bernatík", "vbernatik@gmail.com", "CZ10935312", "10935312"),
+        makePayingCustomer(16, "COPY GENERAL TECHNOLOGIES", "2 116,50 Kč", "Křížová 2598/4, Praha 150 00", "725 923 775, 720731148 Kuchař L., 705687976", "faktury@copygeneral.cz", "CZ03846440", "03846440"),
+        makePayingCustomer(17, "CP-service, a. s.", "2 116,50 Kč", "náměstí Republiky 204, Plzeň 301 00", "777 775 880, Ing. Petr Zborovský", "cermakova@cpservice.cz; silovska@cpservice.cz", "CZ64361497", "64361497"),
+        makePayingCustomer(18, "Cygal Dominik", "3 723,00 Kč", "Blahoslava 3324/2a, Ostrava 2 702 00", "606 311 300", "cygal.dominik@gmail.com", "", "", "", "Tarif 3 723,00 Kč"),
+        makePayingCustomer(19, "Cygal Dominik", "1 228,25 Kč", "Blahoslava 3324/2a, Ostrava 2 702 00", "606 311 300", "cygal.dominik@gmail.com", "", "", "", "Tarif 1 228,25 Kč"),
+        makePayingCustomer(20, "Czech Wonder Plants", "3 490,00 Kč", "Pstruží 95, Pstruží 739 11", "603 568 444 (Tanistra Ondra)", "ondra.tanistra@gmail.com", "CZ19867352", "19867352"),
+        makePayingCustomer(21, "Čapková Silvie", "2 116,50 Kč", "Dr. Martínka 1489/1, Ostrava - Hrabůvka 700 30", "608 864 204", "sy.capkova@seznam.cz"),
+        makePayingCustomer(22, "Daňková Gabriela", "2 990,00 Kč", "Fryčovice 702, Fryčovice 739 45", "604 317 873", "dankova25@seznam.cz"),
+        makePayingCustomer(23, "Dobiášová Gabriela", "3 390,00 Kč", "Kozina 561, Štramberk 742 66", "736 432 260", "dobiasova.g@seznam.cz", "CZ8358285419", "87995654"),
+        makePayingCustomer(24, "Drážní revize s.r.o.", "6 780,00 Kč", "Místecká 1120/103, Ostrava 703 00", "732 215 112 Stachiv Pavel", "pavel.stachiv@draznirevize.cz", "CZ03472001", "03472001"),
+        makePayingCustomer(25, "Eco Vehicle s.r.o.", "6 706,50 Kč", "Revoluční 1082/8, Praha 110 00", "606 176 710", "info@ecovehicle.cz", "CZ08336491", "08336491"),
+        makePayingCustomer(26, "ESQIMAR PLUS s.r.o.", "3 221,50 Kč", "náměstí Gen. Svobody, Ostrava 700 30", "724 326 431 Lukáš Mucha", "lukas.mucha@email.cz", "", "23389605"),
+        makePayingCustomer(27, "Fabau Construct s.r.o.", "3 306,51 Kč", "Nerudova 270/28, Ostrava 703 00", "736 755 092 (Petr Fabián)", "fabau@email.cz", "CZ09862846", "09862846"),
+        makePayingCustomer(28, "FRAMA CZ s.r.o.", "1 495,00 Kč", "Místecká 2906/105, Ostrava 703 00", "724 101 878 Koch Marek", "jana.skrabanova@framacz.cz; karin.voznicova@framacz.cz", "CZ26842556", "26842556"),
+        makePayingCustomer(29, "Gašperáková Vanessa", "3 723,00 Kč", "Výškovická 429/157, Ostrava 700 30", "736 182 879", "vanessa.gasperakova@seznam.cz", "", "22471634"),
+        makePayingCustomer(30, "Geass Trading s.r.o.", "11 567,60 Kč", "Rybná 716/24, Praha 110 00", "+420 737 861 827 L.Ryška", "lukas.ryska@geasstrading.cz", "CZ09041940", "09041940"),
+        makePayingCustomer(31, "Grande Trade EU s.r.o.", "3 306,63 Kč", "Sokolská třída 1615/50, Ostrava 702 00", "735 900 243, 737 694 730", "office@grandetrade.eu", "CZ17136024", "17136024"),
+        makePayingCustomer(32, "HANSANET s.r.o.", "3 306,51 Kč", "Štramberská 515/45, Ostrava 703 00", "607 802 746 Petr Bartmann", "info@hansanet.cz", "CZ25829301", "25829301"),
+        makePayingCustomer(33, "Hargaš Petr", "2 116,50 Kč", "Zámek 49/1, Benátky nad Jizerou 294 71", "776 679 554", "ptrhargash89@seznam.cz"),
+        makePayingCustomer(34, "Hladká Ivana", "847,50 Kč", "Dr. Martínka 34, Ostrava 30 700 30", "776 420 012", "slunickoivik@seznam.cz"),
+        makePayingCustomer(35, "IRISS velkoobchod s.r.o.", "2 990,00 Kč", "Vratimovská 624/11, Ostrava 718 00", "737 471 050", "iriss.nemeth@seznam.cz", "CZ03665101", "03665101"),
+        makePayingCustomer(36, "Janča Aleš", "3 591,59 Kč", "Smirnovova 1643/11, Ostrava Jih 700 30", "727 975 765", "cenacula2020@gmail.com"),
+        makePayingCustomer(37, "Jarolím Marek", "2 990,00 Kč", "Oty Synka 1833/12, Ostrava 8 708 00", "732 968 186, 608410108 maminka", "Jarolimova25@seznam.cz; mastodont1810@gmail.com"),
+
+        // Strana 2 (038–075)
+        makePayingCustomer(38, "Joklová Sandra", "3 290,00 Kč", "28.října 1511 / 93, Ostrava 702 00", "778 007 901", "joklova.sandra@gmail.com", "", "", "260101173"),
+        makePayingCustomer(39, "Jordanov Jordan Dimi", "3 306,51 Kč", "Ferdiše Duši 1199, Frýdlant nad Ostravicí 739 11", "602 582 130", "jordanov@seznam.cz", "CZ6103192271", "42070074", "260101135"),
+        makePayingCustomer(40, "Josef Pintér", "3 240,00 Kč", "Horymírova 2975/4, Ostrava 700 30", "605 002 752", "donsep@seznam.cz", "CZ7511065540", "00708305", "260101099"),
+        makePayingCustomer(41, "Jupa Petr", "2 881,50 Kč", "V. Jiříkovského 134/18, Ostrava 30 700 30", "704 044 099", "elaia@centrum.cz", "", "", "260101132"),
+        makePayingCustomer(42, "Jurašková Blanka", "2 990,00 Kč", "Vrbická 10, Bohumín 735 51", "603 802 682", "blankajuraskova@seznam.cz", "", "", "260101090"),
+        makePayingCustomer(43, "Kandráč Pavel", "2 990,00 Kč", "Sirotčí 692/45, Ostrava 3 703 00", "774 093 352", "stavprofi3@gmail.com", "", "", "260101169"),
+        makePayingCustomer(44, "Kocurková Lenka", "4 380,00 Kč", "Makerenkova 1, Havířov 1 736 01", "721 317 121", "KocurkaL@seznam.cz", "", "", "260101158"),
+        makePayingCustomer(45, "Kočí Jan", "2 990,00 Kč", "Hlavní třída 867/38, Ostrava 8 708 00", "", "j_koci@hotmail.com", "", "", "260101088"),
+        makePayingCustomer(46, "Kubiesa Vojtěch", "2 116,50 Kč", "Dukelská 771, Třinec 739 61", "777 023 505", "vojtech.kubiesa@gmail.com", "", "09867589", "260101141"),
+        makePayingCustomer(47, "Ladislav Suchý", "2 690,00 Kč", "K Lomům 302/5, Hlučín 748 01", "602 742 309", "suchy.ladislav@seznam.cz", "CZ460817435", "45202800", "260101094"),
+        makePayingCustomer(48, "Lubomír Šima", "4 380,00 Kč", "Dobešov 22, Odry 742 35", "604 156 571", "lubomir.sima@seznam.cz", "CZ8611035906", "02722976", "260101147"),
+        makePayingCustomer(49, "Lukáš Brabec", "2 690,00 Kč", "Baarova 2074/6, Ostrava 709 00", "739 971 342", "Brabec.prace@gmail.com", "CZ8303225546", "73349861", "260101174"),
+        makePayingCustomer(50, "Markéta Schneiderová", "3 400,00 Kč", "Krmelínská 177/41, Ostrava 720 00", "725 250 021", "potisknahrnky@seznam.cz", "", "75286769", "260101176"),
+        makePayingCustomer(51, "Martin Bláha", "2 792,00 Kč", "Čeladna 532, Čeladná 739 12", "730 191 786", "martin.blaha@cz.ey.com", "", "", "260101153"),
+        makePayingCustomer(52, "Martin Matera", "3 390,00 Kč", "Venclíkova 457/13, Ostrava 700 30", "777953747", "matera.m@email.cz", "CZ8012085609", "69222231", "260101168"),
+        makePayingCustomer(53, "Martin Obrátil", "2 881,49 Kč", "Nedbalova 30, Ostrava 702 00", "604 849 792", "Martin.Obratil@seznam.cz", "", "", "260101164"),
+        makePayingCustomer(54, "Matucha Jan", "2 541,50 Kč", "Dolní Bečva 330, Dolní Bečva 756 55", "734 416 955", "janmatucha@seznam.cz", "", "", "260101138"),
+        makePayingCustomer(55, "Mazur Michal", "2 890,00 Kč", "Gen. Hrušky 20, Ostrava 9 709 00", "605 554 814", "michal.mazur@post.cz", "", "", "260101172"),
+        makePayingCustomer(56, "Mgr. Jakub Hlavinka", "3 085,50 Kč", "Na Starém břehu 1223, Opava 746 01", "777 674 197", "hlavinka@domaciohen.cz", "CZ7406065414", "73089931", "260101119"),
+        makePayingCustomer(57, "Mgr.Bc.Lenka Matějíčková", "2 691,00 Kč", "Václava Jiříkovského 1, Ostrava - Hrabůvka 700 30", "778 485 645", "lenkams@seznam.cz", "", "", "260101082"),
+        makePayingCustomer(58, "Michal Papadopulos", "2 690,00 Kč", "Rozcestí 1268/4e, Ostrava 724 00", "777 140 470", "m.papadopulos@hotmail.cz", "CZ8504146013", "09440241", "260101097"),
+        makePayingCustomer(59, "Molnár - stavební s.r.o.", "2 881,49 Kč", "Sokolská třída 2657/3, Ostrava 702 00", "725 865 339", "montaze.tzb@gmail.com", "CZ10745955", "10745955", "260101131"),
+        makePayingCustomer(60, "Monika Holčáková", "2 116,50 Kč", "Hornopolní 2958 / 41, Ostrava 702 00", "739 468 194", "monika.holcakova@seznam.cz", "", "", "260101125"),
+        makePayingCustomer(61, "Nora Švec Markovičová", "3 490,00 Kč", "Masarykovo nám. 7, Ostrava 2 702 00", "605 109 010", "nora.svec.markovicova@vsb.cz", "", "", "260101149"),
+        makePayingCustomer(62, "Ostravská psychiatrie s.r.o.", "2 800,00 Kč", "Daliborova 426/25, Ostrava 709 00", "732 606 447 Dubovský Pavol, MuDr.", "dubovsky@centrum.cz", "CZ28654528", "28654528", "260101165"),
+        makePayingCustomer(63, "Pacnerová Kristýna", "2 200,00 Kč", "Výškovická 72, Ostrava 30 700 30", "605 871 672", "pacnerova.kristyna@icloud.com", "", "", "260101098"),
+        makePayingCustomer(64, "Pastušková Martina", "2 690,00 Kč", "Krestova 1302/23, Ostrava 30 700 30", "777 276 016", "martina.pastuskova@seznam.cz", "", "", "260101083"),
+        makePayingCustomer(65, "Patrycja Klaudia Bogumil", "498,00 Kč", "Topolová 2317, Petřvald u Karviné 735 41", "777 014 221", "patrycja.klaudia.bogumil@gmail.com", "", "", "260101136"),
+        makePayingCustomer(66, "Pavel Lampart", "2 490,00 Kč", "Vráclavská 354, Šenov 739 34", "603 207 060", "lampart.pavel@volny.cz", "CZ7402144937", "48406686", "260101171"),
+        makePayingCustomer(67, "Pažický René", "3 306,00 Kč", "Volgogradská 2384/16, Ostrava 30 700 30", "737 941 256", "rene.pazicky1@seznam.cz", "", "", "260101133"),
+        makePayingCustomer(68, "Pěčková Sylvie", "2 490,00 Kč", "K Pastevníku 98, Brušperk 739 44", "778 554 945", "sylvie.peckova@email.cz", "", "", "260101137"),
+        makePayingCustomer(69, "Perun nářadí s.r.o.", "2 662,00 Kč", "Hoblíkova 591/5, Nový Jičín 741 01", "604 690162 Bc. Ondřej Dámek", "ondrej.damek@tiscali.cz", "CZ28644409", "28644409", "260101107"),
+        makePayingCustomer(70, "Petr Hažík", "3 389,00 Kč", "Borovského 416, Postoloprty 439 42", "777 317 332 Saxová Romana", "Romanasax@seznam.cz", "CZ7802205532", "66714052", "260101079"),
+        makePayingCustomer(71, "Petr Kokeš", "2 116,50 Kč", "Ke Stovkám 1424, Šenov 739 34", "603 578 154", "info@vseprovrata.cz", "CZ6810180564", "44925832", "260101162"),
+        makePayingCustomer(72, "Petr Potor", "2 116,50 Kč", "Kaprova 42/14, Praha 110 00", "704 046 965", "petr.potor@icloud.com", "", "06258883", "260101140"),
+        makePayingCustomer(73, "Petra Szarowski", "508,30 Kč", "Milana Fialy 245/2, Ostrava 700 30", "739 313 588 Lazecký Matěj", "doprava.sa@seznam.cz; matej.lazecky@seznam.cz", "CZ7161105534", "73894974", "260101129"),
+        makePayingCustomer(74, "Pinkowski Miroslav", "2 241,00 Kč", "Dr. Martínka 1147/24, Ostrava 30 700 30", "777 109 440", "pinkowski55@gmail.com", "", "", "260101113"),
+        makePayingCustomer(75, "Pospíchal Marcel", "3 890,00 Kč", "Paskovská 581, Ostrava - Hrabová 720 00", "604 964 272", "marcel.pospichal@seznam.cz", "", "", "260101134"),
+
+        // Strana 3 (076–104)
+        makePayingCustomer(76, "Ramík Robert", "3 390,00 Kč", "Nádražní 613/38, Ostrava 2 702 00", "602 434 007, 733 693 854", "robert.ramik@seznam.cz", "", "", "260101175"),
+        makePayingCustomer(77, "Rollerová Světlana", "2 456,51 Kč", "Zborovská 2395/3, Ostrava 2 702 00", "604 564 904", "rsvetlana@seznam.cz", "", "", "260101154"),
+        makePayingCustomer(78, "Shape Steel a.s.", "3 075,00 Kč", "Ruská 2974, Ostrava 703 00", "603 142 340, Ing. Vaněk Alois", "l.richtrova@shapesteel.cz; invoice@shapesteel.cz", "CZ25816675", "25816675", "260101110"),
+        makePayingCustomer(79, "SHERWOOD Digital a.s.", "2 881,50 Kč", "Záhřebská 562/41, Praha 120 00", "731 620 885 Matlášková Andrea", "faktury@sherwood.cz", "CZ28465911", "28465911", "260101144"),
+        makePayingCustomer(80, "SIMPLY UNIVERSE s.r.o.", "2 690,00 Kč", "Zámostní 1155/27, Ostrava 710 00", "725 494280 Niemiec Jan", "jan_niemiec@seznam.cz", "", "08972478", "260101085"),
+        makePayingCustomer(81, "Sisley Kosmetika s.r.o.", "2 690,00 Kč", "Žerotínova 1133/32, Praha 130 00", "725 523 216", "lenka.priborska@sisley.fr", "CZ26744741", "26744741", "260101076"),
+        makePayingCustomer(82, "Spice Box s.r.o.", "6 080,00 Kč", "Sokolská třída 1263/24, Ostrava 702 00", "+420702160447 (Amit Shantital Thacker)", "Thacker.amit@gmail.com", "CZ03804526", "03804526", "260101084"),
+        makePayingCustomer(83, "STAVBY TIETZ s.r.o.", "2 990,00 Kč", "28. října 2663/150, Ostrava 702 00", "725793959, 723212541", "info@tk-sp.cz", "CZ07612702", "07612702", "260101078"),
+        makePayingCustomer(84, "Stefanova Karla", "3 600,00 Kč", "K Jezeru 37/370, Ostrava 30 700 30", "608 47 47 85", "stefanova.karla@seznam.cz", "", "", "260101093"),
+        makePayingCustomer(85, "Stepek Dalibor", "6 780,00 Kč", "Maroldova 8, Ostrava 2 702 00", "737 058 109", "zbytek.ds@gmail.com", "", "", "260101089"),
+        makePayingCustomer(86, "SUCHANPRO s.r.o.", "3 723,00 Kč", "Pavlovova 3048/40, Ostrava 700 30", "777 783 400", "robert@suchanpro.cz", "CZ24633771", "24633771", "260101250"),
+        makePayingCustomer(87, "Šimková Andrea", "3 240,00 Kč", "Vlčnov 184, Starý Jičín 742 31", "774 64 64 37", "obchodsimkova@seznam.cz", "CZ7361095280", "69227217", "260101100"),
+        makePayingCustomer(88, "Škuta Matěj", "2 420,00 Kč", "Dětmarovice 229, Dětmarovice 735 71", "737 639 601", "skutam@seznam.cz", "", "", "260101148"),
+        makePayingCustomer(89, "Špinková Zuzana", "3 490,00 Kč", "Smirnovova 13, Ostrava 30 700 30", "606 645 963", "zuzanaspinkova@seznam.cz", "", "", "260101157"),
+        makePayingCustomer(90, "Štok Pavel", "2 456,51 Kč", "Prostřední Bludovice 5, Horní Bludovice 739 37", "731 614 623", "pavel.stok@email.cz", "", "", "260101151"),
+        makePayingCustomer(91, "TAKENAKA EUROPE GmbH", "3 390,00 Kč", "Evropská 846/176a, Praha 160 00", "724 160 964 Knotek Karel", "invoice@takenaka.cz", "CZ64355535", "64355535", "260101105"),
+        makePayingCustomer(92, "Tereza Saifrtová", "3 390,00 Kč", "Křižkovského 655 / 3, Hradec Králové 500 04", "+43 68 120 356 036", "terezasaifrtova@seznam.cz", "", "", "260101143"),
+        makePayingCustomer(93, "THIERRA Construction s.r.o.", "3 215,01 Kč", "Trnitá 491/3, Brno 602 00", "725 867 136 Matěj Mikulín", "fakturace@thierra.com; matej.mikulin@thierra.com", "CZ17399629", "17399629", "260101121"),
+        makePayingCustomer(94, "Tomaszek Ondřej", "2 890,00 Kč", "Matuškova 493/1a, Havířov 1 736 01", "731 086 338", "tomaszekondrej@gmail.com", "", "", "260101256"),
+        makePayingCustomer(95, "Urban Tomáš", "2 880,01 Kč", "Fibichova 219/5, Havířov 1 736 01", "604 297 562", "tomasek.urban@seznam.cz", "", "", "260101095"),
+        makePayingCustomer(96, "VALTIO Mobility s.r.o.", "7 890,00 Kč", "Vyšní Lhoty 273, Vyšní Lhoty 739 51", "+316 824 946 90 Tolasz Marek", "marek.tolasz@gmail.com", "CZ24003051", "24003051", "260101117"),
+        makePayingCustomer(97, "Veronika Sedláčková", "2 456,51 Kč", "Františka Formana 242, Ostrava 700 30", "774 565665", "modaveronika@email.cz", "CZ8962055927", "07153414", "260101177"),
+        makePayingCustomer(98, "Vladimír Janoušek", "3 306,51 Kč", "J.Matuška 13 / 22, Ostrava - Hrabůvka 700 30", "605 077 407", "janousek.vlada@seznam.cz", "", "", "260101126"),
+        makePayingCustomer(99, "Walltron s.r.o.", "972,50 Kč", "Roháčova 1666/94, Praha 130 00", "601 388 589", "p.krautman@walltron.cz", "CZ19180705", "19180705", "260101075"),
+        makePayingCustomer(100, "Wilím Martin", "2 000,00 Kč", "Volgogradská 109, Ostrava 30 700 30", "602 29 39 54", "wwwiking@seznam.cz", "", "", "260101086"),
+        makePayingCustomer(101, "Youcare s.r.o.", "3 723,00 Kč", "Vojtěšská 211/6, Praha 110 00", "736 665 702 Pokorná Olga", "lilipokorna@centrum.cz", "", "19462344", "260101152"),
+        makePayingCustomer(102, "ZAZZLE s.r.o.", "2 712,00 Kč", "Švabinského 1700/4, Ostrava 702 00", "+420 792523787 Maciej Bis", "zazzle.sro@gmail.com", "CZ17659876", "17659876", "260101116"),
+        makePayingCustomer(103, "Zbigniew Zysek", "2 990,00 Kč", "Koperníkova 1599 / 19, Český Těšín 737 01", "+420 702 049 809", "nadegiri@seznam.cz", "", "", "260101108"),
+        makePayingCustomer(104, "Zdenkovič Jan", "2 541,50 Kč", "Svornosti 13, Havířov 736 01", "604 841 800, 734659505", "arna.zdenkovicova@seznam.cz", "", "", "260101103")
+    ];
+}
+
+const PAYING_CUSTOMERS_CATALOG = buildPayingCustomersCatalog();
+
 function nextSystemNumber(list) {
     let maxNum = 0;
     (list || []).forEach(k => {
@@ -2644,7 +2788,8 @@ let appData = {
     ],
     koje: buildArealKojeCatalog(),
     rezervace: [
-        { id: "rez_1", jmeno: "Petr Svoboda", email: "petr@svoboda.cz", telefon: "+420 721 333 444", pozadovanyTyp: "M", zprava: "Zájem o pronájem na 3 měsíce", stav: "Nová", datumVytvoreni: Date.now() }
+        { id: "rez_1", jmeno: "Petr Svoboda", email: "petr@svoboda.cz", telefon: "+420 721 333 444", pozadovanyTyp: "M", zprava: "Zájem o pronájem na 3 měsíce", stav: "Nová", datumVytvoreni: Date.now() },
+        ...buildPayingCustomersCatalog()
     ],
     udalosti: [
         { id: "ud_1", datumCas: Date.now(), uzivatel: "Systém", typZmeny: "Start", popis: `Aplikace inicializována (${AREAL_KOJE_CATALOG.length} kójí areálu 001–${String(AREAL_KOJE_CATALOG.length).padStart(3, '0')})` }
@@ -3365,6 +3510,8 @@ let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), uda
 let isSyncBusy = false;
 let isArealSeedBusy = false;
 let fbArealAutoSeededUid = null;
+let isPayingSeedBusy = false;
+let fbPayingAutoSeededUid = null;
 let lastSyncError = "";
 
 function sanitizeFsId(rawId, prefix) {
@@ -3598,7 +3745,7 @@ function buildRezervacePayload(r, isCreate) {
         dic: String(r.dic || '').trim().slice(0, 30),
         email: String(r.email || '').trim().slice(0, 200),
         telefon: String(r.telefon || '').trim().slice(0, 100),
-        pozadovanyTyp: String(r.pozadovanyTyp || 'M').trim().slice(0, 50),
+        pozadovanyTyp: (r.pozadovanyTyp == null ? 'M' : String(r.pozadovanyTyp)).trim().slice(0, 50),
         delkaNajmu: String(r.delkaNajmu || '').trim().slice(0, 100),
         cena: String(r.cena || '').trim().slice(0, 200),
         zprava: String(r.zprava || '').trim().slice(0, 4000),
@@ -3727,7 +3874,7 @@ function attachFirebaseListeners(uid) {
                 dic: String(x.dic || ''),
                 email: String(x.email || ''),
                 telefon: String(x.telefon || ''),
-                pozadovanyTyp: String(x.pozadovanyTyp || 'M'),
+                pozadovanyTyp: x.pozadovanyTyp != null ? String(x.pozadovanyTyp) : 'M',
                 delkaNajmu: String(x.delkaNajmu || ''),
                 cena: String(x.cena || ''),
                 zprava: String(x.zprava || ''),
@@ -3749,6 +3896,10 @@ function attachFirebaseListeners(uid) {
             render();
         }
         markOnline();
+        if (snap.metadata.fromCache === false && fbPayingAutoSeededUid !== uid) {
+            fbPayingAutoSeededUid = uid;
+            seedPayingCustomersToFirestore(false, false);
+        }
     }, onErr('rezervace')));
 
     fbUnsubs.push(fbSdk.onSnapshot(userCol('udalosti'), (snap) => {
@@ -4182,7 +4333,9 @@ async function initFirebaseWeb() {
                         await pushAllLocalToFirestore(false);
                     }
                     fbArealAutoSeededUid = user.uid;
+                    fbPayingAutoSeededUid = user.uid;
                     await seedArealKojeToFirestore(false, false);
+                    await seedPayingCustomersToFirestore(false, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -4191,6 +4344,7 @@ async function initFirebaseWeb() {
                 }
             } else {
                 fbArealAutoSeededUid = null;
+                fbPayingAutoSeededUid = null;
                 detachFirebaseListeners();
                 setSync('off', APP_VERSION + ' • Nepřihlášen');
                 updateSyncInfoText('Nepřihlášen — klikněte na tlačítko Přihlásit se účtem ' + DEFAULT_GOOGLE_EMAIL + ' pro živou synchronizaci.');
@@ -4469,7 +4623,23 @@ function loadLocal() {
                 appData.koje = curKoje;
                 sortKojeBySysNum(appData.koje);
             }
+            if (!Array.isArray(appData.rezervace)) appData.rezervace = [];
+            const rezIds = new Set(appData.rezervace.map(r => r.id));
+            const hasAnyPayingLocal = PAYING_CUSTOMERS_CATALOG.some(c => rezIds.has(c.id));
+            if (!localStorage.getItem('minisklady_paying_v218_local_seeded') || !hasAnyPayingLocal) {
+                let addedPaying = 0;
+                for (const c of PAYING_CUSTOMERS_CATALOG) {
+                    if (!rezIds.has(c.id)) {
+                        appData.rezervace.push(c);
+                        addedPaying++;
+                    }
+                }
+                localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
+                if (addedPaying > 0) saveLocal();
+            }
         } catch(e) {}
+    } else {
+        localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
     }
     updateBackupBadge();
 }
@@ -4636,6 +4806,93 @@ async function seedArealKojeToFirestore(forceResetLayout = true, showAlerts = tr
         return 0;
     } finally {
         isArealSeedBusy = false;
+    }
+}
+
+async function seedPayingCustomersToFirestore(forceRestoreMissing = true, showAlerts = true) {
+    const catalog = PAYING_CUSTOMERS_CATALOG;
+    const totalCount = catalog.length;
+    if (isPayingSeedBusy) {
+        if (showAlerts) alert(`Nahrávání ${totalCount} platících zákazníků již probíhá, počkejte prosím okamžik.`);
+        return 0;
+    }
+    isPayingSeedBusy = true;
+
+    try {
+        if (!fbCurrentUser || !fbSdk || !fbDb) {
+            const existingIds = new Set((appData.rezervace || []).map(r => r.id));
+            const missing = catalog.filter(c => !existingIds.has(c.id));
+            if (!forceRestoreMissing && localStorage.getItem('minisklady_paying_v218_local_seeded') && existingIds.size > 0 && missing.length < totalCount) {
+                return 0;
+            }
+            if (missing.length > 0) {
+                appData.rezervace = [...(appData.rezervace || []), ...missing];
+                saveLocal();
+                render();
+            }
+            localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
+            if (showAlerts) {
+                alert(missing.length > 0
+                    ? `Lokálně přidáno ${missing.length} platících zákazníků do sekce Zákazníci / Realizované. Po přihlášení se synchronizují do Firebase.`
+                    : `Všech ${totalCount} platících zákazníků je již v sekci Zákazníci / Realizované.`);
+            }
+            return missing.length;
+        }
+
+        const uid = fbCurrentUser.uid;
+        const seededKey = 'minisklady_paying_v218_seeded_' + uid;
+        const rezCol = fbSdk.collection(fbDb, 'users', uid, 'rezervace');
+        const snap = await fbSdk.getDocs(rezCol);
+        const existingIds = new Set();
+        snap.forEach(d => existingIds.add(d.id));
+        const hasAnyCatalogInCloud = catalog.some(c => existingIds.has(c.id));
+
+        if (!forceRestoreMissing && localStorage.getItem(seededKey) === '1' && hasAnyCatalogInCloud) {
+            return 0;
+        }
+
+        const missingCustomers = catalog.filter(c => !existingIds.has(c.id));
+        if (missingCustomers.length === 0) {
+            localStorage.setItem(seededKey, '1');
+            localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
+            if (showAlerts) alert(`Všech ${totalCount} stávajících platících zákazníků již v sekci Zákazníci / Realizované existuje.`);
+            return 0;
+        }
+
+        const CHUNK_SIZE = 350;
+        for (let i = 0; i < missingCustomers.length; i += CHUNK_SIZE) {
+            const batch = fbSdk.writeBatch(fbDb);
+            missingCustomers.slice(i, i + CHUNK_SIZE).forEach(cust => {
+                const docRef = fbSdk.doc(rezCol, cust.id);
+                batch.set(docRef, buildRezervacePayload(cust, true));
+            });
+            await batch.commit();
+        }
+
+        localStorage.setItem(seededKey, '1');
+        localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
+        const localIds = new Set((appData.rezervace || []).map(r => r.id));
+        const toAppend = missingCustomers.filter(c => !localIds.has(c.id));
+        if (toAppend.length > 0) {
+            appData.rezervace = [...(appData.rezervace || []), ...toAppend];
+        }
+        catalog.forEach(c => fbKnownIds.rezervace.add(c.id));
+        saveLocal();
+        render();
+        await logAction('Zákazníci', `Nahráno ${missingCustomers.length} stávajících platících zákazníků do sekce Zákazníci / Realizované`, currentPcActor());
+        lastSyncError = '';
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        if (showAlerts) alert(`Do sekce Zákazníci / Realizované a Firebase bylo doplněno ${missingCustomers.length} platících zákazníků.`);
+        return missingCustomers.length;
+    } catch (e) {
+        console.error('Seed paying customers error:', e);
+        const msg = e?.message || String(e);
+        lastSyncError = msg;
+        updateSyncInfoText(`Chyba při nahrávání platících zákazníků: ` + msg);
+        if (showAlerts) alert('Chyba při nahrávání platících zákazníků: ' + msg);
+        return 0;
+    } finally {
+        isPayingSeedBusy = false;
     }
 }
 function saveLocal() {
@@ -5394,6 +5651,9 @@ function renderRezervace() {
         const mT = sub === 'ALL' || normStav === sub;
         return mQ && mT;
     });
+    if (sub === 'Dokončena') {
+        list.sort((a, b) => String(a.jmeno || '').localeCompare(String(b.jmeno || ''), 'cs'));
+    }
 
     const cardsWrap = document.getElementById('rezCardsWrap');
     const tableWrap = document.getElementById('rezTableWrap');
@@ -5419,11 +5679,13 @@ function renderRezervace() {
         const companyLine = r.ico
             ? `IČO: ${r.ico}${r.dic ? ` • DIČ: ${r.dic}` : ''}${r.platceDph ? ' • Plátce DPH' : ''}`
             : '';
+        const hasKojeTyp = Boolean(String(r.pozadovanyTyp || '').trim());
+        const kojeBadgeText = hasKojeTyp ? `KÓJE ${escapeHtml(r.pozadovanyTyp)}` : 'ČEKÁ NA KÓJI';
         return `
             <div class="p-card">
                 <div class="p-card-hdr">
                     <span class="p-card-num">${idx + 1}</span>
-                    <span class="p-card-code">KÓJE ${escapeHtml(r.pozadovanyTyp || 'M')}</span>
+                    <span class="p-card-code">${kojeBadgeText}</span>
                     <select class="p-hdr-sel status ${getStavClass(r.stav)}" onchange="changeRezStav('${safeId}', this.value)">
                         <option value="Nová" ${r.stav==='Nová'?'selected':''}>NOVÁ</option>
                         <option value="Vyřizuje se" ${r.stav==='Vyřizuje se'?'selected':''}>VYŘIZUJE SE</option>
@@ -5438,7 +5700,7 @@ function renderRezervace() {
                     <div class="p-card-meta">${escapeHtml(contactLine)}</div>
                     ${rentalLine ? `<div class="p-card-meta" style="color:var(--wine-800);font-weight:700;">${escapeHtml(rentalLine)}</div>` : ''}
                     ${dateRange ? `<div class="p-card-meta">📅 Pronájem: ${escapeHtml(dateRange)}</div>` : ''}
-                    <div class="p-card-sub" title="${escapeHtml(r.zprava || '')}">${r.zprava ? `Poznámka: ${escapeHtml(r.zprava)}` : `Poptávka kóje ${escapeHtml(r.pozadovanyTyp || 'M')}`}</div>
+                    <div class="p-card-sub" title="${escapeHtml(r.zprava || '')}">${r.zprava ? `Poznámka: ${escapeHtml(r.zprava)}` : (hasKojeTyp ? `Poptávka kóje ${escapeHtml(r.pozadovanyTyp)}` : 'Zatím bez přiřazené kóje')}</div>
                 </div>
                 <div class="p-card-actions">
                     <button class="c-btn c-btn-detail" onclick="editRezervace('${safeId}')">Detail</button>
@@ -5458,6 +5720,10 @@ function renderRezervace() {
         const companyLine = r.ico
             ? `IČO: ${r.ico}${r.dic ? ` • DIČ: ${r.dic}` : ''}`
             : '';
+        const hasKojeTyp = Boolean(String(r.pozadovanyTyp || '').trim());
+        const badgeHtml = hasKojeTyp
+            ? `<span class="badge badge-obsazeno">Kóje ${escapeHtml(r.pozadovanyTyp)}</span>`
+            : `<span class="badge badge-oprava">Čeká na kóji</span>`;
         return `
         <tr>
             <td>
@@ -5467,7 +5733,7 @@ function renderRezervace() {
             </td>
             <td>${escapeHtml(r.telefon || '-')}<br><span style="font-size:11px;color:var(--muted);">${escapeHtml(r.email || '')}</span></td>
             <td>
-                <span class="badge badge-obsazeno">Kóje ${escapeHtml(r.pozadovanyTyp || 'M')}</span>
+                ${badgeHtml}
                 ${r.delkaNajmu ? `<div style="font-size:11.5px;margin-top:2px;">${escapeHtml(r.delkaNajmu)}</div>` : ''}
                 ${r.cena ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(r.cena)}</div>` : ''}
             </td>
@@ -6208,7 +6474,7 @@ async function saveRezervace() {
         dic: isCompany ? (document.getElementById('fRezDic')?.value || '').trim().toUpperCase().slice(0, 30) : '',
         telefon: (document.getElementById('fRezTelefon')?.value || '').trim(),
         email: (document.getElementById('fRezEmail')?.value || '').trim(),
-        pozadovanyTyp: normalizeKojeTypFromOrder(document.getElementById('fRezTyp')?.value || '') || 'M',
+        pozadovanyTyp: normalizeKojeTypFromOrder(document.getElementById('fRezTyp')?.value || ''),
         delkaNajmu: (document.getElementById('fRezDelka')?.value || '').trim(),
         cena: (document.getElementById('fRezCena')?.value || '').trim(),
         datumZahajeni: parseOrderDateToMillis(document.getElementById('fRezZahajeni')?.value || ''),
@@ -6241,7 +6507,7 @@ function editRezervace(id) {
     toggleRezCompany();
     document.getElementById('fRezTelefon').value = r.telefon || '';
     document.getElementById('fRezEmail').value = r.email || '';
-    document.getElementById('fRezTyp').value = r.pozadovanyTyp || 'M';
+    document.getElementById('fRezTyp').value = r.pozadovanyTyp || '';
     document.getElementById('fRezDelka').value = r.delkaNajmu || '';
     document.getElementById('fRezCena').value = r.cena || '';
     document.getElementById('fRezZahajeni').value = formatMillisToIsoDate(r.datumZahajeni);

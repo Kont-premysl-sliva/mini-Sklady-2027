@@ -269,4 +269,46 @@ class ExampleUnitTest {
         assertTrue(orderParsed.rezervace.platceDph)
         assertTrue(orderParsed.rezervace.looksLikeCompany())
     }
+
+    @Test
+    fun payingCustomersCatalog_has104ValidUniqueCustomersUnderRealizovane() {
+        val customers = com.example.data.PAYING_CUSTOMERS_CATALOG
+        assertEquals(104, customers.size)
+
+        val validIdRegex = Regex("^[a-zA-Z0-9_\\-]{1,128}$")
+        val ids = mutableSetOf<String>()
+        customers.forEachIndexed { idx, c ->
+            val expectedId = "cust_" + (idx + 1).toString().padStart(3, '0')
+            assertEquals(expectedId, c.id)
+            assertTrue("Duplicate id ${c.id}", ids.add(c.id))
+            assertTrue("Invalid Firestore id ${c.id}", validIdRegex.matches(c.id))
+            assertTrue("Blank jmeno for ${c.id}", c.jmeno.isNotBlank())
+            assertTrue("jmeno too long for ${c.id}", c.jmeno.length <= 200)
+            assertTrue("adresa too long for ${c.id}", c.adresa.length <= 300)
+            assertTrue("ico too long for ${c.id}", c.ico.length <= 20)
+            assertTrue("dic too long for ${c.id}", c.dic.length <= 30)
+            assertTrue("email too long for ${c.id}", c.email.length <= 200)
+            assertTrue("telefon too long for ${c.id}", c.telefon.length <= 100)
+            assertTrue("cena too long for ${c.id}", c.cena.length <= 200)
+            assertTrue("zprava too long for ${c.id}", c.zprava.length <= 4000)
+            assertEquals("Dokončena", c.stav)
+            assertEquals("", c.pozadovanyTyp)
+            assertTrue(c.smlouvaOdeslana)
+            assertEquals(c.dic.isNotEmpty(), c.platceDph)
+        }
+
+        // Spot checks across all 3 source sheets including duplicate customer name with two distinct prices
+        assertEquals("Absolín Martin", customers[0].jmeno)
+        assertEquals("3 300,00 Kč", customers[0].cena)
+        assertEquals("Cygal Dominik", customers[17].jmeno)
+        assertEquals("3 723,00 Kč", customers[17].cena)
+        assertEquals("Cygal Dominik", customers[18].jmeno)
+        assertEquals("1 228,25 Kč", customers[18].cena)
+        assertEquals("Eco Vehicle s.r.o.", customers[24].jmeno)
+        assertEquals("08336491", customers[24].ico)
+        assertEquals("CZ08336491", customers[24].dic)
+        assertEquals("Zdenkovič Jan", customers[103].jmeno)
+        assertTrue(customers[103].zprava.contains("260101103"))
+    }
 }
+

@@ -1,5 +1,10 @@
 # Přehled změn – Minisklady
 
+## v2.18 (15. 12. 2026)
+
+- **104 stávajících platících zákazníků v sekci Zákazníci / Realizované (Android i PC):** Z vložených podkladů byl vytvořen kompletní seznam všech 104 stávajících platících zákazníků (včetně cen, adres, telefonů, e-mailů, IČO/DIČ a čísel dokladů) pod stavem **Realizované** (`Dokončena`), bez pevně přiřazené kóje (`Čeká na kóji`), takže jsou připraveni k postupnému přiřazení ke konkrétním kójím v detailu kóje.
+- **Automatické aditivní doplnění bez přepsání změn:** Oba klienti (Android i PC) používají shodné identifikátory (`cust_001`–`cust_104`), řazení v záložce **Realizované**, vyhledávání v Android aplikaci i jednoklikové doplnění z přehledu zákazníků a nastavení bez rizika duplicit nebo přepsání ručních úprav.
+
 ## v2.17 (15. 12. 2026)
 
 - **Ověření shody Firebase User ID (`8ca5hFqacLbZpdqhD2ArV8klsBj2`) v Android i PC aplikaci:** Obě verze nyní zobrazují plné přihlášené Firebase User ID a okamžitě kontrolují shodu s cílovým synchronizačním účtem `8ca5hFqacLbZpdqhD2ArV8klsBj2` (`premysl.sliva@gmail.com`), aby bylo na první pohled vidět, že telefon i PC pracují nad totožnými kolekcemi ve Firestore.

@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AREAL_KOJE_CATALOG
 import com.example.data.Koje
+import com.example.data.PAYING_CUSTOMERS_CATALOG
 
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
@@ -163,6 +164,29 @@ fun DashboardScreen(
                         Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Nahrát $arealTotal kójí areálu (001–$arealMaxCode)")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            viewModel.nahrajPlatciZakazniky(forceRestoreMissing = true) { ok, count, err ->
+                                if (ok) {
+                                    android.widget.Toast.makeText(
+                                        context,
+                                        "Doplněno $count platících zákazníků do Zákazníci / Realizované",
+                                        android.widget.Toast.LENGTH_SHORT
+                                    ).show()
+                                } else {
+                                    android.widget.Toast.makeText(context, "Chyba: ${err ?: "selhalo"}", android.widget.Toast.LENGTH_SHORT).show()
+                                }
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("seed_paying_customers_button")
+                    ) {
+                        Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Nahrát / doplnit ${PAYING_CUSTOMERS_CATALOG.size} platících zákazníků")
                     }
                 }
             },
