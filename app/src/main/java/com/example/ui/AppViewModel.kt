@@ -125,6 +125,17 @@ class AppViewModel(
                         delay(2000L)
                         repository.nahrajPlatciZakaznikyDoFirestore(forceRestoreMissing = false)
                     }
+                    val firstVolneTry = repository.oznacitVsechnyObsazeneJakoVolne(
+                        onlyIfNotMigratedV219 = true,
+                        uzivatel = aktualniUzivatel
+                    )
+                    if (firstVolneTry.isFailure) {
+                        delay(2000L)
+                        repository.oznacitVsechnyObsazeneJakoVolne(
+                            onlyIfNotMigratedV219 = true,
+                            uzivatel = aktualniUzivatel
+                        )
+                    }
                 } finally {
                     _isSeedingAreal.value = false
                     _isSeedingCustomers.value = false
@@ -184,6 +195,20 @@ class AppViewModel(
                 }
             } finally {
                 _isSeedingCustomers.value = false
+            }
+        }
+    }
+
+    fun oznacitVsechnyObsazeneJakoVolne(onResult: (Boolean, Int, String?) -> Unit) {
+        viewModelScope.launch {
+            val res = repository.oznacitVsechnyObsazeneJakoVolne(
+                onlyIfNotMigratedV219 = false,
+                uzivatel = aktualniUzivatel
+            )
+            if (res.isSuccess) {
+                onResult(true, res.getOrDefault(0), null)
+            } else {
+                onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
             }
         }
     }

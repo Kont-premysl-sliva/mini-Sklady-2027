@@ -196,11 +196,11 @@
             <div class="meta-list">
                 <div class="meta-item">
                     <div class="meta-label">Verze</div>
-                    <div class="meta-val" id="metaVersion">v2.18 (kód 19)</div>
+                    <div class="meta-val" id="metaVersion">v2.19 (kód 20)</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Datum vydání</div>
-                    <div class="meta-val" id="metaDate">2026-12-15</div>
+                    <div class="meta-val" id="metaDate">2026-12-18</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Velikost APK</div>
@@ -225,9 +225,9 @@
                 if (!res.ok) return;
                 const data = await res.json();
                 document.getElementById("verBadge").textContent =
-                    (data.appName || "Minisklady") + " • " + (data.version || "v2.18");
+                    (data.appName || "Minisklady") + " • " + (data.version || "v2.19");
                 document.getElementById("metaVersion").textContent =
-                    (data.version || "v2.18") + " (kód " + (data.versionCode || "-") + ")";
+                    (data.version || "v2.19") + " (kód " + (data.versionCode || "-") + ")";
                 document.getElementById("metaDate").textContent = data.releaseDate || "-";
                 document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
                 if (data.notes) {

@@ -1988,6 +1988,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
                 <button class="btn btn-out" onclick="seedPayingCustomersToFirestore(true, true)">Nahrát / doplnit 104 platících zákazníků (Realizované)</button>
+                <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="location.reload()">Obnovit stránku</button>
             </div>
             <div style="margin-top:14px;padding:12px;background:var(--wine-50);border-radius:6px;border:1px solid var(--border-light);font-size:12px;color:var(--muted);">
@@ -2393,8 +2394,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.18";
-const APP_VERSION_DATE = "15.12.2026";
+const APP_VERSION = "v2.19";
+const APP_VERSION_DATE = "18.12.2026";
 const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
 const EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2";
 const FIRESTORE_DATABASE_ID = "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804";
@@ -2442,172 +2443,172 @@ function makeArealKoje(num, znaceni, typ, x, y, w, h, stav, sekce, poznamka = ''
 function buildArealKojeCatalog() {
     return [
         // Horní levá sekce – svislé kontejnery (001–003)
-        makeArealKoje(1, 'SKLAD. KON994051-4', 'XL', 0, 0, 200, 600, 'Obsazeno', 'horní levá sekce', 'ev. č. 183', 'Eco Vehicle s.r.o.'),
+        makeArealKoje(1, 'SKLAD. KON994051-4', 'XL', 0, 0, 200, 600, 'Volná', 'horní levá sekce', 'ev. č. 183'),
         makeArealKoje(2, 'XL584984-9', 'XL', 200, 0, 200, 600, 'Volná', 'horní levá sekce'),
-        makeArealKoje(3, 'LXHCU272804-8', 'XL', 1600, 200, 200, 400, 'Obsazeno', 'horní střední sekce'),
+        makeArealKoje(3, 'LXHCU272804-8', 'XL', 1600, 200, 200, 400, 'Volná', 'horní střední sekce'),
 
         // Horní vodorovná řada Y=600 (004–018)
-        makeArealKoje(4, 'M17005', 'M', 600, 600, 400, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(5, 'M17006', 'M', 1000, 600, 400, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(6, 'M17007', 'M', 1400, 600, 400, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(7, 'M15105', 'M', 2200, 600, 400, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(8, 'S18013', 'S', 2600, 600, 200, 200, 'Obsazeno', 'horní řada'),
+        makeArealKoje(4, 'M17005', 'M', 600, 600, 400, 200, 'Volná', 'horní řada'),
+        makeArealKoje(5, 'M17006', 'M', 1000, 600, 400, 200, 'Volná', 'horní řada'),
+        makeArealKoje(6, 'M17007', 'M', 1400, 600, 400, 200, 'Volná', 'horní řada'),
+        makeArealKoje(7, 'M15105', 'M', 2200, 600, 400, 200, 'Volná', 'horní řada'),
+        makeArealKoje(8, 'S18013', 'S', 2600, 600, 200, 200, 'Volná', 'horní řada'),
         makeArealKoje(9, 'S18014', 'S', 2800, 600, 200, 200, 'Volná', 'horní řada'),
-        makeArealKoje(10, 'S18015', 'S', 3000, 600, 200, 200, 'Obsazeno', 'horní řada'),
+        makeArealKoje(10, 'S18015', 'S', 3000, 600, 200, 200, 'Volná', 'horní řada'),
         makeArealKoje(11, 'S19024', 'S', 3400, 600, 200, 200, 'Volná', 'horní řada'),
-        makeArealKoje(12, 'M15107', 'M', 3600, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(13, 'S727', 'S', 3800, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(14, 'S0721', 'S', 4000, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(15, 'S19025', 'S', 4200, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(16, 'S21058', 'S', 4600, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(17, 'S25093', 'S', 4800, 600, 200, 200, 'Obsazeno', 'horní řada'),
-        makeArealKoje(18, 'S19032', 'S', 5000, 600, 200, 200, 'Obsazeno', 'horní řada'),
+        makeArealKoje(12, 'M15107', 'M', 3600, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(13, 'S727', 'S', 3800, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(14, 'S0721', 'S', 4000, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(15, 'S19025', 'S', 4200, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(16, 'S21058', 'S', 4600, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(17, 'S25093', 'S', 4800, 600, 200, 200, 'Volná', 'horní řada'),
+        makeArealKoje(18, 'S19032', 'S', 5000, 600, 200, 200, 'Volná', 'horní řada'),
 
         // Levý svislý pás (019–025)
-        makeArealKoje(19, 'S17004', 'S', 400, 800, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(20, 'S17003', 'S', 400, 1000, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(21, 'S17002', 'S', 400, 1200, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(22, 'S17001', 'S', 400, 1400, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(23, 'S18017', 'S', 200, 1600, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(24, 'S18018', 'S', 200, 1800, 200, 200, 'Obsazeno', 'levý pás'),
-        makeArealKoje(25, 'S18019', 'S', 200, 2000, 200, 200, 'Obsazeno', 'levý pás', 'příznak F'),
+        makeArealKoje(19, 'S17004', 'S', 400, 800, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(20, 'S17003', 'S', 400, 1000, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(21, 'S17002', 'S', 400, 1200, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(22, 'S17001', 'S', 400, 1400, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(23, 'S18017', 'S', 200, 1600, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(24, 'S18018', 'S', 200, 1800, 200, 200, 'Volná', 'levý pás'),
+        makeArealKoje(25, 'S18019', 'S', 200, 2000, 200, 200, 'Volná', 'levý pás', 'příznak F'),
 
         // Levý blok (026–037)
-        makeArealKoje(26, 'L24086', 'L', 1400, 1200, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(27, 'S876', 'S', 2000, 1200, 200, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(28, 'L17008', 'L', 1200, 1400, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(29, 'L869', 'L', 1800, 1400, 600, 200, 'Obsazeno', 'levý blok', 'příznak F'),
-        makeArealKoje(30, 'L17009', 'L', 1200, 1600, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(31, 'L23109', 'L', 1800, 1600, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(32, 'L17010', 'L', 1200, 1800, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(33, 'L866', 'L', 1800, 1800, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(34, 'L17011', 'L', 1200, 2000, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(35, 'L16108', 'L', 1800, 2000, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(36, 'L17012', 'L', 1200, 2200, 600, 200, 'Obsazeno', 'levý blok'),
-        makeArealKoje(37, 'L18016', 'L', 1800, 2200, 600, 200, 'Obsazeno', 'levý blok'),
+        makeArealKoje(26, 'L24086', 'L', 1400, 1200, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(27, 'S876', 'S', 2000, 1200, 200, 200, 'Volná', 'levý blok'),
+        makeArealKoje(28, 'L17008', 'L', 1200, 1400, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(29, 'L869', 'L', 1800, 1400, 600, 200, 'Volná', 'levý blok', 'příznak F'),
+        makeArealKoje(30, 'L17009', 'L', 1200, 1600, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(31, 'L23109', 'L', 1800, 1600, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(32, 'L17010', 'L', 1200, 1800, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(33, 'L866', 'L', 1800, 1800, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(34, 'L17011', 'L', 1200, 2000, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(35, 'L16108', 'L', 1800, 2000, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(36, 'L17012', 'L', 1200, 2200, 600, 200, 'Volná', 'levý blok'),
+        makeArealKoje(37, 'L18016', 'L', 1800, 2200, 600, 200, 'Volná', 'levý blok'),
 
         // Střední blok (038–051)
-        makeArealKoje(38, 'M21055', 'M', 3000, 1000, 400, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(39, 'M21056', 'M', 3400, 1000, 400, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(40, 'L20044', 'L', 2800, 1200, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(41, 'L20045', 'L', 3400, 1200, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(42, 'L20043', 'L', 2800, 1400, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(43, 'L19030', 'L', 3400, 1400, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(44, 'L20042', 'L', 2800, 1600, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(45, 'L19029', 'L', 3400, 1600, 600, 200, 'Obsazeno', 'střední blok', 'příznak F'),
-        makeArealKoje(46, 'L20041', 'L', 2800, 1800, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(47, 'L19028', 'L', 3400, 1800, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(48, 'L20040', 'L', 2800, 2000, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(49, 'L19027', 'L', 3400, 2000, 600, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(50, 'S20039', 'S', 2800, 2200, 200, 200, 'Obsazeno', 'střední blok'),
-        makeArealKoje(51, 'L19026', 'L', 3400, 2200, 600, 200, 'Obsazeno', 'střední blok'),
+        makeArealKoje(38, 'M21055', 'M', 3000, 1000, 400, 200, 'Volná', 'střední blok'),
+        makeArealKoje(39, 'M21056', 'M', 3400, 1000, 400, 200, 'Volná', 'střední blok'),
+        makeArealKoje(40, 'L20044', 'L', 2800, 1200, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(41, 'L20045', 'L', 3400, 1200, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(42, 'L20043', 'L', 2800, 1400, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(43, 'L19030', 'L', 3400, 1400, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(44, 'L20042', 'L', 2800, 1600, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(45, 'L19029', 'L', 3400, 1600, 600, 200, 'Volná', 'střední blok', 'příznak F'),
+        makeArealKoje(46, 'L20041', 'L', 2800, 1800, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(47, 'L19028', 'L', 3400, 1800, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(48, 'L20040', 'L', 2800, 2000, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(49, 'L19027', 'L', 3400, 2000, 600, 200, 'Volná', 'střední blok'),
+        makeArealKoje(50, 'S20039', 'S', 2800, 2200, 200, 200, 'Volná', 'střední blok'),
+        makeArealKoje(51, 'L19026', 'L', 3400, 2200, 600, 200, 'Volná', 'střední blok'),
 
         // Pravý blok (052–065)
-        makeArealKoje(52, 'XS868', 'XS', 5200, 1000, 200, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(53, 'XS867', 'XS', 5400, 1000, 200, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(54, 'L24087', 'L', 4600, 1200, 600, 200, 'Obsazeno', 'pravý blok', 'příznak F'),
-        makeArealKoje(55, 'M21057', 'M', 5200, 1200, 400, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(56, 'L24088', 'L', 4400, 1400, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(57, 'L20038', 'L', 5000, 1400, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(58, 'L24089', 'L', 4400, 1600, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(59, 'L20037', 'L', 5000, 1600, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(60, 'L24090', 'L', 4400, 1800, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(61, 'L20036', 'L', 5000, 1800, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(62, 'L24091', 'L', 4400, 2000, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(63, 'L20035', 'L', 5000, 2000, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(64, 'L24092', 'L', 4400, 2200, 600, 200, 'Obsazeno', 'pravý blok'),
-        makeArealKoje(65, 'L20034', 'L', 5000, 2200, 600, 200, 'Obsazeno', 'pravý blok', 'příznak F'),
+        makeArealKoje(52, 'XS868', 'XS', 5200, 1000, 200, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(53, 'XS867', 'XS', 5400, 1000, 200, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(54, 'L24087', 'L', 4600, 1200, 600, 200, 'Volná', 'pravý blok', 'příznak F'),
+        makeArealKoje(55, 'M21057', 'M', 5200, 1200, 400, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(56, 'L24088', 'L', 4400, 1400, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(57, 'L20038', 'L', 5000, 1400, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(58, 'L24089', 'L', 4400, 1600, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(59, 'L20037', 'L', 5000, 1600, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(60, 'L24090', 'L', 4400, 1800, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(61, 'L20036', 'L', 5000, 1800, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(62, 'L24091', 'L', 4400, 2000, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(63, 'L20035', 'L', 5000, 2000, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(64, 'L24092', 'L', 4400, 2200, 600, 200, 'Volná', 'pravý blok'),
+        makeArealKoje(65, 'L20034', 'L', 5000, 2200, 600, 200, 'Volná', 'pravý blok', 'příznak F'),
 
         // Pravá horní sekce – svislé kontejnery + XL14104 (066–074)
-        makeArealKoje(66, '002233-2', 'XL', 6200, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(67, '002231-1', 'XL', 6600, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(68, '002241-4', 'XL', 6800, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
+        makeArealKoje(66, '002233-2', 'XL', 6200, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(67, '002231-1', 'XL', 6600, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(68, '002241-4', 'XL', 6800, 0, 200, 400, 'Volná', 'pravá horní sekce'),
         makeArealKoje(69, '002253-8', 'XL', 7000, 0, 200, 400, 'Volná', 'pravá horní sekce'),
-        makeArealKoje(70, 'L22063 (6240221)', 'L', 8000, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(71, 'L02269-3', 'L', 8400, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(72, '002266-7', 'XL', 8600, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(73, '002238-0', 'XL', 8800, 0, 200, 400, 'Obsazeno', 'pravá horní sekce'),
-        makeArealKoje(74, 'XL14104', 'XL', 10000, 200, 800, 200, 'Obsazeno', 'pravá horní sekce'),
+        makeArealKoje(70, 'L22063 (6240221)', 'L', 8000, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(71, 'L02269-3', 'L', 8400, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(72, '002266-7', 'XL', 8600, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(73, '002238-0', 'XL', 8800, 0, 200, 400, 'Volná', 'pravá horní sekce'),
+        makeArealKoje(74, 'XL14104', 'XL', 10000, 200, 800, 200, 'Volná', 'pravá horní sekce'),
 
         // Pravá horní vodorovná řada Y=400 (075–092)
         makeArealKoje(75, 'S19033', 'S', 6000, 400, 200, 200, 'Volná', 'pravá horní řada'),
         makeArealKoje(76, 'S0875', 'S', 6200, 400, 200, 200, 'Volná', 'pravá horní řada'),
-        makeArealKoje(77, 'S20046', 'S', 6400, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(78, 'S20047', 'S', 6600, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(79, 'S20048', 'S', 6800, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(80, 'S20049', 'S', 7000, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(81, 'S20050', 'S', 7200, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(82, 'S20051', 'S', 7400, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(83, 'S20052', 'S', 7600, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(84, 'S20053', 'S', 7800, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(85, 'M20054', 'M', 8000, 400, 400, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(86, 'S21059', 'S', 8400, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
+        makeArealKoje(77, 'S20046', 'S', 6400, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(78, 'S20047', 'S', 6600, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(79, 'S20048', 'S', 6800, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(80, 'S20049', 'S', 7000, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(81, 'S20050', 'S', 7200, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(82, 'S20051', 'S', 7400, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(83, 'S20052', 'S', 7600, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(84, 'S20053', 'S', 7800, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(85, 'M20054', 'M', 8000, 400, 400, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(86, 'S21059', 'S', 8400, 400, 200, 200, 'Volná', 'pravá horní řada'),
         makeArealKoje(87, 'S0726', 'S', 8600, 400, 200, 200, 'Volná', 'pravá horní řada'),
         makeArealKoje(88, 'S0720', 'S', 8800, 400, 200, 200, 'Volná', 'pravá horní řada'),
-        makeArealKoje(89, 'S23078', 'S', 9000, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(90, 'S23079', 'S', 9200, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(91, 'S23080', 'S', 9400, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
-        makeArealKoje(92, 'S23081', 'S', 9600, 400, 200, 200, 'Obsazeno', 'pravá horní řada'),
+        makeArealKoje(89, 'S23078', 'S', 9000, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(90, 'S23079', 'S', 9200, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(91, 'S23080', 'S', 9400, 400, 200, 200, 'Volná', 'pravá horní řada'),
+        makeArealKoje(92, 'S23081', 'S', 9600, 400, 200, 200, 'Volná', 'pravá horní řada'),
 
         // Pravý blok 1 X=6000..7200 (093–105)
         makeArealKoje(93, 'L26108', 'L', 6000, 1000, 600, 200, 'Volná', 'pravý blok 1'),
         makeArealKoje(94, 'L22069', 'L', 6000, 1200, 600, 200, 'Volná', 'pravý blok 1'),
-        makeArealKoje(95, 'L25099', 'L', 6600, 1200, 600, 200, 'Obsazeno', 'pravý blok 1'),
+        makeArealKoje(95, 'L25099', 'L', 6600, 1200, 600, 200, 'Volná', 'pravý blok 1'),
         makeArealKoje(96, 'L22068', 'L', 6000, 1400, 600, 200, 'Volná', 'pravý blok 1'),
         makeArealKoje(97, 'L62261163', 'L', 6600, 1400, 600, 200, 'Volná', 'pravý blok 1'),
-        makeArealKoje(98, 'L22067', 'L', 6000, 1600, 600, 200, 'Obsazeno', 'pravý blok 1'),
-        makeArealKoje(99, 'L0753', 'L', 6600, 1600, 600, 200, 'Obsazeno', 'pravý blok 1'),
+        makeArealKoje(98, 'L22067', 'L', 6000, 1600, 600, 200, 'Volná', 'pravý blok 1'),
+        makeArealKoje(99, 'L0753', 'L', 6600, 1600, 600, 200, 'Volná', 'pravý blok 1'),
         makeArealKoje(100, 'L22066', 'L', 6000, 1800, 600, 200, 'Volná', 'pravý blok 1'),
-        makeArealKoje(101, 'L1201766', 'L', 6600, 1800, 600, 200, 'Obsazeno', 'pravý blok 1'),
-        makeArealKoje(102, 'L22065', 'L', 6000, 2000, 600, 200, 'Obsazeno', 'pravý blok 1'),
-        makeArealKoje(103, 'L25094', 'L', 6600, 2000, 600, 200, 'Obsazeno', 'pravý blok 1'),
-        makeArealKoje(104, 'L22064', 'L', 6000, 2200, 600, 200, 'Obsazeno', 'pravý blok 1'),
-        makeArealKoje(105, 'SK0863', 'L', 6600, 2200, 600, 200, 'Obsazeno', 'pravý blok 1'),
+        makeArealKoje(101, 'L1201766', 'L', 6600, 1800, 600, 200, 'Volná', 'pravý blok 1'),
+        makeArealKoje(102, 'L22065', 'L', 6000, 2000, 600, 200, 'Volná', 'pravý blok 1'),
+        makeArealKoje(103, 'L25094', 'L', 6600, 2000, 600, 200, 'Volná', 'pravý blok 1'),
+        makeArealKoje(104, 'L22064', 'L', 6000, 2200, 600, 200, 'Volná', 'pravý blok 1'),
+        makeArealKoje(105, 'SK0863', 'L', 6600, 2200, 600, 200, 'Volná', 'pravý blok 1'),
 
         // Pravý blok 2 X=7600..8800 (106–121)
-        makeArealKoje(106, 'S24082', 'S', 7600, 1000, 200, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(107, 'S24083', 'S', 7800, 1000, 200, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(108, 'S24084', 'S', 8000, 1000, 200, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(109, 'M24085', 'M', 8200, 1000, 400, 200, 'Obsazeno', 'pravý blok 2', 'příznak F'),
-        makeArealKoje(110, 'L25095', 'L', 7600, 1200, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(111, 'L25096', 'L', 8200, 1200, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(112, 'L25097', 'L', 7600, 1400, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(113, 'L25098', 'L', 8200, 1400, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(114, 'L23070', 'L', 7600, 1600, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(115, 'L23077', 'L', 8200, 1600, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(116, 'L23071', 'L', 7600, 1800, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(117, 'L23076', 'L', 8200, 1800, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(118, 'L23072', 'L', 7600, 2000, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(119, 'L23075', 'L', 8200, 2000, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(120, 'L23073', 'L', 7600, 2200, 600, 200, 'Obsazeno', 'pravý blok 2'),
-        makeArealKoje(121, 'L23074', 'L', 8200, 2200, 600, 200, 'Obsazeno', 'pravý blok 2'),
+        makeArealKoje(106, 'S24082', 'S', 7600, 1000, 200, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(107, 'S24083', 'S', 7800, 1000, 200, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(108, 'S24084', 'S', 8000, 1000, 200, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(109, 'M24085', 'M', 8200, 1000, 400, 200, 'Volná', 'pravý blok 2', 'příznak F'),
+        makeArealKoje(110, 'L25095', 'L', 7600, 1200, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(111, 'L25096', 'L', 8200, 1200, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(112, 'L25097', 'L', 7600, 1400, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(113, 'L25098', 'L', 8200, 1400, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(114, 'L23070', 'L', 7600, 1600, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(115, 'L23077', 'L', 8200, 1600, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(116, 'L23071', 'L', 7600, 1800, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(117, 'L23076', 'L', 8200, 1800, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(118, 'L23072', 'L', 7600, 2000, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(119, 'L23075', 'L', 8200, 2000, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(120, 'L23073', 'L', 7600, 2200, 600, 200, 'Volná', 'pravý blok 2'),
+        makeArealKoje(121, 'L23074', 'L', 8200, 2200, 600, 200, 'Volná', 'pravý blok 2'),
 
         // Pravý blok 3 X=9200..10000 (122–138)
-        makeArealKoje(122, 'S18023', 'S', 9200, 800, 200, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(123, 'S18022', 'S', 9400, 800, 200, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(124, 'S18021', 'S', 9600, 800, 200, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(125, 'S18020', 'S', 9800, 800, 200, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(126, 'SKLAD L26106', 'L', 9200, 1000, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(127, 'SKLAD L26107', 'L', 9600, 1000, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(128, 'SKLAD L26104', 'L', 9200, 1200, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(129, 'SKLAD L26105', 'L', 9600, 1200, 400, 200, 'Obsazeno', 'pravý blok 3'),
+        makeArealKoje(122, 'S18023', 'S', 9200, 800, 200, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(123, 'S18022', 'S', 9400, 800, 200, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(124, 'S18021', 'S', 9600, 800, 200, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(125, 'S18020', 'S', 9800, 800, 200, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(126, 'SKLAD L26106', 'L', 9200, 1000, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(127, 'SKLAD L26107', 'L', 9600, 1000, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(128, 'SKLAD L26104', 'L', 9200, 1200, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(129, 'SKLAD L26105', 'L', 9600, 1200, 400, 200, 'Volná', 'pravý blok 3'),
         makeArealKoje(130, 'SKLAD L220612', 'L', 9200, 1400, 400, 200, 'Volná', 'pravý blok 3'),
-        makeArealKoje(131, 'SKLAD L220611', 'L', 9600, 1400, 400, 200, 'Obsazeno', 'pravý blok 3'),
+        makeArealKoje(131, 'SKLAD L220611', 'L', 9600, 1400, 400, 200, 'Volná', 'pravý blok 3'),
         makeArealKoje(132, 'SKLAD L25103', 'L', 9200, 1600, 400, 200, 'Volná', 'pravý blok 3'),
-        makeArealKoje(133, 'SKLAD L25102', 'L', 9600, 1600, 400, 200, 'Obsazeno', 'pravý blok 3', 'příznak F'),
+        makeArealKoje(133, 'SKLAD L25102', 'L', 9600, 1600, 400, 200, 'Volná', 'pravý blok 3', 'příznak F'),
         makeArealKoje(134, 'L25101', 'L', 9200, 1800, 400, 200, 'Volná', 'pravý blok 3'),
-        makeArealKoje(135, 'SKLAD L25100', 'L', 9600, 1800, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(136, 'SKLADOV L220621', 'L', 9200, 2000, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(137, 'L220622', 'L', 9600, 2000, 400, 200, 'Obsazeno', 'pravý blok 3'),
-        makeArealKoje(138, 'SKLADOV XL22060', 'XL', 9200, 2200, 800, 200, 'Obsazeno', 'pravý blok 3'),
+        makeArealKoje(135, 'SKLAD L25100', 'L', 9600, 1800, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(136, 'SKLADOV L220621', 'L', 9200, 2000, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(137, 'L220622', 'L', 9600, 2000, 400, 200, 'Volná', 'pravý blok 3'),
+        makeArealKoje(138, 'SKLADOV XL22060', 'XL', 9200, 2200, 800, 200, 'Volná', 'pravý blok 3'),
 
         // Pravý blok 4 X=10400..11200 (139–144)
-        makeArealKoje(139, 'L25127', 'L', 10400, 1400, 600, 200, 'Obsazeno', 'pravý blok 4'),
-        makeArealKoje(140, 'L205935', 'L', 10400, 1600, 600, 200, 'Obsazeno', 'pravý blok 4'),
-        makeArealKoje(141, 'L344670', 'L', 10400, 1800, 600, 200, 'Obsazeno', 'pravý blok 4'),
+        makeArealKoje(139, 'L25127', 'L', 10400, 1400, 600, 200, 'Volná', 'pravý blok 4'),
+        makeArealKoje(140, 'L205935', 'L', 10400, 1600, 600, 200, 'Volná', 'pravý blok 4'),
+        makeArealKoje(141, 'L344670', 'L', 10400, 1800, 600, 200, 'Volná', 'pravý blok 4'),
         makeArealKoje(142, 'L162694', 'L', 10400, 2000, 600, 200, 'Volná', 'pravý blok 4'),
-        makeArealKoje(143, 'L381159', 'L', 10400, 2200, 600, 200, 'Obsazeno', 'pravý blok 4'),
-        makeArealKoje(144, 'L862', 'L', 11000, 1400, 200, 400, 'Obsazeno', 'pravý blok 4')
+        makeArealKoje(143, 'L381159', 'L', 10400, 2200, 600, 200, 'Volná', 'pravý blok 4'),
+        makeArealKoje(144, 'L862', 'L', 11000, 1400, 200, 400, 'Volná', 'pravý blok 4')
     ];
 }
 
@@ -4336,6 +4337,7 @@ async function initFirebaseWeb() {
                     fbPayingAutoSeededUid = user.uid;
                     await seedArealKojeToFirestore(false, false);
                     await seedPayingCustomersToFirestore(false, false);
+                    await markAllOccupiedKojeAsFree(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -4637,9 +4639,15 @@ function loadLocal() {
                 localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
                 if (addedPaying > 0) saveLocal();
             }
+            if (localStorage.getItem('minisklady_koje_v219_volne_local') !== '1') {
+                const flippedLocal = applyLocalOccupiedToFree();
+                localStorage.setItem('minisklady_koje_v219_volne_local', '1');
+                if (flippedLocal > 0) saveLocal();
+            }
         } catch(e) {}
     } else {
         localStorage.setItem('minisklady_paying_v218_local_seeded', '1');
+        localStorage.setItem('minisklady_koje_v219_volne_local', '1');
     }
     updateBackupBadge();
 }
@@ -4895,6 +4903,163 @@ async function seedPayingCustomersToFirestore(forceRestoreMissing = true, showAl
         isPayingSeedBusy = false;
     }
 }
+
+let isFreeOccupiedBusy = false;
+function formatTodayCzDate() {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}.${mm}.${d.getFullYear()}`;
+}
+function freeKojeRecord(k, todayCz) {
+    const updatedNajemci = normalizeNajemci(k.najemci).reduce((acc, n) => {
+        if (!String(n.vraceno || '').trim()) {
+            if (String(n.predano || '').trim()) {
+                acc.push({ ...n, vraceno: todayCz });
+            }
+        } else {
+            acc.push(n);
+        }
+        return acc;
+    }, []);
+    return {
+        ...k,
+        stav: 'Volná',
+        obsazeno: false,
+        najemceJmeno: '',
+        najemceKontakt: '',
+        najemci: updatedNajemci
+    };
+}
+function applyLocalOccupiedToFree() {
+    const todayCz = formatTodayCzDate();
+    let count = 0;
+    appData.koje = (appData.koje || []).map(k => {
+        if (String(k.stav || '').toLowerCase() === 'obsazeno' || Boolean(k.obsazeno)) {
+            count++;
+            return freeKojeRecord(k, todayCz);
+        }
+        return k;
+    });
+    return count;
+}
+async function markAllOccupiedKojeAsFree(onlyIfNotMigratedV219 = false, showAlerts = true) {
+    if (isFreeOccupiedBusy) {
+        if (showAlerts) alert('Uvolňování obsazených kójí již probíhá, počkejte prosím okamžik.');
+        return 0;
+    }
+    if (!onlyIfNotMigratedV219 && showAlerts) {
+        const occCount = (appData.koje || []).filter(k => String(k.stav || '').toLowerCase() === 'obsazeno' || Boolean(k.obsazeno)).length;
+        if (occCount === 0) {
+            alert('Žádná kóje není aktuálně označena jako Obsazeno.');
+            return 0;
+        }
+        if (!confirm(`Opravdu chcete označit všech ${occCount} obsazených kójí jako Volná?\n\nKóje ve stavu Oprava zůstanou beze změny.`)) {
+            return 0;
+        }
+    }
+    isFreeOccupiedBusy = true;
+    try {
+        const todayCz = formatTodayCzDate();
+        if (!fbCurrentUser || !fbSdk || !fbDb) {
+            if (onlyIfNotMigratedV219 && localStorage.getItem('minisklady_koje_v219_volne_local') === '1') {
+                return 0;
+            }
+            const affected = applyLocalOccupiedToFree();
+            localStorage.setItem('minisklady_koje_v219_volne_local', '1');
+            if (affected > 0) {
+                saveLocal();
+                render();
+            }
+            if (showAlerts) {
+                alert(affected > 0
+                    ? `Lokálně označeno ${affected} obsazených kójí jako Volná. Po přihlášení se synchronizují do Firebase.`
+                    : 'Žádná kóje nebyla označena jako Obsazeno.');
+            }
+            return affected;
+        }
+
+        const uid = fbCurrentUser.uid;
+        const localFlag = 'minisklady_koje_obsazeno_volne_v219_' + uid;
+        const markerRef = fbSdk.doc(fbDb, 'users', uid, 'udalosti', 'ud_v219_reset_volne');
+
+        if (onlyIfNotMigratedV219) {
+            if (localStorage.getItem(localFlag) === '1') return 0;
+            const markerSnap = await fbSdk.getDoc(markerRef);
+            if (markerSnap.exists()) {
+                localStorage.setItem(localFlag, '1');
+                localStorage.setItem('minisklady_koje_v219_volne_local', '1');
+                return 0;
+            }
+        }
+
+        const kojeCol = fbSdk.collection(fbDb, 'users', uid, 'koje');
+        const snap = await fbSdk.getDocs(kojeCol);
+        const occupiedDocs = [];
+        snap.forEach(d => {
+            const x = d.data() || {};
+            const st = String(x.stav || 'Volná');
+            if (st.toLowerCase() === 'obsazeno' || Boolean(x.obsazeno)) {
+                occupiedDocs.push({ ref: d.ref, id: d.id, data: { ...x, id: d.id } });
+            }
+        });
+
+        const CHUNK_SIZE = 350;
+        for (let i = 0; i < occupiedDocs.length; i += CHUNK_SIZE) {
+            const batch = fbSdk.writeBatch(fbDb);
+            occupiedDocs.slice(i, i + CHUNK_SIZE).forEach(item => {
+                const updated = freeKojeRecord(item.data, todayCz);
+                batch.update(item.ref, buildKojePayload(updated, false));
+            });
+            await batch.commit();
+        }
+
+        const affected = occupiedDocs.length;
+        if (affected > 0) {
+            applyLocalOccupiedToFree();
+            saveLocal();
+            render();
+        }
+
+        if (onlyIfNotMigratedV219) {
+            try {
+                await fbSdk.setDoc(markerRef, {
+                    uzivatel: String(currentPcActor() || 'Správce').trim().slice(0, 200),
+                    typZmeny: 'Hromadná změna',
+                    popis: affected > 0
+                        ? `Všech ${affected} obsazených kójí bylo označeno jako Volná`
+                        : 'Ověření: všechny obsazené kóje jsou již označeny jako Volná',
+                    datumCas: Date.now(),
+                    createdAt: fbSdk.serverTimestamp()
+                });
+            } catch (_) {
+                // Marker may already have been written concurrently by another device
+            }
+            localStorage.setItem(localFlag, '1');
+            localStorage.setItem('minisklady_koje_v219_volne_local', '1');
+        } else if (affected > 0) {
+            await logAction('Hromadná změna', `Všech ${affected} obsazených kójí bylo označeno jako Volná`, currentPcActor());
+        }
+
+        lastSyncError = '';
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        if (showAlerts) {
+            alert(affected > 0
+                ? `Všech ${affected} obsazených kójí bylo označeno jako Volná a uloženo do Firebase.`
+                : 'Žádná kóje nebyla označena jako Obsazeno.');
+        }
+        return affected;
+    } catch (e) {
+        console.error('Mark all occupied as free error:', e);
+        const msg = e?.message || String(e);
+        lastSyncError = msg;
+        updateSyncInfoText('Chyba při označení obsazených kójí jako volných: ' + msg);
+        if (showAlerts) alert('Chyba při označení obsazených kójí jako volných: ' + msg);
+        return 0;
+    } finally {
+        isFreeOccupiedBusy = false;
+    }
+}
 function saveLocal() {
     const str = JSON.stringify(appData);
     localStorage.setItem('minisklady_data', str);
@@ -5147,12 +5312,25 @@ function renderKoje() {
     const arealMaxCode = String(arealTotal).padStart(3, '0');
     if (bannerEl) {
         const missingAreal = countMissingArealUnits(appData.koje || []);
-        bannerEl.innerHTML = missingAreal > 0 ? `
+        const occupiedTotal = (appData.koje || []).filter(k => String(k.stav || '').toLowerCase() === 'obsazeno' || Boolean(k.obsazeno)).length;
+        const parts = [];
+        if (missingAreal > 0) {
+            parts.push(`
             <div class="areal-seed-banner">
                 <div><strong>Chybí ${missingAreal} z ${arealTotal} kójí areálu podle schématu (001–${arealMaxCode}).</strong> Klikněte pro okamžité vytvoření a usazení do mapy areálu.</div>
                 <button type="button" class="btn btn-p btn-sm" onclick="seedArealKojeToFirestore(true, true)">Vytvořit a usadit ${arealTotal} kójí (001–${arealMaxCode})</button>
             </div>
-        ` : '';
+            `);
+        }
+        if ((activeSubTab.koje || 'ALL') === 'Obsazeno' && occupiedTotal > 0) {
+            parts.push(`
+            <div class="areal-seed-banner">
+                <div><strong>Aktuálně je obsazeno ${occupiedTotal} kójí.</strong> Chcete-li všechny obsazené kóje hromadně uvolnit, klikněte na tlačítko vpravo.</div>
+                <button type="button" class="btn btn-out btn-sm" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené jako volné (${occupiedTotal})</button>
+            </div>
+            `);
+        }
+        bannerEl.innerHTML = parts.join('');
     }
     const cardsWrap = document.getElementById('kojeCardsWrap');
     const tableWrap = document.getElementById('kojeTableWrap');

@@ -156,11 +156,15 @@ class ExampleUnitTest {
             assertEquals(0, k.mapaVyska!! % 200)
             assertTrue("mapaX out of rules bounds for ${k.znaceni}", k.mapaX!! in 0..20000)
             assertTrue("mapaY out of rules bounds for ${k.znaceni}", k.mapaY!! in 0..20000)
+            assertEquals("Kóje ${k.znaceni} má začínat jako Volná", "Volná", k.stav)
+            assertFalse("Kóje ${k.znaceni} nemá být obsazená", k.obsazeno)
+            assertNull("Kóje ${k.znaceni} nemá mít předvyplněného nájemce", k.najemceJmeno)
         }
 
         // Left-side & right-side spot checks matching attachments
         assertEquals("SKLAD. KON994051-4", catalog[0].znaceni)
-        assertEquals("Eco Vehicle s.r.o.", catalog[0].najemceJmeno)
+        assertEquals("Volná", catalog[0].stav)
+        assertFalse(catalog[0].obsazeno)
         assertEquals("002233-2", catalog[65].znaceni)
         assertEquals(6200, catalog[65].mapaX)
         assertEquals("XL14104", catalog[73].znaceni)

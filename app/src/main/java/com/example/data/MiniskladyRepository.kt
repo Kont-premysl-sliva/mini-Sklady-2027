@@ -835,6 +835,109 @@ class MiniskladyRepository(
         }
     }
 
+    /**
+     * Označí všechny aktuálně obsazené kóje (stav == "Obsazeno" nebo obsazeno == true) jako "Volná".
+     * Kóje ve stavu "Oprava" ani již volné kóje nemění.
+     * Při `onlyIfNotMigratedV219 = true` se provede maximálně jednou pro daného uživatele napříč všemi zařízeními
+     * (hlídáno cloudovým dokumentem `udalosti/ud_v219_reset_volne`), aby nikdy nepřepsala později přiřazené nájemce.
+     */
+    suspend fun oznacitVsechnyObsazeneJakoVolne(
+        onlyIfNotMigratedV219: Boolean = false,
+        uzivatel: String = "Správce"
+    ): Result<Int> {
+        var path = "users/unauthenticated/koje"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/koje"
+            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+            val localFlag = "koje_obsazeno_volne_v219_$uid"
+            val markerRef = userCollection(uid, "udalosti").document("ud_v219_reset_volne")
+
+            if (onlyIfNotMigratedV219) {
+                if (prefs.getBoolean(localFlag, false)) {
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+                val markerExists = markerRef.get().await().exists()
+                if (markerExists) {
+                    prefs.edit().putBoolean(localFlag, true).apply()
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+            }
+
+            val existingSnap = userCollection(uid, "koje").get().await()
+            val todayCz = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault()).format(java.util.Date())
+            val occupiedDocs = existingSnap.documents.mapNotNull { doc ->
+                val k = parseKojeFromDoc(doc)
+                if (k.stav.equals("Obsazeno", ignoreCase = true) || k.obsazeno) {
+                    doc to k
+                } else {
+                    null
+                }
+            }
+
+            for (chunk in occupiedDocs.chunked(350)) {
+                val batch = db.batch()
+                for ((doc, k) in chunk) {
+                    val updatedNajemci = k.najemci.mapNotNull { n ->
+                        if (n.vraceno.isBlank()) {
+                            if (n.predano.isBlank()) null else n.copy(vraceno = todayCz)
+                        } else {
+                            n
+                        }
+                    }
+                    val updated = k.copy(
+                        stav = "Volná",
+                        obsazeno = false,
+                        najemceJmeno = null,
+                        najemceKontakt = null,
+                        najemci = updatedNajemci
+                    )
+                    batch.update(doc.reference, kojeUpdatePayload(updated))
+                }
+                batch.commit().await()
+            }
+
+            val affected = occupiedDocs.size
+            val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
+            if (onlyIfNotMigratedV219) {
+                val markerPayload = mapOf(
+                    "uzivatel" to actor,
+                    "typZmeny" to "Hromadná změna",
+                    "popis" to (if (affected > 0) {
+                        "Všech $affected obsazených kójí bylo označeno jako Volná"
+                    } else {
+                        "Ověření: všechny obsazené kóje jsou již označeny jako Volná"
+                    }),
+                    "datumCas" to System.currentTimeMillis(),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                try {
+                    markerRef.set(markerPayload).await()
+                } catch (_: Exception) {
+                    // Marker could already be created concurrently by another device
+                }
+                prefs.edit().putBoolean(localFlag, true).apply()
+            } else if (affected > 0) {
+                zaznamenejUdalost(
+                    "Hromadná změna",
+                    "Všech $affected obsazených kójí bylo označeno jako Volná",
+                    actor
+                )
+            }
+
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(affected)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
     // --- Safe Snapshot Parsers ---
 
     private fun parseSkladFromDoc(doc: DocumentSnapshot): Sklad {

@@ -50,12 +50,53 @@ fun DashboardScreen(
     var showPcVersionDialog by remember { mutableStateOf(false) }
     var showFirebaseConfigDialog by remember { mutableStateOf(false) }
     var showProfileDialog by remember { mutableStateOf(false) }
+    var showConfirmFreeAllDialog by remember { mutableStateOf(false) }
+    val occupiedCount = remember(kojeList) {
+        kojeList.count { it.stav.equals("Obsazeno", ignoreCase = true) || it.obsazeno }
+    }
     val context = androidx.compose.ui.platform.LocalContext.current
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val isConnected by viewModel.isFirebaseConnected.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val isSeedingAreal by viewModel.isSeedingAreal.collectAsStateWithLifecycle()
     val missingArealCount by viewModel.missingArealCount.collectAsStateWithLifecycle()
+
+    if (showConfirmFreeAllDialog) {
+        AlertDialog(
+            onDismissRequest = { showConfirmFreeAllDialog = false },
+            title = { Text("Označit obsazené jako volné?") },
+            text = {
+                Text("Všechny aktuálně obsazené kóje ($occupiedCount) budou označeny jako Volná a synchronizovány do Firebase Firestore. Kóje ve stavu Oprava zůstanou beze změny.")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showConfirmFreeAllDialog = false
+                        viewModel.oznacitVsechnyObsazeneJakoVolne { ok, count, err ->
+                            android.widget.Toast.makeText(
+                                context,
+                                if (ok) {
+                                    if (count > 0) "Označeno $count obsazených kójí jako Volná"
+                                    else "Žádné obsazené kóje k uvolnění"
+                                } else {
+                                    "Chyba: ${err ?: "selhalo"}"
+                                },
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    modifier = Modifier.testTag("confirm_free_all_occupied_button")
+                ) {
+                    Text("Označit jako volné")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showConfirmFreeAllDialog = false }) {
+                    Text("Zrušit")
+                }
+            }
+        )
+    }
 
     if (showFirebaseConfigDialog) {
         AlertDialog(
@@ -187,6 +228,21 @@ fun DashboardScreen(
                         Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Nahrát / doplnit ${PAYING_CUSTOMERS_CATALOG.size} platících zákazníků")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
+                            showFirebaseConfigDialog = false
+                            showConfirmFreeAllDialog = true
+                        },
+                        enabled = occupiedCount > 0,
+                        modifier = Modifier.fillMaxWidth().testTag("mark_all_obsazeno_free_button")
+                    ) {
+                        Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Označit všechny obsazené jako volné ($occupiedCount)")
                     }
                 }
             },
@@ -610,6 +666,21 @@ fun DashboardScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+            if (selectedTabIndex == 2 && occupiedCount > 0) {
+                item {
+                    OutlinedButton(
+                        onClick = { showConfirmFreeAllDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("obsazeno_tab_free_all_button")
+                    ) {
+                        Icon(Icons.Default.LockOpen, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Označit všechny obsazené kóje jako volné ($occupiedCount)")
                     }
                 }
             }

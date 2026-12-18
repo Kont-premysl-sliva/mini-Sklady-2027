@@ -1,5 +1,10 @@
 # Přehled změn – Minisklady
 
+## v2.19 (18. 12. 2026)
+
+- **Označení všech obsazených kójí jako Volná (Android i PC):** Všech 144 kójí ve výchozím katalogu je nyní nastaveno jako **Volná** (`obsazeno = false`) a při spuštění aplikace se jednorázově (bezpečně napříč zařízeními přes cloudový marker, bez rizika pozdějšího přepsání nově přiřazených nájemců) přepnou i všechny aktuálně obsazené kóje v Cloud Firestore a lokální mezipaměti na **Volná** (kóje ve stavu **Oprava** zůstávají beze změny).
+- **Tlačítko pro hromadné uvolnění obsazených kójí:** V obou verzích (v záložce **Obsazeno** i v sekci **Nastavení / Firebase**) přibyla akce s potvrzením **Označit všechny obsazené kóje jako volné**.
+
 ## v2.18 (15. 12. 2026)
 
 - **104 stávajících platících zákazníků v sekci Zákazníci / Realizované (Android i PC):** Z vložených podkladů byl vytvořen kompletní seznam všech 104 stávajících platících zákazníků (včetně cen, adres, telefonů, e-mailů, IČO/DIČ a čísel dokladů) pod stavem **Realizované** (`Dokončena`), bez pevně přiřazené kóje (`Čeká na kóji`), takže jsou připraveni k postupnému přiřazení ke konkrétním kójím v detailu kóje.
