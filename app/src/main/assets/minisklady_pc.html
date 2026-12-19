@@ -2417,8 +2417,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.31";
-const APP_VERSION_CODE = 32;
+const APP_VERSION = "v2.32";
+const APP_VERSION_CODE = 33;
 const APP_VERSION_DATE = "19.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -5881,6 +5881,9 @@ function resetAreaMapZoom() {
 function toggleAreaMapSnap(checked) {
     areaMapSnap = Boolean(checked);
 }
+let lastAreaMapTapId = null;
+let lastAreaMapTapTs = 0;
+
 function selectAreaMapUnit(id) {
     areaMapSelectedId = id;
     areaMapPlacingId = null;
@@ -6157,11 +6160,14 @@ function bindAreaMapInteractions(pxPerUnit) {
 
         el.addEventListener('dblclick', (e) => {
             e.stopPropagation();
+            lastAreaMapTapId = null;
+            lastAreaMapTapTs = 0;
             editKoje(kojeId);
         });
 
         el.addEventListener('pointerdown', (e) => {
-            if (areaMapPlacingId || e.button !== 0) return;
+            if (areaMapPlacingId) return;
+            if (e.pointerType === 'mouse' && e.button !== 0) return;
             e.stopPropagation();
             const k = appData.koje.find(x => x.id === kojeId);
             if (!k) return;
@@ -6193,9 +6199,22 @@ function bindAreaMapInteractions(pxPerUnit) {
             dragging = false;
             el.classList.remove('dragging');
             if (!moved) {
+                const now = Date.now();
+                if (lastAreaMapTapId === kojeId && (now - lastAreaMapTapTs) <= 450) {
+                    lastAreaMapTapId = null;
+                    lastAreaMapTapTs = 0;
+                    areaMapSelectedId = kojeId;
+                    areaMapPlacingId = null;
+                    editKoje(kojeId);
+                    return;
+                }
+                lastAreaMapTapId = kojeId;
+                lastAreaMapTapTs = now;
                 selectAreaMapUnit(kojeId);
                 return;
             }
+            lastAreaMapTapId = null;
+            lastAreaMapTapTs = 0;
             const k = appData.koje.find(x => x.id === kojeId);
             if (!k) return;
             const dxPx = e.clientX - startClientX;

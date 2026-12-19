@@ -450,46 +450,62 @@ fun FloorPlanScreen(
                         .width(totalWidthDp)
                         .height(totalHeightDp)
                         .pointerInput(placedUnits, placingKoje, pxPerUnit, leftRulerPx, topRulerPx) {
-                            detectTapGestures { tapOffset ->
+                            fun findHitUnit(tapOffset: Offset): Koje? {
                                 val mapXRaw = (tapOffset.x - leftRulerPx) / pxPerUnit
                                 val mapYRaw = (tapOffset.y - topRulerPx) / pxPerUnit
-                                if (mapXRaw < 0f || mapYRaw < 0f) return@detectTapGestures
-
-                                if (placingKoje != null) {
-                                    val snappedX = (floor(mapXRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
-                                        .coerceIn(0, 20000)
-                                    val snappedY = (floor(mapYRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
-                                        .coerceIn(0, 20000)
-                                    viewModel.updateKoje(
-                                        placingKoje.copy(
-                                            mapaX = snappedX,
-                                            mapaY = snappedY,
-                                            mapaSirka = placingKoje.effectiveMapaSirka(),
-                                            mapaVyska = placingKoje.effectiveMapaVyska()
-                                        )
-                                    )
-                                    inspectedKojeId = placingKoje.id
-                                    placingKojeId = null
-                                    Toast.makeText(
-                                        context,
-                                        "Umístěno ${placingKoje.znaceni} na X=$snappedX, Y=$snappedY",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                    return@detectTapGestures
-                                }
-
-                                // Hit test placed containers (topmost last)
-                                val hit = placedUnits.lastOrNull { k ->
+                                if (mapXRaw < 0f || mapYRaw < 0f) return null
+                                return placedUnits.lastOrNull { k ->
                                     val ux = (k.mapaX ?: 0).toFloat()
                                     val uy = (k.mapaY ?: 0).toFloat()
                                     val uw = k.effectiveMapaSirka().toFloat()
                                     val uh = k.effectiveMapaVyska().toFloat()
                                     mapXRaw >= ux && mapXRaw <= ux + uw && mapYRaw >= uy && mapYRaw <= uy + uh
                                 }
-                                if (hit != null) {
-                                    inspectedKojeId = hit.id
-                                }
                             }
+
+                            detectTapGestures(
+                                onDoubleTap = { tapOffset ->
+                                    if (placingKoje != null) return@detectTapGestures
+                                    val hit = findHitUnit(tapOffset)
+                                    if (hit != null) {
+                                        inspectedKojeId = null
+                                        onNavigateToDetail(hit.id)
+                                    }
+                                },
+                                onTap = { tapOffset ->
+                                    val mapXRaw = (tapOffset.x - leftRulerPx) / pxPerUnit
+                                    val mapYRaw = (tapOffset.y - topRulerPx) / pxPerUnit
+                                    if (mapXRaw < 0f || mapYRaw < 0f) return@detectTapGestures
+
+                                    if (placingKoje != null) {
+                                        val snappedX = (floor(mapXRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
+                                            .coerceIn(0, 20000)
+                                        val snappedY = (floor(mapYRaw / MAPA_GRID_STEP.toDouble()).toInt() * MAPA_GRID_STEP)
+                                            .coerceIn(0, 20000)
+                                        viewModel.updateKoje(
+                                            placingKoje.copy(
+                                                mapaX = snappedX,
+                                                mapaY = snappedY,
+                                                mapaSirka = placingKoje.effectiveMapaSirka(),
+                                                mapaVyska = placingKoje.effectiveMapaVyska()
+                                            )
+                                        )
+                                        inspectedKojeId = placingKoje.id
+                                        placingKojeId = null
+                                        Toast.makeText(
+                                            context,
+                                            "Umístěno ${placingKoje.znaceni} na X=$snappedX, Y=$snappedY",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        return@detectTapGestures
+                                    }
+
+                                    val hit = findHitUnit(tapOffset)
+                                    if (hit != null) {
+                                        inspectedKojeId = hit.id
+                                    }
+                                }
+                            )
                         }
                 ) {
                     val gridRight = leftRulerPx + maxXUnits * pxPerUnit

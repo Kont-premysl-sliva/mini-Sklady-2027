@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.31",
-  "versionName": "2.31",
-  "versionCode": 32,
+  "version": "v2.32",
+  "versionName": "2.32",
+  "versionCode": 33,
   "releaseDate": "2026-12-19",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Oprava chyby 404 při bezdrátové aktualizaci Android aplikace z GitHubu: přidán kořenový download.html a version.json pro GitHub Pages, opraveno GitHub Actions workflow sestavení APK (odstraněna nefunkční akce setup-android@v3, podpora předinstalovaného Android SDK 36.1 a secrets DEBUG_KEYSTORE_BASE64 / GOOGLE_SERVICES_JSON_BASE64) a podpora přímého odkazu na APK v GitHub Releases."
+  "notes": "Oprava otevření detailu kontejneru/kóje dvojklikem (2× kliknutím/klepnutím) v Mapě areálu v PC/mobilní webové aplikaci i v nativní Android aplikaci."
 }

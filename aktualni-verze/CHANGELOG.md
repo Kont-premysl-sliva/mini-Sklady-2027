@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.32 (19. 12. 2026)
+
+- **Oprava dvojkliku (2× kliknutí/klepnutí) na kontejner v Mapě areálu (PC, mobilní web i Android):**
+  - **Webová aplikace (PC i mobilní PWA):** Opraven problém, kdy první kliknutí okamžitě překreslilo DOM prvky mapy (`renderMapaView`), takže prohlížeč nikdy nespustil událost `dblclick`. Nově se dvojklik / dvojité klepnutí detekuje spolehlivě i přes překreslení a okamžitě otevírá detail kontejneru.
+  - **Android aplikace:** Do plátna **Mapy areálu** přidáno gesto `onDoubleTap`, takže dvojité klepnutí na kontejner otevře přímo jeho kompletní detail (`KojeDetailScreen`), zatímco jedno klepnutí zachovává rychlý panel pozice a stavu.
+
 ## v2.31 (19. 12. 2026)
 
 - **Oprava chyby 404 při bezdrátové aktualizaci Android aplikace z GitHubu:**
