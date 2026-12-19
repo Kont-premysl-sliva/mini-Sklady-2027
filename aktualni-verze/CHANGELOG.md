@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.33 (19. 12. 2026)
+
+- **Automatický přesun zákazníka do REALIZOVANÉ po přiřazení kóje a zobrazení přidělené kóje v detailu (Android i PC/webová PWA):**
+  - Při přiřazení kóje zákazníkovi (ať už z detailu kóje, z přehledu zákazníků, nebo přímo z detailu zákazníka) se stav zákazníka automaticky změní na **`Realizované`** a zákazník se okamžitě přesune ze záložky **Zákazníci → NOVÉ** do **REALIZOVANÉ** (synchronizováno do Firebase Firestore).
+  - V **Detailu zákazníka** (i na kartách a v tabulce zákazníků) se nyní přehledně zobrazuje **Přidělená kóje** (včetně čísla, označení a typu) s přímým proklikem do detailu kóje a možností přiřadit volnou kóji přímo z detailu zákazníka.
+
 ## v2.32 (19. 12. 2026)
 
 - **Oprava dvojkliku (2× kliknutí/klepnutí) na kontejner v Mapě areálu (PC, mobilní web i Android):**

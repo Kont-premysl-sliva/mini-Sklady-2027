@@ -8,20 +8,26 @@ import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -34,7 +40,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AresClient
 import com.example.data.AresSubject
+import com.example.data.STAV_REZERVACE_REALIZOVANE
 import com.example.data.WebOrderParser
+import com.example.data.findAssignedKojeForCustomer
+import com.example.data.formatRezervaceStatusLabel
 import com.example.utils.PdfGenerator
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -45,9 +54,11 @@ import java.util.Locale
 fun RezervaceDetailScreen(
     rezervaceId: String?,
     viewModel: AppViewModel,
+    onNavigateToKojeDetail: (String) -> Unit = {},
     onNavigateBack: () -> Unit
 ) {
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
+    val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervace = rezervaceList.find { it.id == rezervaceId }
 
     if (rezervace == null) {
@@ -77,9 +88,24 @@ fun RezervaceDetailScreen(
     var op by remember(rezervace.id) { mutableStateOf(rezervace.op) }
     var platceDph by remember(rezervace.id) { mutableStateOf(rezervace.platceDph) }
     var stav by remember(rezervace.id) { mutableStateOf(rezervace.stav) }
+    LaunchedEffect(rezervace.stav) {
+        stav = rezervace.stav
+    }
     var datumSchuzky by remember(rezervace.id) { mutableStateOf(rezervace.datumSchuzky) }
     var smlouvaOdeslana by remember(rezervace.id) { mutableStateOf(rezervace.smlouvaOdeslana) }
     var showWebOrderDialog by remember { mutableStateOf(false) }
+    var showAssignKojeDialog by remember { mutableStateOf(false) }
+    var assignKojeQuery by remember { mutableStateOf("") }
+    var assignKojeBusy by remember { mutableStateOf(false) }
+
+    val assignedKoje = remember(kojeList, jmeno, rezervace.jmeno) {
+        findAssignedKojeForCustomer(jmeno.ifBlank { rezervace.jmeno }, kojeList)
+    }
+    val freeKojeList = remember(kojeList) {
+        kojeList
+            .filter { it.stav.equals("Volná", ignoreCase = true) && !it.obsazeno }
+            .sortedWith(compareBy({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni }))
+    }
 
     var aresLoading by remember { mutableStateOf(false) }
     var aresError by remember { mutableStateOf<String?>(null) }
@@ -233,6 +259,98 @@ fun RezervaceDetailScreen(
         )
     }
 
+    if (showAssignKojeDialog) {
+        val filteredFreeKoje = remember(freeKojeList, assignKojeQuery) {
+            val q = assignKojeQuery.trim().lowercase(Locale.getDefault())
+            if (q.isEmpty()) freeKojeList
+            else freeKojeList.filter { k ->
+                k.znaceni.lowercase(Locale.getDefault()).contains(q) ||
+                    k.kod.lowercase(Locale.getDefault()).contains(q) ||
+                    k.typ.lowercase(Locale.getDefault()).contains(q)
+            }
+        }
+        AlertDialog(
+            onDismissRequest = { if (!assignKojeBusy) showAssignKojeDialog = false },
+            icon = { Icon(Icons.Default.Inventory2, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+            title = { Text("Přiřadit volnou kóji") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = assignKojeQuery,
+                        onValueChange = { assignKojeQuery = it },
+                        placeholder = { Text("Hledat kód, označení nebo typ…") },
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("assign_koje_search_input")
+                    )
+                    if (filteredFreeKoje.isEmpty()) {
+                        Text(
+                            text = "Žádná volná kóje neodpovídá filtru.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                            items(filteredFreeKoje, key = { it.id }) { freeKoje ->
+                                ListItem(
+                                    headlineContent = {
+                                        val label = buildString {
+                                            if (freeKoje.kod.isNotBlank()) append("#${freeKoje.kod} ")
+                                            append(freeKoje.znaceni.ifBlank { freeKoje.id })
+                                        }
+                                        Text(label, fontWeight = FontWeight.SemiBold)
+                                    },
+                                    supportingContent = {
+                                        Text("Typ: ${freeKoje.typ.ifBlank { "—" }} • Stav: Volná")
+                                    },
+                                    modifier = Modifier
+                                        .testTag("assign_koje_option_${freeKoje.id}")
+                                        .clickable(enabled = !assignKojeBusy) {
+                                            assignKojeBusy = true
+                                            val currentCustomer = buildUpdatedRezervace()
+                                            viewModel.assignKojeToCustomer(freeKoje, currentCustomer) { ok, err ->
+                                                assignKojeBusy = false
+                                                if (ok) {
+                                                    stav = STAV_REZERVACE_REALIZOVANE
+                                                    if (pozadovanyTyp.isBlank() && freeKoje.typ.isNotBlank()) {
+                                                        pozadovanyTyp = freeKoje.typ
+                                                    }
+                                                    assignKojeQuery = ""
+                                                    showAssignKojeDialog = false
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Kóje ${freeKoje.znaceni} přiřazena • zákazník přesunut do Realizované",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                } else {
+                                                    Toast.makeText(
+                                                        context,
+                                                        "Chyba přiřazení kóje: ${err ?: "zkuste znovu"}",
+                                                        Toast.LENGTH_LONG
+                                                    ).show()
+                                                }
+                                            }
+                                        }
+                                )
+                                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !assignKojeBusy,
+                    onClick = { showAssignKojeDialog = false }
+                ) {
+                    Text("Zavřít")
+                }
+            }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -279,6 +397,133 @@ fun RezervaceDetailScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
+            // Section 0: Přidělená kóje zákazníka
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (assignedKoje.isNotEmpty()) {
+                    MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("customer_assigned_koje_card")
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Inventory2,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                            Text(
+                                text = if (assignedKoje.size > 1) "Přidělené kóje (${assignedKoje.size})" else "Přidělená kóje",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                        Surface(
+                            color = MaterialTheme.colorScheme.primary,
+                            shape = RoundedCornerShape(8.dp)
+                        ) {
+                            Text(
+                                text = formatRezervaceStatusLabel(stav),
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        }
+                    }
+
+                    if (assignedKoje.isEmpty()) {
+                        Text(
+                            text = "Zákazník zatím nemá přidělenou žádnou kóji.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            assignedKoje.forEach { k ->
+                                Surface(
+                                    onClick = { onNavigateToKojeDetail(k.id) },
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surface,
+                                    tonalElevation = 1.dp,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("customer_assigned_koje_item_${k.id}")
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            val title = buildString {
+                                                if (k.kod.isNotBlank()) append("#${k.kod} ")
+                                                append(k.znaceni.ifBlank { k.id })
+                                            }
+                                            Text(
+                                                text = title,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = "Typ: ${k.typ.ifBlank { "—" }} • Stav: ${k.stav}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                        Icon(
+                                            imageVector = Icons.AutoMirrored.Filled.OpenInNew,
+                                            contentDescription = "Otevřít detail kóje",
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    FilledTonalButton(
+                        onClick = {
+                            assignKojeQuery = ""
+                            showAssignKojeDialog = true
+                        },
+                        enabled = freeKojeList.isNotEmpty() && !assignKojeBusy,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("customer_assign_koje_button"),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Add, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            if (assignedKoje.isEmpty()) "Přiřadit volnou kóji (${freeKojeList.size})"
+                            else "Přiřadit další volnou kóji (${freeKojeList.size})"
+                        )
+                    }
+                }
+            }
+
             // Web Order Import shortcut
             FilledTonalButton(
                 onClick = { showWebOrderDialog = true },
@@ -656,7 +901,7 @@ fun RezervaceDetailScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = if (stav == "Dokončena") "Realizovaná (Dokončena)" else stav,
+                        value = formatRezervaceStatusLabel(stav),
                         onValueChange = {},
                         readOnly = true,
                         modifier = Modifier
@@ -676,10 +921,8 @@ fun RezervaceDetailScreen(
                         listOf(
                             "Nová" to "Nová",
                             "Vyřizuje se" to "Vyřizuje se",
-                            "Dokončena" to "Realizovaná (Dokončena)",
-                            "Vyřízeno" to "Vyřízeno",
-                            "Stornována" to "Stornována",
-                            "Storno" to "Storno"
+                            STAV_REZERVACE_REALIZOVANE to STAV_REZERVACE_REALIZOVANE,
+                            "Stornována" to "Stornována"
                         ).forEach { (stavValue, stavLabel) ->
                             DropdownMenuItem(
                                 text = { Text(stavLabel) },

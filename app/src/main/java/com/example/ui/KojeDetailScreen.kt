@@ -915,8 +915,10 @@ fun KojeDetailScreen(
                                                 kontejner = defaultKontejner
                                             )
                                         )
-                                        if (zakaznik.stav == "Nová") {
-                                            viewModel.updateRezervace(zakaznik.copy(stav = "Vyřízeno"))
+                                        if (!com.example.data.isRealizovaneRezervaceStatus(zakaznik.stav)) {
+                                            viewModel.updateRezervace(
+                                                zakaznik.copy(stav = com.example.data.STAV_REZERVACE_REALIZOVANE)
+                                            )
                                         }
                                         zakaznikSearchQuery = ""
                                         showZakaznikDialog = false

@@ -378,5 +378,52 @@ class ExampleUnitTest {
         val worstCasePhotoBytes = perPhotoMax * 5
         assertTrue(worstCasePhotoBytes < 750_000)
     }
+
+    @Test
+    fun customerUnitLinking_promotesNewCustomerToRealizovaneAndFindsAssignedKoje() {
+        assertTrue(com.example.data.isRealizovaneRezervaceStatus("Realizované"))
+        assertTrue(com.example.data.isRealizovaneRezervaceStatus("Dokončena"))
+        assertTrue(com.example.data.isRealizovaneRezervaceStatus("Vyřízeno"))
+        assertFalse(com.example.data.isRealizovaneRezervaceStatus("Nová"))
+        assertEquals("Realizované", com.example.data.formatRezervaceStatusLabel("Realizované"))
+        assertEquals("Realizované", com.example.data.formatRezervaceStatusLabel("Dokončena"))
+
+        val assignedKoje = com.example.data.Koje(
+            id = "koje_001",
+            kod = "001",
+            znaceni = "A01",
+            typ = "M",
+            stav = "Obsazeno",
+            obsazeno = true,
+            najemceJmeno = "Jan Novák",
+            najemci = listOf(NajemceZaznam("Jan Novák", "19.12.2026", "", "Skladový A01"))
+        )
+        val freeKoje = com.example.data.Koje(
+            id = "koje_002",
+            kod = "002",
+            znaceni = "A02",
+            typ = "S",
+            stav = "Volná",
+            obsazeno = false,
+            najemceJmeno = "Jan Novák",
+            najemci = listOf(NajemceZaznam("Jan Novák", "01.01.2025", "01.06.2025", "Skladový A02"))
+        )
+
+        val assigned = com.example.data.findAssignedKojeForCustomer("  jan   novák ", listOf(freeKoje, assignedKoje))
+        assertEquals(1, assigned.size)
+        assertEquals("koje_001", assigned.first().id)
+
+        val novaRez = com.example.data.Rezervace(id = "rez_1", jmeno = "Jan Novák", stav = "Nová")
+        val alreadyRealized = com.example.data.Rezervace(id = "rez_2", jmeno = "Jan Novák", stav = "Realizované")
+        val otherRez = com.example.data.Rezervace(id = "rez_3", jmeno = "Eva Svobodová", stav = "Nová")
+
+        val toPromote = com.example.data.findCustomersToPromoteForKoje(
+            assignedKoje,
+            listOf(novaRez, alreadyRealized, otherRez)
+        )
+        assertEquals(1, toPromote.size)
+        assertEquals("rez_1", toPromote.first().id)
+        assertTrue(com.example.data.findCustomersToPromoteForKoje(freeKoje, listOf(novaRez)).isEmpty())
+    }
 }
 

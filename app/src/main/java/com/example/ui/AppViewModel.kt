@@ -286,13 +286,81 @@ class AppViewModel(
         }
     }
 
+    private suspend fun promoteAssignedCustomersToRealizovane(koje: Koje) {
+        val toPromote = com.example.data.findCustomersToPromoteForKoje(koje, vsechnyRezervace.value)
+        toPromote.forEach { customer ->
+            repository.updateRezervace(
+                customer.copy(stav = com.example.data.STAV_REZERVACE_REALIZOVANE),
+                aktualniUzivatel
+            )
+        }
+    }
+
+    fun assignKojeToCustomer(
+        koje: Koje,
+        rezervace: Rezervace,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val customerName = rezervace.jmeno.trim()
+        val contact = rezervace.telefon.trim().ifBlank { rezervace.email.trim() }
+        val todayStr = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault())
+            .format(java.util.Date())
+        val predanoStr = com.example.data.WebOrderParser.formatMillisToCzDate(rezervace.datumZahajeni)
+            .ifBlank { todayStr }
+        val vracenoStr = com.example.data.WebOrderParser.formatMillisToCzDate(rezervace.ukonceniPronajmu)
+        val defaultKontejner = koje.najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
+            ?: if (koje.znaceni.isNotBlank()) "Skladový ${koje.znaceni}" else ""
+
+        val alreadyHasActiveSameCustomer = koje.najemci.any {
+            it.nazev.trim().equals(customerName, ignoreCase = true) && it.vraceno.isBlank()
+        }
+        val nextNajemci = if (alreadyHasActiveSameCustomer) {
+            com.example.data.sortNajemciWithActiveLast(koje.najemci)
+        } else {
+            com.example.data.sortNajemciWithActiveLast(
+                koje.najemci + com.example.data.NajemceZaznam(
+                    nazev = customerName,
+                    predano = predanoStr,
+                    vraceno = vracenoStr,
+                    kontejner = defaultKontejner
+                )
+            )
+        }
+
+        val updatedKoje = koje.copy(
+            stav = "Obsazeno",
+            obsazeno = true,
+            najemceJmeno = customerName,
+            najemceKontakt = contact.takeIf { it.isNotBlank() },
+            najemci = nextNajemci
+        )
+        val kojeRes = repository.updateKoje(updatedKoje, aktualniUzivatel)
+        if (kojeRes.isFailure) {
+            onResult(false, kojeRes.exceptionOrNull()?.localizedMessage ?: kojeRes.exceptionOrNull()?.message)
+            return@launch
+        }
+
+        val updatedRez = rezervace.copy(
+            stav = com.example.data.STAV_REZERVACE_REALIZOVANE,
+            pozadovanyTyp = rezervace.pozadovanyTyp.ifBlank { koje.typ }
+        )
+        val rezRes = repository.updateRezervace(updatedRez, aktualniUzivatel)
+        onResult(rezRes.isSuccess, rezRes.exceptionOrNull()?.localizedMessage ?: rezRes.exceptionOrNull()?.message)
+    }
+
     fun insertKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
         val res = repository.insertKoje(koje, aktualniUzivatel)
+        if (res.isSuccess) {
+            promoteAssignedCustomersToRealizovane(koje)
+        }
         onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message)
     }
 
     fun updateKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
         val res = repository.updateKoje(koje, aktualniUzivatel)
+        if (res.isSuccess) {
+            promoteAssignedCustomersToRealizovane(koje)
+        }
         onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message)
     }
 

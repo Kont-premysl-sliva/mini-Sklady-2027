@@ -2237,6 +2237,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="m-head"><h3 id="mRezTitle">Nový zákazník / poptávka</h3><button class="m-close" onclick="closeModal('modalRezervace')">&times;</button></div>
         <div class="m-body">
             <input type="hidden" id="fRezId">
+            <div id="fRezAssignedKojeBox" class="hidden" style="margin-bottom:12px;"></div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:6px;background:#f8eef2;border:1px solid #e6ccd7;margin-bottom:12px;">
                 <span style="font-size:12px;font-weight:700;color:var(--wine-900);">Máte text objednávky z webu miniSKLADY.cz?</span>
                 <button type="button" class="btn btn-p btn-sm" onclick="openWebOrderForForm()">📥 Načíst z objednávky webu</button>
@@ -2299,7 +2300,7 @@ tbody tr:hover td { background: #f8e8ed; }
             </div>
             <div class="form-row">
                 <div class="form-grp"><label>Poslední 4 čísla z OP</label><input type="text" id="fRezOp" maxlength="10" placeholder="např. 4821"></div>
-                <div class="form-grp"><label>Stav</label><select id="fRezStav"><option value="Nová">Nová</option><option value="Vyřizuje se">Vyřizuje se</option><option value="Dokončena">Dokončena</option><option value="Stornována">Stornována</option></select></div>
+                <div class="form-grp"><label>Stav</label><select id="fRezStav"><option value="Nová">Nová</option><option value="Vyřizuje se">Vyřizuje se</option><option value="Realizované">Realizované</option><option value="Stornována">Stornována</option></select></div>
             </div>
             <div style="display:flex;gap:18px;flex-wrap:wrap;margin:4px 0 10px;font-size:12.5px;">
                 <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;"><input type="checkbox" id="fRezPlatceDph"> Plátce DPH</label>
@@ -2417,8 +2418,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.32";
-const APP_VERSION_CODE = 33;
+const APP_VERSION = "v2.33";
+const APP_VERSION_CODE = 34;
 const APP_VERSION_DATE = "19.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -5554,15 +5555,15 @@ function renderSubTabs() {
         ];
     } else if (activeView === 'rezervace') {
         const all = appData.rezervace.length;
-        const nov = appData.rezervace.filter(r => r.stav === 'Nová').length;
+        const nov = appData.rezervace.filter(r => !isRealizovaneStav(r.stav) && !isStornoStav(r.stav) && r.stav !== 'Vyřizuje se').length;
         const vyr = appData.rezervace.filter(r => r.stav === 'Vyřizuje se').length;
-        const dok = appData.rezervace.filter(r => r.stav === 'Dokončena' || r.stav === 'Vyřízeno' || r.stav === 'Zpracováno').length;
-        const sto = appData.rezervace.filter(r => r.stav === 'Stornována' || r.stav === 'Storno' || r.stav === 'Zamítnuto').length;
+        const dok = appData.rezervace.filter(r => isRealizovaneStav(r.stav)).length;
+        const sto = appData.rezervace.filter(r => isStornoStav(r.stav)).length;
         items = [
             { key: 'ALL', label: 'VŠE', count: all, cls: '' },
             { key: 'Nová', label: 'NOVÉ', count: nov, cls: '' },
             { key: 'Vyřizuje se', label: 'VYŘIZUJE SE', count: vyr, cls: 'amber' },
-            { key: 'Dokončena', label: 'REALIZOVANÉ', count: dok, cls: 'green' },
+            { key: STAV_REZ_REALIZOVANE, label: 'REALIZOVANÉ', count: dok, cls: 'green' },
             { key: 'Stornována', label: 'ZRUŠENÉ', count: sto, cls: 'muted' }
         ];
     } else if (activeView === 'dashboard') {
@@ -5677,13 +5678,116 @@ function renderStats() {
     if (eSkl) eSkl.textContent = String(appData.rezervace.length);
 }
 
+const STAV_REZ_REALIZOVANE = 'Realizované';
+
+function normalizePersonKey(raw) {
+    return String(raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
+}
+
+function isRealizovaneStav(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    return s === 'realizované' || s === 'realizována' || s === 'realizováno' ||
+        s === 'dokončena' || s === 'dokončeno' || s === 'vyřízeno' || s === 'zpracováno';
+}
+
+function isStornoStav(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    return s === 'stornována' || s === 'stornováno' || s === 'storno' ||
+        s === 'zamítnuto' || s === 'zrušena' || s === 'zrušeno';
+}
+
+function normalizeRezStavValue(raw) {
+    if (isRealizovaneStav(raw)) return STAV_REZ_REALIZOVANE;
+    if (isStornoStav(raw)) return 'Stornována';
+    const trimmed = String(raw || '').trim();
+    return trimmed || 'Nová';
+}
+
+function resolveActiveTenantForKoje(k) {
+    if (!k) return '';
+    const isOccupied = String(k.stav || '').trim().toLowerCase() === 'obsazeno' || Boolean(k.obsazeno);
+    const check = verifyActiveTenant(k.najemci || [], k.najemceJmeno || '', k.stav || 'Volná');
+    const activeFromHistory = String(check?.activeTenant?.nazev || '').trim();
+    if (activeFromHistory && (isOccupied || String(k.stav || '').trim().toLowerCase() !== 'volná')) {
+        return activeFromHistory;
+    }
+    if (isOccupied) return String(k.najemceJmeno || '').trim();
+    return '';
+}
+
+function findAssignedKojeForCustomer(customerName) {
+    const key = normalizePersonKey(customerName);
+    if (!key) return [];
+    return sortKojeBySysNum((appData.koje || []).filter(k => {
+        const activeKey = normalizePersonKey(resolveActiveTenantForKoje(k));
+        return activeKey && activeKey === key;
+    }));
+}
+
+function openAssignedKojeFromCustomerModal(kojeId) {
+    closeModal('modalRezervace');
+    editKoje(kojeId);
+}
+
+function renderRezAssignedKojeBox(customerName, rezId) {
+    const box = document.getElementById('fRezAssignedKojeBox');
+    if (!box) return;
+    if (!rezId) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+    }
+    const assigned = findAssignedKojeForCustomer(customerName);
+    const safeRezId = escapeHtml(sanitizeFsId(rezId, 'rez'));
+    box.classList.remove('hidden');
+    const itemsHtml = assigned.length
+        ? assigned.map(k => {
+            const safeKojeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
+            const codePrefix = k.kod ? `#${escapeHtml(k.kod)} ` : '';
+            const label = `${codePrefix}${escapeHtml(k.znaceni || k.id)}${k.typ ? ` (${escapeHtml(k.typ)})` : ''}`;
+            return `<button type="button" class="btn btn-sm" onclick="openAssignedKojeFromCustomerModal('${safeKojeId}')" style="background:#ffffff;color:#14532d;border:1px solid #86efac;font-weight:800;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;cursor:pointer;">📦 ${label} <span style="font-size:11px;opacity:.75;">↗ Detail kóje</span></button>`;
+        }).join('')
+        : `<span style="font-size:12px;color:#64748b;">Zákazník zatím nemá přidělenou žádnou kóji.</span>`;
+
+    box.innerHTML = `
+        <div style="padding:10px 12px;border-radius:8px;background:${assigned.length ? '#f0fdf4' : '#f8fafc'};border:1px solid ${assigned.length ? '#86efac' : '#cbd5e1'};">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+                <span style="font-size:12px;font-weight:800;color:${assigned.length ? '#166534' : 'var(--wine-900)'};text-transform:uppercase;letter-spacing:.3px;">
+                    📦 ${assigned.length > 1 ? `Přidělené kóje (${assigned.length})` : 'Přidělená kóje'}
+                </span>
+                <button type="button" class="btn btn-p btn-sm" onclick="assignRezToKoje('${safeRezId}', true)">+ Přiřadit volnou kóji</button>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;">${itemsHtml}</div>
+        </div>
+    `;
+}
+
+async function promoteAssignedCustomerToRealizovane(kojeItem) {
+    const activeName = resolveActiveTenantForKoje(kojeItem);
+    const activeKey = normalizePersonKey(activeName);
+    if (!activeKey) return 0;
+    const toPromote = (appData.rezervace || []).filter(r =>
+        normalizePersonKey(r.jmeno) === activeKey && !isRealizovaneStav(r.stav)
+    );
+    if (!toPromote.length) return 0;
+    for (const r of toPromote) {
+        r.stav = STAV_REZ_REALIZOVANE;
+        if (!String(r.pozadovanyTyp || '').trim() && kojeItem.typ) {
+            r.pozadovanyTyp = kojeItem.typ;
+        }
+    }
+    saveLocal();
+    await Promise.all(toPromote.map(r => syncSingleDoc('rezervace', r)));
+    return toPromote.length;
+}
+
 function getStavClass(stav) {
     if (stav === 'Volná') return 'st-volna';
     if (stav === 'Obsazeno') return 'st-obsazeno';
     if (stav === 'Oprava') return 'st-oprava';
     if (stav === 'Nová') return 'st-nova';
     if (stav === 'Vyřizuje se') return 'st-vyrizuje';
-    if (stav === 'Dokončena' || stav === 'Vyřízeno') return 'st-dokoncena';
+    if (isRealizovaneStav(stav)) return 'st-dokoncena';
     return 'st-stornovana';
 }
 
@@ -6240,6 +6344,7 @@ function renderRezervace() {
     const sub = activeSubTab.rezervace || 'ALL';
 
     const list = appData.rezervace.filter(r => {
+        const assignedKoje = findAssignedKojeForCustomer(r.jmeno);
         const mQ = !q ||
             (r.jmeno || '').toLowerCase().includes(q) ||
             (r.adresa || '').toLowerCase().includes(q) ||
@@ -6250,14 +6355,17 @@ function renderRezervace() {
             (r.pozadovanyTyp || '').toLowerCase().includes(q) ||
             (r.delkaNajmu || '').toLowerCase().includes(q) ||
             (r.cena || '').toLowerCase().includes(q) ||
-            (r.zprava || '').toLowerCase().includes(q);
-        const normStav = (r.stav === 'Vyřízeno' || r.stav === 'Zpracováno')
-            ? 'Dokončena'
-            : ((r.stav === 'Storno' || r.stav === 'Zamítnuto') ? 'Stornována' : r.stav);
-        const mT = sub === 'ALL' || normStav === sub;
+            (r.zprava || '').toLowerCase().includes(q) ||
+            assignedKoje.some(k =>
+                (k.znaceni || '').toLowerCase().includes(q) ||
+                (k.kod || '').toLowerCase().includes(q)
+            );
+        const normStav = normalizeRezStavValue(r.stav);
+        const normSub = sub === 'ALL' ? 'ALL' : normalizeRezStavValue(sub);
+        const mT = normSub === 'ALL' || normStav === normSub;
         return mQ && mT;
     });
-    if (sub === 'Dokončena') {
+    if (sub === STAV_REZ_REALIZOVANE || sub === 'Dokončena') {
         list.sort((a, b) => String(a.jmeno || '').localeCompare(String(b.jmeno || ''), 'cs'));
     }
 
@@ -6277,6 +6385,7 @@ function renderRezervace() {
 
     cardsWrap.innerHTML = list.map((r, idx) => {
         const safeId = escapeHtml(sanitizeFsId(r.id, 'rez'));
+        const assignedKoje = findAssignedKojeForCustomer(r.jmeno);
         const contactLine = [r.telefon || 'bez tel.', r.email || 'bez e-mailu'].join(' • ');
         const odIso = formatMillisToIsoDate(r.datumZahajeni);
         const doIso = formatMillisToIsoDate(r.ukonceniPronajmu);
@@ -6286,21 +6395,31 @@ function renderRezervace() {
             ? `IČO: ${r.ico}${r.dic ? ` • DIČ: ${r.dic}` : ''}${r.platceDph ? ' • Plátce DPH' : ''}`
             : '';
         const hasKojeTyp = Boolean(String(r.pozadovanyTyp || '').trim());
-        const kojeBadgeText = hasKojeTyp ? `KÓJE ${escapeHtml(r.pozadovanyTyp)}` : 'ČEKÁ NA KÓJI';
+        const kojeBadgeText = assignedKoje.length
+            ? `PŘIDĚLENÁ: ${escapeHtml(assignedKoje.map(k => (k.kod ? '#' + k.kod + ' ' : '') + (k.znaceni || k.id)).join(', '))}`
+            : (hasKojeTyp ? `KÓJE ${escapeHtml(r.pozadovanyTyp)}` : 'ČEKÁ NA KÓJI');
+        const assignedLinksHtml = assignedKoje.length
+            ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;">` + assignedKoje.map(k => {
+                const safeKId = escapeHtml(sanitizeFsId(k.id, 'koje'));
+                const lbl = `${k.kod ? '#' + escapeHtml(k.kod) + ' ' : ''}${escapeHtml(k.znaceni || k.id)}${k.typ ? ' (' + escapeHtml(k.typ) + ')' : ''}`;
+                return `<button type="button" onclick="editKoje('${safeKId}')" style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:800;cursor:pointer;">📦 Přidělená kóje: ${lbl}</button>`;
+            }).join('') + `</div>`
+            : '';
         return `
             <div class="p-card">
                 <div class="p-card-hdr">
                     <span class="p-card-num">${idx + 1}</span>
                     <span class="p-card-code">${kojeBadgeText}</span>
                     <select class="p-hdr-sel status ${getStavClass(r.stav)}" onchange="changeRezStav('${safeId}', this.value)">
-                        <option value="Nová" ${r.stav==='Nová'?'selected':''}>NOVÁ</option>
+                        <option value="Nová" ${(!isRealizovaneStav(r.stav)&&!isStornoStav(r.stav)&&r.stav!=='Vyřizuje se')?'selected':''}>NOVÁ</option>
                         <option value="Vyřizuje se" ${r.stav==='Vyřizuje se'?'selected':''}>VYŘIZUJE SE</option>
-                        <option value="Dokončena" ${(r.stav==='Dokončena'||r.stav==='Vyřízeno'||r.stav==='Zpracováno')?'selected':''}>REALIZOVÁNA</option>
-                        <option value="Stornována" ${(r.stav==='Stornována'||r.stav==='Storno'||r.stav==='Zamítnuto')?'selected':''}>ZRUŠENA</option>
+                        <option value="${STAV_REZ_REALIZOVANE}" ${isRealizovaneStav(r.stav)?'selected':''}>REALIZOVANÉ</option>
+                        <option value="Stornována" ${isStornoStav(r.stav)?'selected':''}>ZRUŠENA</option>
                     </select>
                 </div>
                 <div class="p-card-body">
                     <div class="p-card-title">${escapeHtml(r.jmeno)}</div>
+                    ${assignedLinksHtml}
                     ${companyLine ? `<div class="p-card-meta" style="color:var(--wine-800);font-weight:700;">🏢 ${escapeHtml(companyLine)}</div>` : ''}
                     ${r.adresa ? `<div class="p-card-meta" style="color:var(--ink);">📍 ${escapeHtml(r.adresa)}</div>` : ''}
                     <div class="p-card-meta">${escapeHtml(contactLine)}</div>
@@ -6320,6 +6439,7 @@ function renderRezervace() {
 
     tb.innerHTML = list.map(r => {
         const safeId = escapeHtml(sanitizeFsId(r.id, 'rez'));
+        const assignedKoje = findAssignedKojeForCustomer(r.jmeno);
         const odIso = formatMillisToIsoDate(r.datumZahajeni);
         const doIso = formatMillisToIsoDate(r.ukonceniPronajmu);
         const dateRange = (odIso || doIso) ? `${odIso || '...'} → ${doIso || 'neurčito'}` : '';
@@ -6327,9 +6447,16 @@ function renderRezervace() {
             ? `IČO: ${r.ico}${r.dic ? ` • DIČ: ${r.dic}` : ''}`
             : '';
         const hasKojeTyp = Boolean(String(r.pozadovanyTyp || '').trim());
-        const badgeHtml = hasKojeTyp
+        const assignedTableHtml = assignedKoje.length
+            ? assignedKoje.map(k => {
+                const safeKId = escapeHtml(sanitizeFsId(k.id, 'koje'));
+                const lbl = `${k.kod ? '#' + escapeHtml(k.kod) + ' ' : ''}${escapeHtml(k.znaceni || k.id)}${k.typ ? ' (' + escapeHtml(k.typ) + ')' : ''}`;
+                return `<button type="button" onclick="editKoje('${safeKId}')" style="display:inline-block;margin:2px 4px 2px 0;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:800;cursor:pointer;">📦 ${lbl}</button>`;
+            }).join('')
+            : '';
+        const badgeHtml = assignedTableHtml || (hasKojeTyp
             ? `<span class="badge badge-obsazeno">Kóje ${escapeHtml(r.pozadovanyTyp)}</span>`
-            : `<span class="badge badge-oprava">Čeká na kóji</span>`;
+            : `<span class="badge badge-oprava">Čeká na kóji</span>`);
         return `
         <tr>
             <td>
@@ -6349,10 +6476,10 @@ function renderRezervace() {
             </td>
             <td>
                 <select onchange="changeRezStav('${safeId}', this.value)" style="padding:4px 6px;font-size:11.5px;border-radius:4px;border:1px solid var(--border);font-weight:700;">
-                    <option value="Nová" ${r.stav==='Nová'?'selected':''}>Nová</option>
+                    <option value="Nová" ${(!isRealizovaneStav(r.stav)&&!isStornoStav(r.stav)&&r.stav!=='Vyřizuje se')?'selected':''}>Nová</option>
                     <option value="Vyřizuje se" ${r.stav==='Vyřizuje se'?'selected':''}>Vyřizuje se</option>
-                    <option value="Dokončena" ${(r.stav==='Dokončena'||r.stav==='Vyřízeno'||r.stav==='Zpracováno')?'selected':''}>Dokončena</option>
-                    <option value="Stornována" ${(r.stav==='Stornována'||r.stav==='Storno'||r.stav==='Zamítnuto')?'selected':''}>Stornována</option>
+                    <option value="${STAV_REZ_REALIZOVANE}" ${isRealizovaneStav(r.stav)?'selected':''}>Realizované</option>
+                    <option value="Stornována" ${isStornoStav(r.stav)?'selected':''}>Stornována</option>
                 </select>
             </td>
             <td style="white-space:nowrap;">
@@ -6479,7 +6606,7 @@ function inlineChangeKojeSklad(id, newSkladId) {
     logAction("Přesun", `Kóje ${k.znaceni} přesunuta do jiného skladu`, currentPcActor());
 }
 
-function inlineChangeKojeStav(id, newStav) {
+async function inlineChangeKojeStav(id, newStav) {
     const k = appData.koje.find(x => x.id === id); if (!k) return;
     k.stav = newStav;
     k.obsazeno = newStav === 'Obsazeno';
@@ -6490,7 +6617,10 @@ function inlineChangeKojeStav(id, newStav) {
             k.najemceKontakt = (prompt("Telefon:") || "").trim();
         }
     }
-    saveLocal(); render(); syncSingleDoc('koje', k);
+    saveLocal();
+    await syncSingleDoc('koje', k);
+    await promoteAssignedCustomerToRealizovane(k);
+    render();
     logAction("Stav", `Kóje ${k.znaceni} -> ${newStav}`, currentPcActor());
 }
 
@@ -6568,6 +6698,8 @@ async function saveKoje() {
                 return;
             }
         }
+        const promotedCount = await promoteAssignedCustomerToRealizovane(item);
+        if (promotedCount > 0) render();
         closeModal('modalKoje');
         await logAction(i >= 0 ? "Úprava" : "Přidání", `Kóje #${sysCode} ${znaceni}`, currentPcActor());
     } finally {
@@ -7147,9 +7279,10 @@ function editRezervace(id) {
     document.getElementById('fRezOp').value = r.op || '';
     document.getElementById('fRezPlatceDph').checked = Boolean(r.platceDph);
     document.getElementById('fRezSmlouva').checked = Boolean(r.smlouvaOdeslana);
-    document.getElementById('fRezStav').value = r.stav === 'Vyřízeno' ? 'Dokončena' : (r.stav === 'Storno' ? 'Stornována' : (r.stav || 'Nová'));
+    document.getElementById('fRezStav').value = normalizeRezStavValue(r.stav);
     document.getElementById('fRezZprava').value = r.zprava || '';
     document.getElementById('mRezTitle').textContent = "Detail zákazníka";
+    renderRezAssignedKojeBox(r.jmeno || '', r.id);
     openModal('modalRezervace');
 }
 
@@ -7163,24 +7296,50 @@ async function delRezervace(id) {
 
 async function changeRezStav(id, s) {
     const r = appData.rezervace.find(x => x.id === id); if (!r) return;
-    r.stav = s; saveLocal(); render();
+    r.stav = normalizeRezStavValue(s); saveLocal(); render();
     await syncSingleDoc('rezervace', r);
 }
 
-async function assignRezToKoje(rezId) {
+async function assignRezToKoje(rezId, refreshModal = false) {
     const r = appData.rezervace.find(x => x.id === rezId); if (!r) return;
-    const vol = appData.koje.filter(k => k.stav === 'Volná');
+    const vol = sortKojeBySysNum(appData.koje.filter(k => k.stav === 'Volná' && !k.obsazeno));
     if (!vol.length) return alert("Bohužel není volná žádná kóje.");
-    const sel = prompt(`Přiřadit kóji pro ${r.jmeno}:\n` + vol.map((k, i) => `${i+1}. Kóje ${k.znaceni} (Typ ${k.typ})`).join('\n'), "1");
+    const sel = prompt(`Přiřadit kóji pro ${r.jmeno}:\n` + vol.map((k, i) => `${i+1}. ${k.kod ? '#' + k.kod + ' ' : ''}${k.znaceni} (Typ ${k.typ})`).join('\n'), "1");
     const idx = parseInt(sel, 10) - 1;
     if (isNaN(idx) || idx < 0 || idx >= vol.length) return;
     const t = vol[idx];
-    t.stav = 'Obsazeno'; t.obsazeno = true; t.najemceJmeno = r.jmeno; t.najemceKontakt = r.telefon || r.email;
-    r.stav = 'Dokončena';
+    const customerName = String(r.jmeno || '').trim();
+    t.stav = 'Obsazeno';
+    t.obsazeno = true;
+    t.najemceJmeno = customerName;
+    t.najemceKontakt = r.telefon || r.email || '';
+    const existingList = Array.isArray(t.najemci) ? [...t.najemci] : [];
+    const alreadyActive = existingList.some(n =>
+        normalizePersonKey(n.nazev) === normalizePersonKey(customerName) && !String(n.vraceno || '').trim()
+    );
+    if (!alreadyActive && customerName) {
+        const lastKont = existingList.length ? (existingList[existingList.length - 1].kontejner || '') : '';
+        existingList.push({
+            nazev: customerName,
+            predano: formatMillisCz(r.datumZahajeni) || formatTodayCz(),
+            vraceno: formatMillisCz(r.ukonceniPronajmu) || '',
+            kontejner: lastKont || (t.znaceni ? ('Skladový ' + t.znaceni) : '')
+        });
+    }
+    t.najemci = sortNajemciWithActiveLast(existingList);
+    r.stav = STAV_REZ_REALIZOVANE;
+    if (!String(r.pozadovanyTyp || '').trim() && t.typ) {
+        r.pozadovanyTyp = t.typ;
+    }
     saveLocal(); render();
+    if (refreshModal) {
+        const stavEl = document.getElementById('fRezStav');
+        if (stavEl) stavEl.value = STAV_REZ_REALIZOVANE;
+        renderRezAssignedKojeBox(customerName, r.id);
+    }
     await Promise.all([syncSingleDoc('koje', t), syncSingleDoc('rezervace', r)]);
-    await logAction("Přiřazení", `Kóje ${t.znaceni} -> ${r.jmeno}`, currentPcActor());
-    alert(`Kóje ${t.znaceni} byla úspěšně přiřazena klientovi ${r.jmeno}.`);
+    await logAction("Přiřazení", `Kóje ${t.znaceni} -> ${r.jmeno} (${STAV_REZ_REALIZOVANE})`, currentPcActor());
+    alert(`Kóje ${t.znaceni} byla přiřazena zákazníkovi ${r.jmeno}. Zákazník byl přesunut do sekce REALIZOVANÉ.`);
 }
 
 async function runAiParse() {
@@ -7466,6 +7625,8 @@ function closeModal(id) {
         document.getElementById('fRezZprava').value = '';
         document.getElementById('fRezStav').value = 'Nová';
         document.getElementById('mRezTitle').textContent = 'Nový zákazník / poptávka';
+        const assignedBox = document.getElementById('fRezAssignedKojeBox');
+        if (assignedBox) { assignedBox.classList.add('hidden'); assignedBox.innerHTML = ''; }
     }
 }
 function toggleTenant() {

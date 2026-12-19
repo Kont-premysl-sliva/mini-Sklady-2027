@@ -215,6 +215,9 @@ private fun AuthenticatedAppNavigation(
             RezervaceDetailScreen(
                 rezervaceId = id,
                 viewModel = viewModel,
+                onNavigateToKojeDetail = { kojeId ->
+                    navController.navigate("detail/$kojeId")
+                },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

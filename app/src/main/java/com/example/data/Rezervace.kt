@@ -46,6 +46,81 @@ data class Rezervace(
     }
 }
 
+const val STAV_REZERVACE_REALIZOVANE = "Realizované"
+
+fun isRealizovaneRezervaceStatus(raw: String): Boolean {
+    return raw.trim().lowercase(Locale.ROOT) in setOf(
+        "realizované",
+        "realizována",
+        "realizováno",
+        "dokončena",
+        "dokončeno",
+        "vyřízeno",
+        "zpracováno"
+    )
+}
+
+fun isStornoRezervaceStatus(raw: String): Boolean {
+    return raw.trim().lowercase(Locale.ROOT) in setOf(
+        "storno",
+        "zamítnuto",
+        "stornována",
+        "stornováno",
+        "zrušena",
+        "zrušeno"
+    )
+}
+
+fun formatRezervaceStatusLabel(raw: String): String {
+    return when {
+        isRealizovaneRezervaceStatus(raw) -> STAV_REZERVACE_REALIZOVANE
+        raw.isBlank() -> "Nová"
+        else -> raw
+    }
+}
+
+private fun normalizePersonKey(raw: String?): String {
+    return raw.orEmpty()
+        .trim()
+        .replace(Regex("\\s+"), " ")
+        .lowercase(Locale.ROOT)
+}
+
+fun resolveActiveTenantNameForKoje(koje: Koje): String {
+    val isOccupied = koje.stav.equals("Obsazeno", ignoreCase = true) || koje.obsazeno
+    val activeFromHistory = verifyActiveTenant(koje.najemci, koje.najemceJmeno.orEmpty(), koje.stav)
+        .activeTenant
+        ?.nazev
+        ?.trim()
+        .orEmpty()
+    if (activeFromHistory.isNotEmpty() && (isOccupied || !koje.stav.equals("Volná", ignoreCase = true))) {
+        return activeFromHistory
+    }
+    if (isOccupied) {
+        return koje.najemceJmeno.orEmpty().trim()
+    }
+    return ""
+}
+
+fun findAssignedKojeForCustomer(customerName: String, kojeList: List<Koje>): List<Koje> {
+    val targetKey = normalizePersonKey(customerName)
+    if (targetKey.isEmpty()) return emptyList()
+    return kojeList.filter { k ->
+        val activeKey = normalizePersonKey(resolveActiveTenantNameForKoje(k))
+        activeKey.isNotEmpty() && activeKey == targetKey
+    }.sortedWith(
+        compareBy<Koje>({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni })
+    )
+}
+
+fun findCustomersToPromoteForKoje(koje: Koje, rezervaceList: List<Rezervace>): List<Rezervace> {
+    val activeKey = normalizePersonKey(resolveActiveTenantNameForKoje(koje))
+    if (activeKey.isEmpty()) return emptyList()
+    return rezervaceList.filter { r ->
+        normalizePersonKey(r.jmeno) == activeKey && !isRealizovaneRezervaceStatus(r.stav)
+    }
+}
+
 data class ParsedWebOrder(
     val rezervace: Rezervace,
     val matchedFieldsCount: Int,

@@ -40,8 +40,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.AresClient
+import com.example.data.Koje
 import com.example.data.Rezervace
 import com.example.data.WebOrderParser
+import com.example.data.findAssignedKojeForCustomer
+import com.example.data.formatRezervaceStatusLabel
+import com.example.data.isRealizovaneRezervaceStatus
+import com.example.data.isStornoRezervaceStatus
 import java.text.Collator
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -420,26 +425,25 @@ fun RezervaceScreen(
     var hasAutoPickedTab by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
+    val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val czechCollator = remember { Collator.getInstance(Locale("cs", "CZ")).apply { strength = Collator.PRIMARY } }
 
-    fun normalizedStatus(raw: String): String = raw.trim().lowercase(Locale.ROOT)
-    fun isRealizovaneStatus(raw: String): Boolean = normalizedStatus(raw) in setOf(
-        "vyřízeno", "zpracováno", "dokončena", "dokončeno", "realizována", "realizováno"
-    )
-    fun isStornoStatus(raw: String): Boolean = normalizedStatus(raw) in setOf(
-        "storno", "zamítnuto", "stornována", "stornováno", "zrušena", "zrušeno"
-    )
+    val assignedKojeByCustomerId = remember(rezervaceList, kojeList) {
+        rezervaceList.associate { r ->
+            r.id to findAssignedKojeForCustomer(r.jmeno, kojeList)
+        }
+    }
 
     val realizovaneList = remember(rezervaceList, czechCollator) {
         rezervaceList
-            .filter { isRealizovaneStatus(it.stav) }
+            .filter { isRealizovaneRezervaceStatus(it.stav) }
             .sortedWith { a, b -> czechCollator.compare(a.jmeno, b.jmeno) }
     }
     val stornoList = remember(rezervaceList) {
-        rezervaceList.filter { isStornoStatus(it.stav) }
+        rezervaceList.filter { isStornoRezervaceStatus(it.stav) }
     }
     val noveList = remember(rezervaceList) {
-        rezervaceList.filter { !isRealizovaneStatus(it.stav) && !isStornoStatus(it.stav) }
+        rezervaceList.filter { !isRealizovaneRezervaceStatus(it.stav) && !isStornoRezervaceStatus(it.stav) }
     }
 
     val nonNewCount = remember(rezervaceList) {
@@ -506,10 +510,11 @@ fun RezervaceScreen(
         else -> rezervaceList
     }
 
-    val filteredRezervace = remember(tabFiltered, searchQuery) {
+    val filteredRezervace = remember(tabFiltered, searchQuery, assignedKojeByCustomerId) {
         val q = searchQuery.trim().lowercase(Locale.getDefault())
         if (q.isEmpty()) tabFiltered
         else tabFiltered.filter { r ->
+            val assignedUnits = assignedKojeByCustomerId[r.id].orEmpty()
             r.jmeno.lowercase(Locale.getDefault()).contains(q) ||
                 r.adresa.lowercase(Locale.getDefault()).contains(q) ||
                 r.ico.lowercase(Locale.getDefault()).contains(q) ||
@@ -518,7 +523,11 @@ fun RezervaceScreen(
                 r.email.lowercase(Locale.getDefault()).contains(q) ||
                 r.pozadovanyTyp.lowercase(Locale.getDefault()).contains(q) ||
                 r.cena.lowercase(Locale.getDefault()).contains(q) ||
-                r.zprava.lowercase(Locale.getDefault()).contains(q)
+                r.zprava.lowercase(Locale.getDefault()).contains(q) ||
+                assignedUnits.any { k ->
+                    k.znaceni.lowercase(Locale.getDefault()).contains(q) ||
+                        k.kod.lowercase(Locale.getDefault()).contains(q)
+                }
         }
     }
 
@@ -717,7 +726,11 @@ fun RezervaceScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(filteredRezervace, key = { it.id.ifBlank { it.datumVytvoreni.toString() } }) { rezervace ->
-                            RezervaceCard(rezervace, dateTimeFormat) {
+                            RezervaceCard(
+                                rezervace = rezervace,
+                                assignedKoje = assignedKojeByCustomerId[rezervace.id].orEmpty(),
+                                dateTimeFormat = dateTimeFormat
+                            ) {
                                 onNavigateToDetail(rezervace.id)
                             }
                         }
@@ -892,10 +905,12 @@ private fun ParsedPreviewRow(label: String, value: String) {
 @Composable
 fun RezervaceCard(
     rezervace: Rezervace,
+    assignedKoje: List<Koje>,
     dateTimeFormat: SimpleDateFormat,
     onClick: () -> Unit
 ) {
     val isNova = rezervace.stav == "Nová"
+    val statusLabel = formatRezervaceStatusLabel(rezervace.stav)
 
     Card(
         onClick = onClick,
@@ -944,12 +959,34 @@ fun RezervaceCard(
                         shape = RoundedCornerShape(6.dp)
                     ) {
                         Text(
-                            text = if (rezervace.stav == "Dokončena") "Realizovaná" else rezervace.stav,
+                            text = statusLabel,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
                             color = MaterialTheme.colorScheme.onError,
                             style = MaterialTheme.typography.labelSmall
                         )
                     }
+                }
+            }
+
+            if (assignedKoje.isNotEmpty()) {
+                val assignedSummary = assignedKoje.joinToString(", ") { k ->
+                    buildString {
+                        if (k.kod.isNotBlank()) append("#${k.kod} ")
+                        append(k.znaceni.ifBlank { k.id })
+                        if (k.typ.isNotBlank()) append(" (${k.typ})")
+                    }
+                }
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text(
+                        text = "Přidělená kóje: $assignedSummary",
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
                 }
             }
 
