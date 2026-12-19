@@ -16,7 +16,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.AREAL_KOJE_CATALOG
 import com.example.data.Koje
 
 import androidx.compose.ui.draw.clip
@@ -62,8 +61,7 @@ fun DashboardScreen(
     val uriHandler = androidx.compose.ui.platform.LocalUriHandler.current
     val isConnected by viewModel.isFirebaseConnected.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
-    val isSeedingAreal by viewModel.isSeedingAreal.collectAsStateWithLifecycle()
-    val missingArealCount by viewModel.missingArealCount.collectAsStateWithLifecycle()
+    val githubUpdate by viewModel.githubUpdateState.collectAsStateWithLifecycle()
 
     if (showConfirmFreeAllDialog) {
         AlertDialog(
@@ -225,31 +223,6 @@ fun DashboardScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    val arealTotal = AREAL_KOJE_CATALOG.size
-                    val arealMaxCode = arealTotal.toString().padStart(3, '0')
-                    OutlinedButton(
-                        onClick = {
-                            viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
-                                if (ok) {
-                                    android.widget.Toast.makeText(
-                                        context,
-                                        "Nahráno / aktualizováno $count kójí areálu (001–$arealMaxCode)",
-                                        android.widget.Toast.LENGTH_SHORT
-                                    ).show()
-                                } else {
-                                    android.widget.Toast.makeText(context, "Chyba: ${err ?: "selhalo"}", android.widget.Toast.LENGTH_SHORT).show()
-                                }
-                            }
-                        },
-                        modifier = Modifier.fillMaxWidth().testTag("seed_areal_65_button")
-                    ) {
-                        Icon(Icons.Default.Map, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Nahrát $arealTotal kójí areálu (001–$arealMaxCode)")
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-
                     OutlinedButton(
                         onClick = {
                             showFirebaseConfigDialog = false
@@ -277,6 +250,37 @@ fun DashboardScreen(
                         Spacer(modifier = Modifier.width(6.dp))
                         Text("Označit všechny obsazené jako volné ($occupiedCount)")
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = { viewModel.checkGitHubLatestVersion(manual = true) },
+                        enabled = !githubUpdate.isChecking,
+                        modifier = Modifier.fillMaxWidth().testTag("check_github_version_button")
+                    ) {
+                        Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            when {
+                                githubUpdate.isChecking -> "Kontroluji GitHub..."
+                                githubUpdate.isUpdateAvailable -> "Nová verze na GitHubu (${githubUpdate.latestInfo?.version ?: ""})"
+                                githubUpdate.latestInfo != null -> "GitHub aktuální (${githubUpdate.latestInfo?.version ?: ""}) • Zkontrolovat"
+                                else -> "Zkontrolovat nejnovější verzi na GitHubu"
+                            }
+                        )
+                    }
+                    if (githubUpdate.isUpdateAvailable && githubUpdate.latestInfo != null) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Button(
+                            onClick = {
+                                showFirebaseConfigDialog = false
+                                uriHandler.openUri(githubUpdate.latestInfo!!.downloadPageUrl)
+                            },
+                            modifier = Modifier.fillMaxWidth().testTag("open_github_update_from_dialog_button")
+                        ) {
+                            Text("Otevřít nejnovější verzi (${githubUpdate.latestInfo!!.version})")
+                        }
+                    }
                 }
             },
             confirmButton = {
@@ -297,7 +301,16 @@ fun DashboardScreen(
                     Spacer(modifier = Modifier.height(6.dp))
                     Text("Pro neblokované Google přihlášení a živou synchronizaci s Firebase spusťte PC verzi přes online HTTPS adresu (lze nainstalovat jako ikonu na plochu Chrome PWA), nebo si přímo v aplikaci jedním kliknutím stáhněte lokální spouštěč Spustit_Minisklady.bat (Windows) do stejné složky.")
                     Spacer(modifier = Modifier.height(10.dp))
-                    Text("Kliknutím na tlačítko níže si soubor minisklady_pc.html pošlete e-mailem, na Disk nebo nasdílíte do PC.", style = MaterialTheme.typography.bodySmall)
+                    Text("Kliknutím na tlačítko níže si soubor minisklady_pc.html pošlete e-mailem, na Disk nebo nasdílíte do PC, případně otevřete přímo nejnovější verzi na GitHub Pages.", style = MaterialTheme.typography.bodySmall)
+                    Spacer(modifier = Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = {
+                            uriHandler.openUri(com.example.data.GitHubVersionChecker.GITHUB_PAGES_BASE_URL)
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("open_pc_github_pages_button")
+                    ) {
+                        Text("Otevřít živou PC verzi na GitHubu")
+                    }
                 }
             },
             confirmButton = {
@@ -633,70 +646,66 @@ fun DashboardScreen(
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
 
-            if (isSeedingAreal || missingArealCount > 0) {
-                item {
+            if (githubUpdate.isUpdateAvailable && !githubUpdate.isDismissed && githubUpdate.latestInfo != null) {
+                val info = githubUpdate.latestInfo!!
+                item(key = "github_update_banner") {
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
                         shape = RoundedCornerShape(12.dp),
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("github_update_banner")
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
+                        Column(modifier = Modifier.padding(12.dp)) {
                             Row(
+                                modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                if (isSeedingAreal) {
-                                    CircularProgressIndicator(
-                                        modifier = Modifier.size(20.dp),
-                                        strokeWidth = 2.5.dp
-                                    )
-                                } else {
-                                    Icon(
-                                        imageVector = Icons.Default.Map,
-                                        contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onSecondaryContainer
-                                    )
-                                }
-                                val arealTotal = AREAL_KOJE_CATALOG.size
-                                val arealMaxCode = arealTotal.toString().padStart(3, '0')
-                                Text(
-                                    text = if (isSeedingAreal) {
-                                        "Vytvářím a usazuji $arealTotal kójí areálu (001–$arealMaxCode) do mapy..."
-                                    } else {
-                                        "V mapě areálu chybí $missingArealCount z $arealTotal kójí podle schématu (001–$arealMaxCode)."
-                                    },
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                            }
-                            if (!isSeedingAreal) {
-                                val arealTotal = AREAL_KOJE_CATALOG.size
-                                val arealMaxCode = arealTotal.toString().padStart(3, '0')
-                                Button(
-                                    onClick = {
-                                        viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
-                                            android.widget.Toast.makeText(
-                                                context,
-                                                if (ok) "Vytvořeno / usazeno $count kójí areálu (001–$arealMaxCode)"
-                                                else "Chyba: ${err ?: "selhalo"}",
-                                                android.widget.Toast.LENGTH_SHORT
-                                            ).show()
-                                        }
-                                    },
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .testTag("dashboard_seed_areal_banner_button")
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Default.GridOn, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Vytvořit a usadit $arealTotal kójí (001–$arealMaxCode)")
+                                    Icon(
+                                        imageVector = Icons.Default.SystemUpdate,
+                                        contentDescription = "Aktualizace z GitHubu",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text(
+                                        text = "Nová verze na GitHubu: ${info.version}",
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
                                 }
+                                IconButton(
+                                    onClick = { viewModel.dismissGitHubUpdateBanner() },
+                                    modifier = Modifier.testTag("dismiss_github_update_banner")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = "Zavřít upozornění",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                }
+                            }
+                            if (info.notes.isNotBlank()) {
+                                Text(
+                                    text = info.notes,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    maxLines = 2
+                                )
+                                Spacer(modifier = Modifier.height(8.dp))
+                            }
+                            Button(
+                                onClick = { uriHandler.openUri(info.downloadPageUrl) },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("open_github_update_button")
+                            ) {
+                                Text("Načíst nejnovější verzi z GitHubu")
                             }
                         }
                     }

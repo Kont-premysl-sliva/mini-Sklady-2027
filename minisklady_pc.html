@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Minisklady v2.24 - Správa kójí</title>
+<title>Minisklady v2.27 - Správa kójí</title>
 <meta name="theme-color" content="#d32f2f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -1381,6 +1381,19 @@ tbody tr:hover td { background: #f8e8ed; }
     padding: 1px 0;
     border-top: 1px solid rgba(31, 41, 55, 0.25);
 }
+.area-map-photo-dot {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #16a34a;
+    border: 1.5px solid #ffffff;
+    box-shadow: 0 0 0 1px rgba(22, 101, 52, 0.45);
+    pointer-events: none;
+    z-index: 4;
+}
 .areal-seed-banner {
     display: flex;
     align-items: center;
@@ -1990,6 +2003,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
+                <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
                 <button class="btn btn-out" onclick="location.reload()">Obnovit stránku</button>
             </div>
             <div style="margin-top:14px;padding:12px;background:var(--wine-50);border-radius:6px;border:1px solid var(--border-light);font-size:12px;color:var(--muted);">
@@ -1998,6 +2012,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <div style="margin-top:3px;"><strong>Cílové Firebase User ID:</strong> <code>8ca5hFqacLbZpdqhD2ArV8klsBj2</code> <span id="fbUidMatchBadge" style="margin-left:6px;font-weight:700;"></span></div>
                 <div style="margin-top:3px;"><strong>Přihlášené Firebase User ID:</strong> <code id="fbCurrentUidCode">nepřihlášen</code></div>
                 <div id="syncDetailInfo" style="margin-top:4px;"><strong>Stav synchronizace:</strong> čekám na přihlášení Google účtem...</div>
+                <div id="githubUpdateInfo" style="margin-top:4px;"><strong>GitHub aktualizace:</strong> kontroluji nejnovější verzi při spuštění...</div>
                 <div id="runtimeEnvInfo" style="margin-top:6px;font-size:11.5px;"></div>
             </div>
         </div>
@@ -2120,12 +2135,17 @@ tbody tr:hover td { background: #f8e8ed; }
 
             <!-- 4 PHOTOS + CROP/ZOOM/ROTATE EDITOR -->
             <div class="form-grp">
-                <label>Fotografie kóje (max 4 — lze ořezat, zvětšit i otočit, synchronizuje se do mobilu)</label>
-                <input type="file" id="fKojeFotoSlotInput" accept="image/*" style="display:none;" onchange="handleKojeFotoSlotSelect(event)">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                    <label style="margin:0;">Fotografie kóje (max 4 — lze ořezat, zvětšit i otočit, synchronizuje se do mobilu)</label>
+                    <button type="button" class="btn btn-p btn-sm" onclick="triggerNextKojeFotoCamera()">Vyfotit z mobilu</button>
+                </div>
+                <div id="kojePhotoBusyHint" class="hidden" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:6px;">Zpracovávám fotografii...</div>
+                <input type="file" id="fKojeFotoSlotInput" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
+                <input type="file" id="fKojeFotoCameraInput" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
                 <div id="kojeFotosGrid" class="koje-fotos-grid"></div>
             </div>
         </div>
-        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalKoje')">Zrušit</button><button class="btn btn-p" onclick="saveKoje()">Uložit kóji</button></div>
+        <div class="m-foot"><button type="button" class="btn btn-out" onclick="closeModal('modalKoje')">Zrušit</button><button type="button" class="btn btn-p" id="btnSaveKojeModal" onclick="saveKoje()">Uložit kóji</button></div>
     </div>
 </div>
 
@@ -2395,8 +2415,11 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.24";
-const APP_VERSION_DATE = "18.12.2026";
+const APP_VERSION = "v2.28";
+const APP_VERSION_CODE = 29;
+const APP_VERSION_DATE = "19.12.2026";
+const GITHUB_PAGES_URL = "https://kont-premysl-sliva.github.io/mini-Sklady-2027/";
+const GITHUB_RAW_VERSION_URL = "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json";
 const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
 const EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2";
 const FIRESTORE_DATABASE_ID = "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804";
@@ -2696,9 +2719,10 @@ let displayMode = 'cards';
 let db = null;
 let isFbActive = false;
 const MAX_KOJE_PHOTOS = 4;
-const MAX_KOJE_PHOTO_CHARS = 175000;
+const MAX_KOJE_PHOTO_CHARS = 135000;
 let currentKojeFotos = ["", "", "", ""];
 let activeKojeFotoSlot = 0;
+let kojePhotoBusyCount = 0;
 let currentSkladImage = "";
 let currentKojeNajemci = [];
 let pendingZakaznikKontakt = "";
@@ -2709,12 +2733,12 @@ function normalizeFotografie(rawList, fallbackSingle) {
         for (const item of rawList) {
             if (out.length >= MAX_KOJE_PHOTOS) break;
             const s = safeImageUrl(item);
-            if (s && s.length <= 200000) out.push(s);
+            if (s && s.length <= 165000) out.push(s);
         }
     }
     if (!out.length && fallbackSingle) {
         const fb = safeImageUrl(fallbackSingle);
-        if (fb && fb.length <= 200000) out.push(fb);
+        if (fb && fb.length <= 165000) out.push(fb);
     }
     return out;
 }
@@ -3026,15 +3050,18 @@ function openLightboxFromEl(el) {
 }
 
 function compressCanvasToLimit(srcCanvas, maxChars = MAX_KOJE_PHOTO_CHARS) {
-    const qualities = [0.78, 0.66, 0.54, 0.42];
+    const qualities = [0.78, 0.66, 0.54, 0.42, 0.32];
     let cur = srcCanvas;
-    for (let pass = 0; pass < 4; pass++) {
+    let bestUrl = '';
+    for (let pass = 0; pass < 8; pass++) {
         for (const q of qualities) {
             const url = cur.toDataURL('image/jpeg', q);
+            if (!bestUrl || url.length < bestUrl.length) bestUrl = url;
             if (url.length <= maxChars) return url;
         }
-        const nextW = Math.max(120, Math.round(cur.width * 0.78));
-        const nextH = Math.max(120, Math.round(cur.height * 0.78));
+        if (cur.width <= 64 && cur.height <= 64) break;
+        const nextW = Math.max(64, Math.round(cur.width * 0.75));
+        const nextH = Math.max(64, Math.round(cur.height * 0.75));
         const nextCanvas = document.createElement('canvas');
         nextCanvas.width = nextW;
         nextCanvas.height = nextH;
@@ -3044,30 +3071,93 @@ function compressCanvasToLimit(srcCanvas, maxChars = MAX_KOJE_PHOTO_CHARS) {
         nctx.drawImage(cur, 0, 0, nextW, nextH);
         cur = nextCanvas;
     }
-    return cur.toDataURL('image/jpeg', 0.42);
+    return bestUrl || cur.toDataURL('image/jpeg', 0.32);
 }
 
-function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_PHOTO_CHARS) {
-    const reader = new FileReader();
-    reader.onload = function(e) {
-        const img = new Image();
-        img.onload = function() {
-            let w = img.width, h = img.height;
-            if (w > maxWidth || h > maxWidth) {
-                if (w > h) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
-                else { w = Math.round((w * maxWidth) / h); h = maxWidth; }
-            }
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff';
-            ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-            callback(compressCanvasToLimit(canvas, maxChars));
-        };
-        img.src = e.target.result;
+function setKojePhotoBusy(delta) {
+    kojePhotoBusyCount = Math.max(0, kojePhotoBusyCount + delta);
+    const hint = document.getElementById('kojePhotoBusyHint');
+    if (hint) hint.classList.toggle('hidden', kojePhotoBusyCount === 0);
+}
+
+async function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_PHOTO_CHARS, onError) {
+    const drawToLimitedDataUrl = (source, srcW, srcH) => {
+        let w = srcW || maxWidth;
+        let h = srcH || maxWidth;
+        if (w > maxWidth || h > maxWidth) {
+            if (w > h) { h = Math.max(1, Math.round((h * maxWidth) / w)); w = maxWidth; }
+            else { w = Math.max(1, Math.round((w * maxWidth) / h)); h = maxWidth; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, w, h);
+        ctx.drawImage(source, 0, 0, w, h);
+        return compressCanvasToLimit(canvas, maxChars);
     };
-    reader.readAsDataURL(file);
+
+    try {
+        if (typeof createImageBitmap === 'function') {
+            try {
+                const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                try {
+                    callback(drawToLimitedDataUrl(bmp, bmp.width, bmp.height));
+                    return;
+                } finally {
+                    if (typeof bmp.close === 'function') bmp.close();
+                }
+            } catch (_) {
+                // Fall back to ObjectURL / Image decoding below
+            }
+        }
+
+        const loadViaImage = (srcUrl, revokeAfter) => new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = function() {
+                try {
+                    resolve(drawToLimitedDataUrl(img, img.naturalWidth || img.width, img.naturalHeight || img.height));
+                } catch (err) {
+                    reject(err);
+                } finally {
+                    if (revokeAfter) URL.revokeObjectURL(srcUrl);
+                }
+            };
+            img.onerror = function() {
+                if (revokeAfter) URL.revokeObjectURL(srcUrl);
+                reject(new Error('Nepodařilo se dekódovat vybraný obrázek.'));
+            };
+            img.src = srcUrl;
+        });
+
+        if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+            try {
+                const objUrl = URL.createObjectURL(file);
+                const out = await loadViaImage(objUrl, true);
+                callback(out);
+                return;
+            } catch (_) {
+                // Fall back to FileReader below
+            }
+        }
+
+        const dataSrc = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = (e) => resolve(e.target.result);
+            reader.onerror = () => reject(new Error('Nepodařilo se přečíst soubor z disku nebo galerie.'));
+            reader.readAsDataURL(file);
+        });
+        const out = await loadViaImage(dataSrc, false);
+        callback(out);
+    } catch (err) {
+        console.error('compressImageFile error:', err);
+        if (typeof onError === 'function') {
+            onError(err);
+        } else {
+            alert('Nepodařilo se zpracovat fotografii: ' + (err?.message || 'zkuste jiný snímek.'));
+        }
+    }
 }
 
 function renderKojeFotosGrid() {
@@ -3086,7 +3176,8 @@ function renderKojeFotosGrid() {
                     </div>
                     <div class="foto-slot-actions">
                         <button type="button" class="btn btn-p btn-sm" onclick="openPhotoEditor(${i})">Upravit</button>
-                        <button type="button" class="btn btn-out btn-sm" onclick="triggerKojeFotoSlot(${i})">Nahradit</button>
+                        <button type="button" class="btn btn-out btn-sm" onclick="triggerKojeFotoCamera(${i})" title="Vyfotit fotoaparátem mobilu">Vyfotit</button>
+                        <button type="button" class="btn btn-out btn-sm" onclick="triggerKojeFotoSlot(${i})">Soubor</button>
                         <button type="button" class="btn btn-danger btn-sm" onclick="removeKojeFotoSlot(${i})">Smazat</button>
                     </div>
                 </div>
@@ -3097,8 +3188,12 @@ function renderKojeFotosGrid() {
                     <div class="foto-slot-stage" onclick="triggerKojeFotoSlot(${i})" title="Kliknutím nahrajete fotografii">
                         <div class="foto-slot-empty">
                             <strong>${label}</strong>
-                            <span>+ Přidat fotografii</span>
+                            <span>+ Přidat ze souboru</span>
                         </div>
+                    </div>
+                    <div class="foto-slot-actions">
+                        <button type="button" class="btn btn-p btn-sm" onclick="triggerKojeFotoCamera(${i})">Vyfotit</button>
+                        <button type="button" class="btn btn-out btn-sm" onclick="triggerKojeFotoSlot(${i})">Soubor</button>
                     </div>
                 </div>
             `;
@@ -3113,13 +3208,32 @@ function triggerKojeFotoSlot(slotIdx) {
     if (inp) { inp.value = ''; inp.click(); }
 }
 
-function handleKojeFotoSlotSelect(event) {
-    const file = event.target.files[0]; if (!file) return;
+function triggerKojeFotoCamera(slotIdx) {
+    activeKojeFotoSlot = Math.max(0, Math.min(MAX_KOJE_PHOTOS - 1, slotIdx));
+    const inp = document.getElementById('fKojeFotoCameraInput');
+    if (inp) { inp.value = ''; inp.click(); }
+}
+
+function triggerNextKojeFotoCamera() {
+    const idx = currentKojeFotos.findIndex(x => !String(x || '').trim());
+    triggerKojeFotoCamera(idx >= 0 ? idx : 0);
+}
+
+async function handleKojeFotoSlotSelect(event) {
+    const inputEl = event.target;
+    const file = inputEl?.files?.[0];
+    if (!file) return;
     const slotIdx = activeKojeFotoSlot;
-    compressImageFile(file, 720, function(dataUrl) {
-        currentKojeFotos[slotIdx] = dataUrl;
-        renderKojeFotosGrid();
-    }, MAX_KOJE_PHOTO_CHARS);
+    setKojePhotoBusy(1);
+    try {
+        await compressImageFile(file, 720, function(dataUrl) {
+            currentKojeFotos[slotIdx] = dataUrl;
+            renderKojeFotosGrid();
+        }, MAX_KOJE_PHOTO_CHARS);
+    } finally {
+        setKojePhotoBusy(-1);
+        if (inputEl) inputEl.value = '';
+    }
 }
 
 function removeKojeFotoSlot(slotIdx) {
@@ -3131,6 +3245,7 @@ function removeKojeFotoSlot(slotIdx) {
 function resetAllKojeFotos() {
     currentKojeFotos = ["", "", "", ""];
     const inp = document.getElementById('fKojeFotoSlotInput'); if (inp) inp.value = "";
+    const camInp = document.getElementById('fKojeFotoCameraInput'); if (camInp) camInp.value = "";
     renderKojeFotosGrid();
 }
 
@@ -3914,27 +4029,200 @@ async function installPwaApp() {
     }
 }
 
+let swRegistrationRef = null;
+let lastGitHubCheckTs = 0;
+
+function compareSemverStrings(a, b) {
+    const parse = (s) => String(s || '').trim().replace(/^v/i, '').split('.').map(p => parseInt(p, 10) || 0);
+    const pa = parse(a);
+    const pb = parse(b);
+    const len = Math.max(pa.length, pb.length);
+    for (let i = 0; i < len; i++) {
+        const va = pa[i] || 0;
+        const vb = pb[i] || 0;
+        if (va !== vb) return va > vb ? 1 : -1;
+    }
+    return 0;
+}
+
+function isRemoteGitHubVersionNewer(remoteCode, remoteVer) {
+    const rc = Number(remoteCode) || 0;
+    if (rc > 0 && APP_VERSION_CODE > 0 && rc !== APP_VERSION_CODE) {
+        return rc > APP_VERSION_CODE;
+    }
+    return compareSemverStrings(remoteVer, APP_VERSION) > 0;
+}
+
+function updateGitHubVersionUi(msg) {
+    const el = document.getElementById('githubUpdateInfo');
+    if (el) el.innerHTML = '<strong>GitHub aktualizace:</strong> ' + escapeHtml(msg);
+}
+
+function isGitHubPagesOrigin() {
+    return (window.location.hostname || '').toLowerCase().endsWith('github.io');
+}
+
+async function purgeCachesAndReloadFromGitHub(versionKey) {
+    try {
+        if ('caches' in window) {
+            const keys = await caches.keys();
+            await Promise.all(keys.map(k => caches.delete(k)));
+        }
+        if (swRegistrationRef) {
+            await swRegistrationRef.update().catch(() => {});
+            if (swRegistrationRef.waiting) {
+                swRegistrationRef.waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+        }
+    } catch (_) {}
+    const nextUrl = new URL(window.location.href);
+    nextUrl.searchParams.set('_ghv', String(versionKey || Date.now()));
+    window.location.replace(nextUrl.toString());
+}
+
+async function checkGitHubLatestVersion(manual = false) {
+    const now = Date.now();
+    if (!manual && (now - lastGitHubCheckTs) < 45000) return;
+    lastGitHubCheckTs = now;
+
+    if (swRegistrationRef) {
+        swRegistrationRef.update().catch(() => {});
+    }
+
+    const onGhPages = isGitHubPagesOrigin();
+    const endpoints = onGhPages
+        ? ['./aktualni-verze/version.json?t=' + now]
+        : [
+            GITHUB_PAGES_URL + 'aktualni-verze/version.json?t=' + now,
+            GITHUB_RAW_VERSION_URL + '?t=' + now
+        ];
+
+    if (manual) {
+        updateGitHubVersionUi('Kontroluji nejnovější verzi na GitHubu...');
+    }
+
+    let remote = null;
+    for (const url of endpoints) {
+        try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && (data.versionCode || data.version || data.versionName)) {
+                remote = data;
+                break;
+            }
+        } catch (_) {}
+    }
+
+    if (!remote) {
+        updateGitHubVersionUi('Offline — běží lokální verze ' + APP_VERSION + ' (kód ' + APP_VERSION_CODE + ').');
+        if (manual && onGhPages) {
+            await purgeCachesAndReloadFromGitHub('manual_' + now);
+        }
+        return;
+    }
+
+    const remoteVer = String(remote.version || ('v' + (remote.versionName || ''))).trim() || APP_VERSION;
+    const remoteCode = Number(remote.versionCode) || 0;
+    const remoteKey = remoteVer + '_' + remoteCode;
+    const nowFmt = new Date().toLocaleTimeString('cs-CZ');
+
+    if (isRemoteGitHubVersionNewer(remoteCode, remoteVer)) {
+        updateGitHubVersionUi('Nalezena novější verze ' + remoteVer + ' (kód ' + remoteCode + ') na GitHubu!');
+        if (onGhPages) {
+            const alreadyTried = sessionStorage.getItem('minisklady_gh_auto_reloaded');
+            if (manual || alreadyTried !== remoteKey) {
+                sessionStorage.setItem('minisklady_gh_auto_reloaded', remoteKey);
+                showSyncBanner('Načítám z GitHubu nejnovější verzi ' + remoteVer + '...', { warn: true });
+                await purgeCachesAndReloadFromGitHub(remoteCode || now);
+                return;
+            }
+            showSyncBanner('Na GitHubu je připravena nová verze ' + remoteVer + '. Klikněte pro načtení.', {
+                warn: true,
+                primaryLabel: 'Načíst ' + remoteVer,
+                onPrimary: () => purgeCachesAndReloadFromGitHub(remoteCode || Date.now())
+            });
+        } else {
+            showSyncBanner('Na GitHubu je novější verze ' + remoteVer + ' (aktuálně běží ' + APP_VERSION + ').', {
+                warn: true,
+                primaryLabel: 'Otevřít ' + remoteVer + ' z GitHubu',
+                onPrimary: () => window.open(GITHUB_PAGES_URL, '_blank', 'noopener,noreferrer')
+            });
+        }
+        return;
+    }
+
+    // Already on latest version served by GitHub Pages
+    try { sessionStorage.removeItem('minisklady_gh_auto_reloaded'); } catch (_) {}
+    updateGitHubVersionUi('Aktuální nejnovější verze z GitHubu: ' + APP_VERSION + ' (ověřeno ' + nowFmt + ')');
+    if (manual && onGhPages) {
+        await purgeCachesAndReloadFromGitHub('refresh_' + now);
+    }
+}
+
 function initPwaSupport() {
     updateRuntimeEnvUi();
-    if (isFileProtocol()) return;
+    // Clean temporary cache-bust query parameter so URL stays clean
+    try {
+        const curUrl = new URL(window.location.href);
+        if (curUrl.searchParams.has('_ghv')) {
+            curUrl.searchParams.delete('_ghv');
+            window.history.replaceState({}, document.title, curUrl.pathname + curUrl.search + curUrl.hash);
+        }
+    } catch (_) {}
 
-    window.addEventListener('beforeinstallprompt', (e) => {
-        e.preventDefault();
-        deferredPwaPrompt = e;
-        updatePwaInstallButtons();
-    });
-
-    window.addEventListener('appinstalled', () => {
-        deferredPwaPrompt = null;
-        updatePwaInstallButtons();
-        updateSyncInfoText('Minisklady byly úspěšně nainstalovány jako aplikace v Google Chrome.');
-    });
-
-    if ('serviceWorker' in navigator && isSecureBrowserOrigin()) {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch((err) => {
-            console.warn('Service Worker registration notice:', err);
+    if (!isFileProtocol()) {
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPwaPrompt = e;
+            updatePwaInstallButtons();
         });
+
+        window.addEventListener('appinstalled', () => {
+            deferredPwaPrompt = null;
+            updatePwaInstallButtons();
+            updateSyncInfoText('Minisklady byly úspěšně nainstalovány jako aplikace v Google Chrome.');
+        });
+
+        if ('serviceWorker' in navigator && isSecureBrowserOrigin()) {
+            const hadController = Boolean(navigator.serviceWorker.controller);
+            navigator.serviceWorker.addEventListener('controllerchange', () => {
+                if (!hadController) return;
+                const lastSwReload = Number(sessionStorage.getItem('minisklady_sw_reloaded_ts') || '0');
+                if (Date.now() - lastSwReload > 15000) {
+                    sessionStorage.setItem('minisklady_sw_reloaded_ts', String(Date.now()));
+                    window.location.reload();
+                }
+            });
+
+            navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((reg) => {
+                swRegistrationRef = reg;
+                reg.update().catch(() => {});
+                if (reg.waiting) {
+                    reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+                }
+                reg.addEventListener('updatefound', () => {
+                    const installing = reg.installing;
+                    if (!installing) return;
+                    installing.addEventListener('statechange', () => {
+                        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+                            installing.postMessage({ type: 'SKIP_WAITING' });
+                        }
+                    });
+                });
+            }).catch((err) => {
+                console.warn('Service Worker registration notice:', err);
+            });
+        }
     }
+
+    // Always check GitHub for the latest version on startup and when returning to the app
+    checkGitHubLatestVersion(false);
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+            checkGitHubLatestVersion(false);
+        }
+    });
 }
 
 function openChromeLaunchModal() {
@@ -3995,6 +4283,8 @@ function buildWindowsLauncherScript() {
         marker,
         '$ErrorActionPreference = \'Stop\'',
         '$rootDir = [System.IO.Path]::GetFullPath($env:MS_ROOT_DIR)',
+        '$githubHtmlUrl = \'https://kont-premysl-sliva.github.io/mini-Sklady-2027/minisklady_pc.html\'',
+        '$githubRawHtmlUrl = \'https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/minisklady_pc.html\'',
         '$candidates = @(\'minisklady_pc.html\', \'minisklady.html\', \'index.html\')',
         '$entryFile = $null',
         'foreach ($f in $candidates) {',
@@ -4004,9 +4294,24 @@ function buildWindowsLauncherScript() {
         '    $anyHtml = Get-ChildItem -LiteralPath $rootDir -Filter \'*minisklady*.html\' -File | Select-Object -First 1',
         '    if ($anyHtml) { $entryFile = $anyHtml.Name }',
         '}',
-        'if (-not $entryFile) {',
-        '    Write-Host \'CHYBA: Ve slozce nebyl nalezen soubor minisklady_pc.html!\' -ForegroundColor Red',
-        '    Write-Host "Umistete Spustit_Minisklady.bat do stejne slozky jako minisklady_pc.html ($rootDir)."',
+        'if (-not $entryFile) { $entryFile = \'minisklady_pc.html\' }',
+        '$targetPath = Join-Path $rootDir $entryFile',
+        'Write-Host \'Kontroluji a stahuji nejnovejsi verzi Minisklady z GitHubu...\' -ForegroundColor Cyan',
+        '$updatedFromGitHub = $false',
+        '$ts = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()',
+        'foreach ($remoteUrl in @("$githubHtmlUrl`?t=$ts", "$githubRawHtmlUrl`?t=$ts")) {',
+        '    try {',
+        '        $resp = Invoke-WebRequest -Uri $remoteUrl -TimeoutSec 5 -UseBasicParsing -Headers @{ \'Cache-Control\' = \'no-cache\' } -ErrorAction Stop',
+        '        if ($resp.Content -and $resp.Content.Contains(\'APP_VERSION\') -and $resp.Content.Contains(\'MINISKLADY\')) {',
+        '            [System.IO.File]::WriteAllText($targetPath, $resp.Content, [System.Text.UTF8Encoding]::new($false))',
+        '            $updatedFromGitHub = $true',
+        '            Write-Host "Nejnovejsi verze nactena z GitHubu ($entryFile)." -ForegroundColor Green',
+        '            break',
+        '        }',
+        '    } catch { }',
+        '}',
+        'if (-not $updatedFromGitHub -and -not (Test-Path -LiteralPath $targetPath)) {',
+        '    Write-Host \'CHYBA: Nepodarilo se stahnout minisklady_pc.html z GitHubu a lokalni soubor neexistuje!\' -ForegroundColor Red',
         '    exit 1',
         '}',
         'function Open-InChrome([string]$url) {',
@@ -4378,7 +4683,16 @@ async function syncSingleDoc(collectionName, item) {
             : (collectionName === 'koje' ? buildKojePayload : buildRezervacePayload);
 
         if (known) {
-            await fbSdk.updateDoc(ref, buildFn(item, false));
+            try {
+                await fbSdk.updateDoc(ref, buildFn(item, false));
+            } catch (updErr) {
+                if (updErr?.code === 'not-found' || String(updErr?.message || '').includes('No document to update')) {
+                    await fbSdk.setDoc(ref, buildFn(item, true));
+                    fbKnownIds[collectionName]?.add(id);
+                } else {
+                    throw updErr;
+                }
+            }
         } else {
             await fbSdk.setDoc(ref, buildFn(item, true));
             fbKnownIds[collectionName]?.add(id);
@@ -4952,9 +5266,31 @@ async function markAllCustomersAsNew(onlyIfNotMigratedV223 = false, showAlerts =
     }
 }
 function saveLocal() {
-    const str = JSON.stringify(appData);
-    localStorage.setItem('minisklady_data', str);
-    localStorage.setItem('minisklady_backup_ts', String(Date.now()));
+    try {
+        const str = JSON.stringify(appData);
+        localStorage.setItem('minisklady_data', str);
+        localStorage.setItem('minisklady_backup_ts', String(Date.now()));
+    } catch (err) {
+        console.warn('localStorage quota exceeded, saving compact offline cache without inline photos:', err);
+        try {
+            const compact = {
+                ...appData,
+                sklady: (appData.sklady || []).map(s => ({
+                    ...s,
+                    obrazekUri: (s.obrazekUri && String(s.obrazekUri).length <= 4096) ? s.obrazekUri : ''
+                })),
+                koje: (appData.koje || []).map(k => ({
+                    ...k,
+                    fotografie: Array.isArray(k.fotografie) ? k.fotografie.filter(u => String(u || '').length <= 4096) : [],
+                    obrazekUri: (k.obrazekUri && String(k.obrazekUri).length <= 4096) ? k.obrazekUri : ''
+                }))
+            };
+            localStorage.setItem('minisklady_data', JSON.stringify(compact));
+            localStorage.setItem('minisklady_backup_ts', String(Date.now()));
+        } catch (err2) {
+            console.warn('Compact localStorage save also skipped:', err2);
+        }
+    }
     updateBackupBadge();
 }
 function updateBackupBadge() {
@@ -5458,6 +5794,7 @@ function renderFloorPlan(filteredList, selectedSkladId) {
     const obs = units.filter(k => k.stav === 'Obsazeno').length;
     const vol = units.filter(k => k.stav === 'Volná').length;
     const opr = units.filter(k => k.stav === 'Oprava').length;
+    const withPhotoCount = units.filter(k => normalizeFotografie(k.fotografie, k.obrazekUri).length > 0).length;
     const pct = total ? Math.round((obs / total) * 100) : 0;
 
     let maxX = MAPA_DEFAULT_WIDTH;
@@ -5505,13 +5842,16 @@ function renderFloorPlan(filteredList, selectedSkladId) {
         const safeId = escapeHtml(k.id);
         const tenantLbl = (k.stav === 'Obsazeno' && k.najemceJmeno) ? k.najemceJmeno : `${uw}×${uh}`;
         const hasFlagF = String(k.popis || '').toLowerCase().includes('příznak f');
+        const photoCount = normalizeFotografie(k.fotografie, k.obrazekUri).length;
+        const hasPhoto = photoCount > 0;
         const showSub = !hasFlagF && (uw * pxPerUnit >= 54 && uh * pxPerUnit >= 32);
         const sysPrefix = k.kod ? (k.kod + ' / ') : '';
         return `
             <div class="area-map-unit ${stCls} ${isSel ? 'selected' : ''}"
                  data-koje-id="${safeId}"
                  style="left:${ux * pxPerUnit}px;top:${uy * pxPerUnit}px;width:${uw * pxPerUnit}px;height:${uh * pxPerUnit}px;"
-                 title="${escapeHtml(sysPrefix + k.znaceni)}${k.najemceJmeno ? '\n' + escapeHtml(k.najemceJmeno) : ''}${k.popis ? '\n' + escapeHtml(k.popis) : ''}\nX:${ux}, Y:${uy} • Rozměr ${uw}×${uh} (${escapeHtml(k.stav)})">
+                 title="${escapeHtml(sysPrefix + k.znaceni)}${k.najemceJmeno ? '\n' + escapeHtml(k.najemceJmeno) : ''}${k.popis ? '\n' + escapeHtml(k.popis) : ''}\nX:${ux}, Y:${uy} • Rozměr ${uw}×${uh} (${escapeHtml(k.stav)})${hasPhoto ? `\nFoto doplněno (${photoCount}×)` : ''}">
+                ${hasPhoto ? `<span class="area-map-photo-dot" aria-label="Foto doplněno"></span>` : ''}
                 <span class="area-map-unit-code">${escapeHtml(k.znaceni)}</span>
                 ${showSub ? `<span class="area-map-unit-sub">${escapeHtml(tenantLbl)}</span>` : ''}
                 ${hasFlagF ? `<span class="area-map-unit-flag-f">F</span>` : ''}
@@ -5541,10 +5881,11 @@ function renderFloorPlan(filteredList, selectedSkladId) {
     ` : '';
 
     const selKoje = areaMapSelectedId ? appData.koje.find(k => k.id === areaMapSelectedId) : null;
+    const selPhotoCount = selKoje ? normalizeFotografie(selKoje.fotografie, selKoje.obrazekUri).length : 0;
     const inspectorHtml = selKoje ? `
         <div class="area-map-inspector">
             <strong style="color:var(--wine-900);">${selKoje.kod ? ('#' + escapeHtml(selKoje.kod) + ' / ') : ''}${escapeHtml(selKoje.znaceni)}</strong>
-            <span style="color:var(--muted);">(${escapeHtml(selKoje.stav)}${selKoje.najemceJmeno ? ' • ' + escapeHtml(selKoje.najemceJmeno) : ''})</span>
+            <span style="color:var(--muted);">(${escapeHtml(selKoje.stav)}${selKoje.najemceJmeno ? ' • ' + escapeHtml(selKoje.najemceJmeno) : ''}${selPhotoCount > 0 ? ' • Foto: ' + selPhotoCount + '×' : ''})</span>
             <label>X <input type="number" id="amInspX" step="${MAPA_GRID_STEP}" min="0" max="20000" value="${selKoje.mapaX ?? 0}"></label>
             <label>Y <input type="number" id="amInspY" step="${MAPA_GRID_STEP}" min="0" max="20000" value="${selKoje.mapaY ?? 0}"></label>
             <label>Vel. X <input type="number" id="amInspW" step="${MAPA_GRID_STEP}" min="50" max="5000" value="${effectiveMapaSirka(selKoje)}"></label>
@@ -5569,6 +5910,7 @@ function renderFloorPlan(filteredList, selectedSkladId) {
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#a6f4a8;"></span> Obsazeno: ${obs}</span>
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#ece7ee;"></span> Volná: ${vol}</span>
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#f4bcc6;"></span> Oprava: ${opr}</span>
+                    <span class="area-map-legend-pill" title="Zelená tečka v levém horním rohu kóje znamená, že má doplněnou alespoň jednu fotografii"><span class="area-map-swatch" style="background:#16a34a;border-radius:50%;border:1.5px solid #ffffff;box-shadow:0 0 0 1px #166534;"></span> Foto: ${withPhotoCount}</span>
                     <span class="area-map-legend-pill">Obsazenost ${pct}%</span>
                     <button type="button" class="btn btn-out btn-sm" onclick="seedArealKojeToFirestore(true, true)" title="Vytvořit / obnovit všech ${arealTotal} kójí areálu (001–${arealMaxCode})">Nahrát ${arealTotal} kójí (001–${arealMaxCode})</button>
                     <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;margin:0 4px;">
@@ -5967,6 +6309,9 @@ function openContractForKoje(kojeId, autoPrint) {
 
 /* ===== CRUD ACTIONS ===== */
 async function saveKoje() {
+    if (kojePhotoBusyCount > 0) {
+        return alert("Počkejte prosím, fotografie se ještě zpracovává...");
+    }
     const existingId = document.getElementById('fKojeId').value;
     const znaceni = document.getElementById('fKojeZnaceni').value.trim();
     if (!znaceni) return alert("Zadejte označení kóje.");
@@ -6008,12 +6353,34 @@ async function saveKoje() {
         mapaSirka,
         mapaVyska
     };
-    if (i >= 0) appData.koje[i] = item; else appData.koje.push(item);
-    sortKojeBySysNum(appData.koje);
-    saveLocal();
-    closeModal('modalKoje'); render();
-    await syncSingleDoc('koje', item);
-    await logAction(i >= 0 ? "Úprava" : "Přidání", `Kóje #${sysCode} ${znaceni}`, currentPcActor());
+
+    const saveBtn = document.getElementById('btnSaveKojeModal');
+    const prevBtnText = saveBtn ? saveBtn.textContent : '';
+    if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Ukládám...';
+    }
+    try {
+        if (i >= 0) appData.koje[i] = item; else appData.koje.push(item);
+        sortKojeBySysNum(appData.koje);
+        saveLocal();
+        render();
+
+        if (fbCurrentUser && fbSdk && fbDb) {
+            const synced = await syncSingleDoc('koje', item);
+            if (!synced) {
+                alert('Nepodařilo se uložit kóji (včetně fotografií) do Firebase Firestore:\n' + (lastSyncError || 'zkontrolujte připojení nebo přihlášení Google účtem.'));
+                return;
+            }
+        }
+        closeModal('modalKoje');
+        await logAction(i >= 0 ? "Úprava" : "Přidání", `Kóje #${sysCode} ${znaceni}`, currentPcActor());
+    } finally {
+        if (saveBtn) {
+            saveBtn.disabled = false;
+            saveBtn.textContent = prevBtnText || 'Uložit kóji';
+        }
+    }
 }
 
 function editKoje(id) {

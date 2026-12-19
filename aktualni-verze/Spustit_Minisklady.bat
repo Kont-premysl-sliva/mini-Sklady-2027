@@ -14,6 +14,8 @@ exit /b
 ###POWERSHELL_START###
 $ErrorActionPreference = 'Stop'
 $rootDir = [System.IO.Path]::GetFullPath($env:MS_ROOT_DIR)
+$githubHtmlUrl = 'https://kont-premysl-sliva.github.io/mini-Sklady-2027/minisklady_pc.html'
+$githubRawHtmlUrl = 'https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/minisklady_pc.html'
 
 # Find the Minisklady HTML file in the same folder
 $candidates = @('minisklady_pc.html', 'minisklady.html', 'index.html')
@@ -29,10 +31,32 @@ if (-not $entryFile) {
     if ($anyHtml) { $entryFile = $anyHtml.Name }
 }
 if (-not $entryFile) {
-    Write-Host ''
-    Write-Host 'CHYBA: Ve slozce nebyl nalezen soubor minisklady_pc.html!' -ForegroundColor Red
-    Write-Host "Umistete soubor Spustit_Minisklady.bat do stejne slozky jako minisklady_pc.html ($rootDir)."
-    exit 1
+    $entryFile = 'minisklady_pc.html'
+}
+
+# Always pull the latest version from GitHub on startup (falls back to local file if offline)
+$targetPath = Join-Path $rootDir $entryFile
+Write-Host 'Kontroluji a stahuji nejnovejsi verzi Minisklady z GitHubu...' -ForegroundColor Cyan
+$updatedFromGitHub = $false
+$ts = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+foreach ($remoteUrl in @("$githubHtmlUrl`?t=$ts", "$githubRawHtmlUrl`?t=$ts")) {
+    try {
+        $resp = Invoke-WebRequest -Uri $remoteUrl -TimeoutSec 5 -UseBasicParsing -Headers @{ 'Cache-Control' = 'no-cache' } -ErrorAction Stop
+        if ($resp.Content -and $resp.Content.Contains('APP_VERSION') -and $resp.Content.Contains('MINISKLADY')) {
+            [System.IO.File]::WriteAllText($targetPath, $resp.Content, [System.Text.UTF8Encoding]::new($false))
+            $updatedFromGitHub = $true
+            Write-Host "Nejnovejsi verze uspesne nactena z GitHubu ($entryFile)." -ForegroundColor Green
+            break
+        }
+    } catch { }
+}
+if (-not $updatedFromGitHub) {
+    if (-not (Test-Path -LiteralPath $targetPath)) {
+        Write-Host ''
+        Write-Host 'CHYBA: Nepodarilo se stahnout minisklady_pc.html z GitHubu a lokalni soubor neexistuje!' -ForegroundColor Red
+        exit 1
+    }
+    Write-Host 'Offline nebo GitHub nedostupny - pouzivam lokalni kopii.' -ForegroundColor Yellow
 }
 
 function Open-InChrome([string]$url) {

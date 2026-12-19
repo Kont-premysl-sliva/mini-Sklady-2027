@@ -1,7 +1,9 @@
 package com.example
 
 import com.example.data.NajemceZaznam
+import com.example.data.hasPhoto
 import com.example.data.parseCzDateToMillis
+import com.example.data.photoCount
 import com.example.data.sortNajemciWithActiveLast
 import com.example.data.verifyActiveTenant
 import org.junit.Assert.*
@@ -134,70 +136,17 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun arealKojeCatalog_has144NonOverlappingUnitsNumbered001To144() {
-        val catalog = com.example.data.AREAL_KOJE_CATALOG
-        assertEquals(144, catalog.size)
-
-        // Sequential system numbers 001..144 & unique names
-        val names = mutableSetOf<String>()
-        catalog.forEachIndexed { idx, k ->
-            val expectedCode = (idx + 1).toString().padStart(3, '0')
-            assertEquals("koje_$expectedCode", k.id)
-            assertEquals(expectedCode, k.kod)
-            assertTrue("Duplicate name ${k.znaceni}", names.add(k.znaceni))
-            assertTrue("Popisek nesmí být prázdný pro ${k.znaceni}", k.popis.isNotBlank())
-            assertNotNull(k.mapaX)
-            assertNotNull(k.mapaY)
-            assertNotNull(k.mapaSirka)
-            assertNotNull(k.mapaVyska)
-            assertEquals(0, k.mapaX!! % 200)
-            assertEquals(0, k.mapaY!! % 200)
-            assertEquals(0, k.mapaSirka!! % 200)
-            assertEquals(0, k.mapaVyska!! % 200)
-            assertTrue("mapaX out of rules bounds for ${k.znaceni}", k.mapaX!! in 0..20000)
-            assertTrue("mapaY out of rules bounds for ${k.znaceni}", k.mapaY!! in 0..20000)
-            assertEquals("Kóje ${k.znaceni} má začínat jako Volná", "Volná", k.stav)
-            assertFalse("Kóje ${k.znaceni} nemá být obsazená", k.obsazeno)
-            assertNull("Kóje ${k.znaceni} nemá mít předvyplněného nájemce", k.najemceJmeno)
-        }
-
-        // Left-side & right-side spot checks matching attachments
-        assertEquals("SKLAD. KON994051-4", catalog[0].znaceni)
-        assertEquals("Volná", catalog[0].stav)
-        assertFalse(catalog[0].obsazeno)
-        assertEquals("002233-2", catalog[65].znaceni)
-        assertEquals(6200, catalog[65].mapaX)
-        assertEquals("XL14104", catalog[73].znaceni)
-        assertEquals(10000, catalog[73].mapaX)
-        assertEquals(800, catalog[73].mapaSirka)
-        assertEquals("M24085", catalog[108].znaceni)
-        assertTrue(catalog[108].popis.contains("příznak F"))
-        assertEquals("SKLAD L25102", catalog[132].znaceni)
-        assertTrue(catalog[132].popis.contains("příznak F"))
-        assertEquals("SKLADOV XL22060", catalog[137].znaceni)
-        assertEquals(800, catalog[137].mapaSirka)
-        assertEquals("L862", catalog[143].znaceni)
-        assertEquals(11000, catalog[143].mapaX)
-        assertEquals(400, catalog[143].mapaVyska)
-        assertEquals("145", com.example.data.nextSystemNumber(catalog))
-
-        // Zero geometric overlaps on the 200-unit XY grid across all 144 containers
-        for (i in catalog.indices) {
-            val a = catalog[i]
-            val ax1 = a.mapaX!!
-            val ay1 = a.mapaY!!
-            val ax2 = ax1 + a.mapaSirka!!
-            val ay2 = ay1 + a.mapaVyska!!
-            for (j in i + 1 until catalog.size) {
-                val b = catalog[j]
-                val bx1 = b.mapaX!!
-                val by1 = b.mapaY!!
-                val bx2 = bx1 + b.mapaSirka!!
-                val by2 = by1 + b.mapaVyska!!
-                val overlaps = ax1 < bx2 && ax2 > bx1 && ay1 < by2 && ay2 > by1
-                assertFalse("Překryv kójí ${a.znaceni} a ${b.znaceni}", overlaps)
-            }
-        }
+    fun arealKojeCatalog_containsNoHardcodedUnitsAndNextSystemNumberWorks() {
+        assertTrue(
+            "Kóje se načítají výhradně z Firebase Firestore",
+            com.example.data.AREAL_KOJE_CATALOG.isEmpty()
+        )
+        assertEquals("001", com.example.data.nextSystemNumber(emptyList()))
+        val sample = listOf(
+            com.example.data.Koje(id = "koje_001", znaceni = "M1", kod = "001", typ = "M", popis = "", stav = "Volná"),
+            com.example.data.Koje(id = "koje_144", znaceni = "L862", kod = "144", typ = "L", popis = "", stav = "Volná")
+        )
+        assertEquals("145", com.example.data.nextSystemNumber(sample))
     }
 
     @Test
@@ -280,6 +229,90 @@ class ExampleUnitTest {
             "Source code must not embed personal customer records",
             com.example.data.PAYING_CUSTOMERS_CATALOG.isEmpty()
         )
+    }
+
+    @Test
+    fun githubVersionChecker_parsesAndComparesVersions() {
+        val json = """
+            {
+              "version": "v2.26",
+              "versionName": "2.26",
+              "versionCode": 27,
+              "releaseDate": "2026-12-19",
+              "notes": "Testovací poznámky",
+              "apkReady": true
+            }
+        """.trimIndent()
+        val parsed = com.example.data.GitHubVersionChecker.parseVersionJson(json)
+        assertNotNull(parsed)
+        assertEquals("v2.26", parsed?.version)
+        assertEquals(27, parsed?.versionCode)
+        assertTrue(
+            com.example.data.GitHubVersionChecker.isNewerVersion(
+                remoteCode = 27,
+                remoteVersionName = "2.26",
+                localCode = 26,
+                localVersionName = "2.25"
+            )
+        )
+        assertFalse(
+            com.example.data.GitHubVersionChecker.isNewerVersion(
+                remoteCode = 26,
+                remoteVersionName = "2.25",
+                localCode = 26,
+                localVersionName = "2.25"
+            )
+        )
+    }
+
+    @Test
+    fun koje_hasPhotoDetectsFotografieAndLegacyObrazekUri() {
+        val noPhoto = com.example.data.Koje(id = "k0", znaceni = "M1")
+        assertFalse(noPhoto.hasPhoto())
+        assertEquals(0, noPhoto.photoCount())
+
+        val blankOnly = com.example.data.Koje(
+            id = "k1",
+            znaceni = "M2",
+            fotografie = listOf("", "   "),
+            obrazekUri = "  "
+        )
+        assertFalse(blankOnly.hasPhoto())
+        assertEquals(0, blankOnly.photoCount())
+
+        val withList = com.example.data.Koje(
+            id = "k2",
+            znaceni = "M3",
+            fotografie = listOf("data:image/jpeg;base64,AAA", "data:image/jpeg;base64,BBB")
+        )
+        assertTrue(withList.hasPhoto())
+        assertEquals(2, withList.photoCount())
+
+        val withLegacyOnly = com.example.data.Koje(
+            id = "k3",
+            znaceni = "M4",
+            obrazekUri = "content://media/photo1"
+        )
+        assertTrue(withLegacyOnly.hasPhoto())
+        assertEquals(1, withLegacyOnly.photoCount())
+
+        val deduplicated = com.example.data.Koje(
+            id = "k4",
+            znaceni = "M5",
+            fotografie = listOf("content://media/photo1"),
+            obrazekUri = "content://media/photo1"
+        )
+        assertTrue(deduplicated.hasPhoto())
+        assertEquals(1, deduplicated.photoCount())
+    }
+
+    @Test
+    fun photoDataUriLimit_fitsFourPhotosUnderFirestoreOneMibLimit() {
+        val perPhotoMax = com.example.ui.MAX_KOJE_PHOTO_DATA_URI_CHARS
+        assertTrue(perPhotoMax in 100_000..165_000)
+        // 4 photos in fotografie + 1 primary mirror in obrazekUri must stay well under 1 MiB (1_048_576 bytes)
+        val worstCasePhotoBytes = perPhotoMax * 5
+        assertTrue(worstCasePhotoBytes < 750_000)
     }
 }
 

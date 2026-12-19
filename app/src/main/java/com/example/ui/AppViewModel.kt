@@ -5,17 +5,18 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.example.data.AREAL_KOJE_CATALOG
+import com.example.BuildConfig
 import com.example.data.AresClient
 import com.example.data.AresSubject
 import com.example.data.AuthManager
 import com.example.data.FirebaseManager
+import com.example.data.GitHubVersionChecker
+import com.example.data.GitHubVersionInfo
 import com.example.data.Koje
 import com.example.data.MiniskladyRepository
 import com.example.data.Rezervace
 import com.example.data.Sklad
 import com.example.data.Udalost
-import com.example.data.hasMapPosition
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -26,10 +27,17 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+data class GitHubUpdateUiState(
+    val latestInfo: GitHubVersionInfo? = null,
+    val isUpdateAvailable: Boolean = false,
+    val isChecking: Boolean = false,
+    val isDismissed: Boolean = false,
+    val errorMessage: String? = null
+)
 
 class AppViewModel(
     application: Application,
@@ -98,22 +106,8 @@ class AppViewModel(
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
-    private val _isSeedingAreal = MutableStateFlow(false)
-    val isSeedingAreal: StateFlow<Boolean> = _isSeedingAreal
-
-    val missingArealCount: StateFlow<Int> = vsechnyKoje
-        .map { list ->
-            val byId = list.associateBy { it.id }
-            AREAL_KOJE_CATALOG.count { unit ->
-                val existing = byId[unit.id]
-                existing == null || !existing.hasMapPosition()
-            }
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000L),
-            initialValue = 0
-        )
+    private val _githubUpdateState = MutableStateFlow(GitHubUpdateUiState())
+    val githubUpdateState: StateFlow<GitHubUpdateUiState> = _githubUpdateState
 
     val aktualniUzivatel: String
         get() = currentUser.value?.displayName?.takeIf { it.isNotBlank() }
@@ -121,43 +115,74 @@ class AppViewModel(
             ?: "Správce"
 
     init {
+        checkGitHubLatestVersion(manual = false)
         if (userId.isNotBlank()) {
             viewModelScope.launch {
-                _isSeedingAreal.value = true
-                try {
-                    repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
-                    val firstTry = repository.nahratArealKojeDoFirestore(forceResetLayout = false)
-                    if (firstTry.isFailure) {
-                        delay(2000L)
-                        repository.nahratArealKojeDoFirestore(forceResetLayout = false)
-                    }
-                    val firstVolneTry = repository.oznacitVsechnyObsazeneJakoVolne(
+                repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
+                val firstVolneTry = repository.oznacitVsechnyObsazeneJakoVolne(
+                    onlyIfNotMigratedV219 = true,
+                    uzivatel = aktualniUzivatel
+                )
+                if (firstVolneTry.isFailure) {
+                    delay(2000L)
+                    repository.oznacitVsechnyObsazeneJakoVolne(
                         onlyIfNotMigratedV219 = true,
                         uzivatel = aktualniUzivatel
                     )
-                    if (firstVolneTry.isFailure) {
-                        delay(2000L)
-                        repository.oznacitVsechnyObsazeneJakoVolne(
-                            onlyIfNotMigratedV219 = true,
-                            uzivatel = aktualniUzivatel
-                        )
-                    }
-                    val firstNoveTry = repository.oznacitVsechnyZakaznikyJakoNove(
+                }
+                val firstNoveTry = repository.oznacitVsechnyZakaznikyJakoNove(
+                    onlyIfNotMigratedV223 = true,
+                    uzivatel = aktualniUzivatel
+                )
+                if (firstNoveTry.isFailure) {
+                    delay(2000L)
+                    repository.oznacitVsechnyZakaznikyJakoNove(
                         onlyIfNotMigratedV223 = true,
                         uzivatel = aktualniUzivatel
                     )
-                    if (firstNoveTry.isFailure) {
-                        delay(2000L)
-                        repository.oznacitVsechnyZakaznikyJakoNove(
-                            onlyIfNotMigratedV223 = true,
-                            uzivatel = aktualniUzivatel
-                        )
-                    }
-                } finally {
-                    _isSeedingAreal.value = false
                 }
             }
         }
+    }
+
+    fun checkGitHubLatestVersion(manual: Boolean = false) {
+        viewModelScope.launch {
+            _githubUpdateState.value = _githubUpdateState.value.copy(
+                isChecking = true,
+                errorMessage = null,
+                isDismissed = if (manual) false else _githubUpdateState.value.isDismissed
+            )
+            val result = GitHubVersionChecker.fetchLatestVersion()
+            if (result.isSuccess) {
+                val info = result.getOrNull()!!
+                val newer = GitHubVersionChecker.isNewerVersion(
+                    remoteCode = info.versionCode,
+                    remoteVersionName = info.versionName,
+                    localCode = BuildConfig.VERSION_CODE,
+                    localVersionName = BuildConfig.VERSION_NAME
+                )
+                _githubUpdateState.value = GitHubUpdateUiState(
+                    latestInfo = info,
+                    isUpdateAvailable = newer,
+                    isChecking = false,
+                    isDismissed = if (manual) false else _githubUpdateState.value.isDismissed,
+                    errorMessage = null
+                )
+            } else {
+                _githubUpdateState.value = _githubUpdateState.value.copy(
+                    isChecking = false,
+                    errorMessage = if (manual) {
+                        result.exceptionOrNull()?.localizedMessage ?: "Nepodařilo se zkontrolovat verzi na GitHubu"
+                    } else {
+                        null
+                    }
+                )
+            }
+        }
+    }
+
+    fun dismissGitHubUpdateBanner() {
+        _githubUpdateState.value = _githubUpdateState.value.copy(isDismissed = true)
     }
 
     fun setBiometricEnabled(enabled: Boolean) {
@@ -171,26 +196,6 @@ class AppViewModel(
                 onResult(true, null)
             } else {
                 onResult(false, res.exceptionOrNull()?.localizedMessage)
-            }
-        }
-    }
-
-    fun nahratArealKoje(forceResetLayout: Boolean = false, onResult: (Boolean, Int, String?) -> Unit) {
-        if (_isSeedingAreal.value) {
-            onResult(false, 0, "Nahrávání ${AREAL_KOJE_CATALOG.size} kójí areálu již probíhá…")
-            return
-        }
-        viewModelScope.launch {
-            _isSeedingAreal.value = true
-            try {
-                val res = repository.nahratArealKojeDoFirestore(forceResetLayout = forceResetLayout)
-                if (res.isSuccess) {
-                    onResult(true, res.getOrDefault(0), null)
-                } else {
-                    onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
-                }
-            } finally {
-                _isSeedingAreal.value = false
             }
         }
     }
@@ -223,12 +228,35 @@ class AppViewModel(
         }
     }
 
+    private val kojePhotoDrafts = mutableMapOf<String, List<String?>>()
+
+    fun getKojePhotoDraft(draftKey: String): List<String?>? = kojePhotoDrafts[draftKey]
+
+    fun setKojePhotoDraft(draftKey: String, slots: List<String?>) {
+        kojePhotoDrafts[draftKey] = slots.toList()
+    }
+
+    fun clearKojePhotoDraft(draftKey: String) {
+        kojePhotoDrafts.remove(draftKey)
+    }
+
     fun getKojeById(id: String) = repository.getKoje(id)
     fun getSkladById(id: String) = repository.getSklad(id)
 
-    fun insertKoje(koje: Koje) = viewModelScope.launch { repository.insertKoje(koje, aktualniUzivatel) }
-    fun updateKoje(koje: Koje) = viewModelScope.launch { repository.updateKoje(koje, aktualniUzivatel) }
-    fun deleteKoje(koje: Koje) = viewModelScope.launch { repository.deleteKoje(koje, aktualniUzivatel) }
+    fun insertKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
+        val res = repository.insertKoje(koje, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message)
+    }
+
+    fun updateKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
+        val res = repository.updateKoje(koje, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message)
+    }
+
+    fun deleteKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
+        val res = repository.deleteKoje(koje, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message)
+    }
 
     fun insertSklad(sklad: Sklad) = viewModelScope.launch { repository.insertSklad(sklad, aktualniUzivatel) }
     fun updateSklad(sklad: Sklad) = viewModelScope.launch { repository.updateSklad(sklad, aktualniUzivatel) }
@@ -375,6 +403,8 @@ class AppViewModel(
         val key = com.example.BuildConfig.GEMINI_API_KEY.trim()
         return if (key.isBlank() || key == "MY_GEMINI_API_KEY") null else key
     }
+
+    fun hasGeminiApiKey(): Boolean = validGeminiApiKey() != null
 
     fun parseImageToRezervace(base64Image: String, mimeType: String = "image/jpeg") {
         viewModelScope.launch {

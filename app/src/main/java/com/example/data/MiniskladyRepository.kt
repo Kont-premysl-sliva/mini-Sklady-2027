@@ -255,14 +255,14 @@ class MiniskladyRepository(
             .map { it.trim() }
             .filter {
                 it.isNotEmpty() &&
-                    it.length <= 200000 &&
+                    it.length <= 165_000 &&
                     !it.startsWith("file://") &&
                     !it.startsWith("content://")
             }
             .take(4)
         if (cleaned.isNotEmpty()) return cleaned
         val single = fallbackSingle?.trim()
-        return if (!single.isNullOrEmpty() && single.length <= 200000 && !single.startsWith("file://") && !single.startsWith("content://")) {
+        return if (!single.isNullOrEmpty() && single.length <= 165_000 && !single.startsWith("file://") && !single.startsWith("content://")) {
             listOf(single)
         } else {
             emptyList()
@@ -663,115 +663,6 @@ class MiniskladyRepository(
             }
             FirebaseManager.updateFirestoreStatus(true, null)
             Result.success(Unit)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.WRITE, path)
-            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Nahraje všech 144 samostatných kójí areálu (systémová čísla 001–144) do Firestore
-     * se souřadnicemi a rozměry v měřítku 200. Vytvoří všechny chybějící kóje katalogu,
-     * doplní chybějící souřadnice na mapě areálu a odstraní původní ukázkové položky (A01, A02, B01).
-     */
-    suspend fun nahratArealKojeDoFirestore(forceResetLayout: Boolean = false): Result<Int> {
-        var path = "users/unauthenticated/koje"
-        return try {
-            val uid = requireUserId()
-            path = "users/$uid/koje"
-
-            val existingKojeSnap = userCollection(uid, "koje").get().await()
-            val existingSkladySnap = userCollection(uid, "sklady").get().await()
-            val existingById = existingKojeSnap.documents.associateBy { it.id }
-
-            val missingUnits = AREAL_KOJE_CATALOG.filter { it.id !in existingById }
-            val unplacedCatalogIds = AREAL_KOJE_CATALOG.mapNotNull { unit ->
-                val doc = existingById[unit.id] ?: return@mapNotNull null
-                val data = doc.data ?: emptyMap()
-                val hasCoords = data["mapaX"] != null && data["mapaY"] != null &&
-                    data["mapaSirka"] != null && data["mapaVyska"] != null
-                if (!hasCoords) unit.id else null
-            }.toSet()
-            val legacyStubDocs = existingKojeSnap.documents.filter { isLegacyDemoStub(parseKojeFromDoc(it)) }
-            val needSklad1 = existingSkladySnap.documents.none { it.id == DEFAULT_SKLAD_ID }
-            val legacySklad2 = existingSkladySnap.documents.firstOrNull {
-                it.id == "sklad_2" && (it.getString("oznaceni") ?: "").startsWith("Sklad B")
-            }
-
-            if (!forceResetLayout && missingUnits.isEmpty() && unplacedCatalogIds.isEmpty() &&
-                legacyStubDocs.isEmpty() && !needSklad1 && legacySklad2 == null
-            ) {
-                FirebaseManager.updateFirestoreStatus(true, null)
-                return Result.success(0)
-            }
-
-            val pendingOps = mutableListOf<com.google.firebase.firestore.WriteBatch.() -> Unit>()
-
-            // Sjednocení na jeden hlavní sklad
-            if (needSklad1) {
-                val sklad1Ref = userCollection(uid, "sklady").document(DEFAULT_SKLAD_ID)
-                val skladPayload = skladCreatePayload(defaultSklady().first())
-                pendingOps.add { set(sklad1Ref, skladPayload) }
-            }
-            if (legacySklad2 != null) {
-                val ref = legacySklad2.reference
-                pendingOps.add { delete(ref) }
-            }
-
-            // Odstranění nedotčených ukázkových stubů (A01, A02, B01), aby nezacláněly v mapě areálu
-            for (doc in legacyStubDocs) {
-                val ref = doc.reference
-                pendingOps.add { delete(ref) }
-            }
-
-            // Nahrání chybějících / aktualizace všech kójí areálu (001–144)
-            var affectedUnits = 0
-            for (unit in AREAL_KOJE_CATALOG) {
-                val existingDoc = existingById[unit.id]
-                val docRef = userCollection(uid, "koje").document(unit.id)
-                if (existingDoc == null) {
-                    val payload = kojeCreatePayload(unit)
-                    pendingOps.add { set(docRef, payload) }
-                    affectedUnits++
-                } else if (forceResetLayout || unit.id in unplacedCatalogIds) {
-                    val existingKoje = parseKojeFromDoc(existingDoc)
-                    val merged = existingKoje.copy(
-                        znaceni = unit.znaceni,
-                        kod = unit.kod,
-                        typ = unit.typ,
-                        popis = existingKoje.popis.ifBlank { unit.popis },
-                        skladId = DEFAULT_SKLAD_ID,
-                        mapaX = unit.mapaX,
-                        mapaY = unit.mapaY,
-                        mapaSirka = unit.mapaSirka,
-                        mapaVyska = unit.mapaVyska
-                    )
-                    val payload = kojeUpdatePayload(merged)
-                    pendingOps.add { update(docRef, payload) }
-                    affectedUnits++
-                }
-            }
-
-            // Bezpečný zápis po dávkách (max 350 operací v jednom batchi)
-            for (chunk in pendingOps.chunked(350)) {
-                val batch = db.batch()
-                chunk.forEach { op -> batch.op() }
-                batch.commit().await()
-            }
-
-            if (pendingOps.isNotEmpty()) {
-                val maxCode = AREAL_KOJE_CATALOG.size.toString().padStart(3, '0')
-                zaznamenejUdalost(
-                    "Mapa areálu",
-                    "Vytvořeno / usazeno $affectedUnits kójí areálu (001–$maxCode) do mapy areálu",
-                    auth.currentUser?.displayName ?: "Správce"
-                )
-            }
-            FirebaseManager.updateFirestoreStatus(true, null)
-            Result.success(affectedUnits)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1306,7 +1197,7 @@ class MiniskladyRepository(
         Sklad(id = DEFAULT_SKLAD_ID, oznaceni = DEFAULT_SKLAD_NAME, barva = "#8c1435", popis = "Hlavní skladovací areál Minisklady")
     )
 
-    private fun defaultKoje() = AREAL_KOJE_CATALOG
+    private fun defaultKoje(): List<Koje> = emptyList()
 
     private fun defaultRezervace(): List<Rezervace> = emptyList()
 }

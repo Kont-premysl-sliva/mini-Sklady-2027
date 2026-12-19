@@ -61,6 +61,18 @@ fun Koje.effectiveMapaVyska(): Int = (mapaVyska ?: defaultMapaVyska(typ)).coerce
 
 fun Koje.hasMapPosition(): Boolean = mapaX != null && mapaY != null
 
+fun Koje.photoCount(): Int {
+    val unique = linkedSetOf<String>()
+    fotografie.forEach { uri ->
+        val trimmed = uri.trim()
+        if (trimmed.isNotEmpty()) unique.add(trimmed)
+    }
+    obrazekUri?.trim()?.takeIf { it.isNotEmpty() }?.let { unique.add(it) }
+    return unique.size
+}
+
+fun Koje.hasPhoto(): Boolean = photoCount() > 0
+
 fun snapToMapaGrid(value: Int, step: Int = MAPA_GRID_STEP): Int {
     if (step <= 0) return value.coerceAtLeast(0)
     val snapped = ((value + step / 2) / step) * step

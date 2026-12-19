@@ -1,5 +1,28 @@
 # Přehled změn – Minisklady
 
+## v2.28 (19. 12. 2026)
+
+- **Spolehlivé ukládání fotografií z Fotoaparátu i Galerie v detailu kóje (Android i webová PWA):**
+  - **Android aplikace:** Uchování rozpracovaných fotografií i polí formuláře v paměti při přepnutí do fotoaparátu nebo galerie, spolehlivé dekódování přes `ImageDecoder` / EXIF, zaručená komprese do `135 KB` (bezpečně pod 1 MB limit dokumentu ve Firestore i při 4 fotkách) a čekání na skutečné potvrzení zápisu do Firestore s jasným zobrazením případné chyby místo tichého zavření obrazovky.
+  - **Webová aplikace (PC i mobilní PWA):** Ochrana `localStorage` proti chybě přeplnění (`QuotaExceededError`), která dříve přerušila uložení kóje před odesláním do Firestore, spolehlivější načítání snímků přes `createImageBitmap` / `ObjectURL` včetně správné EXIF orientace, indikace zpracování fotky a kontrola úspěšného uložení do Firestore před zavřením modálního okna.
+
+## v2.27 (19. 12. 2026)
+
+- **Přímé focení kóje fotoaparátem mobilu v detailu kóje (Android i webová PWA):**
+  - **Android aplikace:** V sekci **Fotografie kóje (max 4)** přibylo tlačítko **Vyfotit** pro okamžité pořízení snímku fotoaparátem mobilu přímo do volného slotu, samostatná ikona fotoaparátu i galerie u každého prázdného slotu a volba **Vyfotit fotoaparátem / Vybrat z galerie** při úpravě nebo nahrazení. Vyfocené snímky se automaticky otočí správně podle EXIF orientace, zkomprimují a synchronizují do Cloud Firestore.
+  - **Webová aplikace (PWA v mobilu):** Přidáno tlačítko **Vyfotit z mobilu** / **Vyfotit** využívající zadní fotoaparát telefonu (`capture="environment"`).
+
+## v2.26 (19. 12. 2026)
+
+- **Kontrolka doplněného fota v mapě kójí (PC i Android):** Pokud má kóje v detailu vloženou alespoň jednu fotografii, zobrazuje se v jejím levém horním rohu v **Mapě kójí** malá zelená tečka s bílým lemem (dobře viditelná na volných, obsazených i opravovaných kójích). Do legendy mapy přibylo také počítadlo kójí s doplněnou fotografií.
+
+## v2.25 (18. 12. 2026)
+
+- **Automatické načítání nejnovější verze z GitHubu při každém spuštění (PC PWA, Windows spouštěč i Android):**
+  - **PC / Chrome PWA (ikona červené M):** Service Worker (`sw.js`) vždy stahuje HTML aplikaci s parametrem `cache: 'no-store'` (bez staré HTTP mezipaměti), při spuštění i návratu do okna kontroluje `aktualni-verze/version.json` na GitHub Pages a při detekci novější verze automaticky vyčistí mezipaměť a načte aktuální verzi z GitHubu.
+  - **Windows spouštěč (`Spustit_Minisklady.bat`):** Při každém spuštění nejprve automaticky stáhne nejnovější `minisklady_pc.html` z GitHubu (v offline režimu plynule použije lokální kopii).
+  - **Android aplikace:** Při každém spuštění kontroluje nejnovější verzi v `aktualni-verze/version.json` na GitHubu a v případě nové verze zobrazí přímou výzvu s tlačítkem pro otevření aktualizace.
+
 ## v2.24 (18. 12. 2026)
 
 - **Bezpečná příprava pro veřejný GitHub Pages (odstranění osobních údajů ze zdrojového kódu):** Ze všech zdrojových souborů (PC i Android aplikace, testů a ukázkových placeholderů) byl kompletně odstraněn napevno uložený seznam 104 zákazníků i reálné ukázkové kontakty. Veškerá data zákazníků jsou nyní uložena výhradně v soukromé databázi Firebase Cloud Firestore chráněné přihlášením Google účtem, takže lze repozitář bezpečně přepnout na veřejný pro bezplatné spouštění přes GitHub Pages a instalaci PWA s červenou ikonou **M**.

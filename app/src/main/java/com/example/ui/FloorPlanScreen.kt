@@ -39,7 +39,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.data.AREAL_KOJE_CATALOG
 import com.example.data.Koje
 import com.example.data.MAPA_DEFAULT_HEIGHT
 import com.example.data.MAPA_DEFAULT_WIDTH
@@ -48,6 +47,8 @@ import com.example.data.computeAutoLayoutForUnplaced
 import com.example.data.effectiveMapaSirka
 import com.example.data.effectiveMapaVyska
 import com.example.data.hasMapPosition
+import com.example.data.hasPhoto
+import com.example.data.photoCount
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.max
@@ -66,6 +67,8 @@ private val MapStatusRepairFill = Color(0xFFF4BCC6)
 private val MapLegendOccupiedAccent = Color(0xFF166534)
 private val MapLegendFreeAccent = Color(0xFF475569)
 private val MapLegendRepairAccent = Color(0xFF9F1239)
+private val MapPhotoDotFill = Color(0xFF16A34A)
+private val MapPhotoDotRing = Color(0xFFFFFFFF)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -76,8 +79,6 @@ fun FloorPlanScreen(
 ) {
     val context = LocalContext.current
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
-    val isSeedingAreal by viewModel.isSeedingAreal.collectAsStateWithLifecycle()
-    val missingArealCount by viewModel.missingArealCount.collectAsStateWithLifecycle()
 
     var activeStatusFilter by remember { mutableStateOf<String?>(null) }
     var zoomLevel by remember { mutableFloatStateOf(1.0f) }
@@ -100,6 +101,7 @@ fun FloorPlanScreen(
     val freeCount = remember(kojeList) { kojeList.count { it.stav.equals("Volná", ignoreCase = true) } }
     val occupiedCount = remember(kojeList) { kojeList.count { it.stav.equals("Obsazeno", ignoreCase = true) } }
     val repairCount = remember(kojeList) { kojeList.count { it.stav.equals("Oprava", ignoreCase = true) } }
+    val photoUnitsCount = remember(kojeList) { kojeList.count { it.hasPhoto() } }
     val occupancyPct = remember(kojeList, occupiedCount) {
         if (kojeList.isEmpty()) 0 else (occupiedCount * 100) / kojeList.size
     }
@@ -150,25 +152,6 @@ fun FloorPlanScreen(
                     }
                 },
                 actions = {
-                    val arealTotal = AREAL_KOJE_CATALOG.size
-                    val arealMaxCode = arealTotal.toString().padStart(3, '0')
-                    IconButton(
-                        onClick = {
-                            viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
-                                Toast.makeText(
-                                    context,
-                                    if (ok) "Mapa areálu synchronizována ($count kójí 001–$arealMaxCode)"
-                                    else "Chyba: ${err ?: "selhalo"}",
-                                    Toast.LENGTH_SHORT
-                                ).show()
-                            }
-                        },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("floor_plan_seed_areal_button")
-                    ) {
-                        Icon(Icons.Default.GridOn, contentDescription = "Nahrát $arealTotal kójí areálu (001–$arealMaxCode)")
-                    }
                     IconButton(
                         onClick = { zoomLevel = (zoomLevel - 0.2f).coerceAtLeast(0.55f) },
                         modifier = Modifier
@@ -281,61 +264,25 @@ fun FloorPlanScreen(
                             )
                         }
                     }
-                }
-            }
-
-            // 1b. Areal catalog auto-seed progress or 1-tap creation banner
-            if (isSeedingAreal || missingArealCount > 0) {
-                val arealTotal = AREAL_KOJE_CATALOG.size
-                val arealMaxCode = arealTotal.toString().padStart(3, '0')
-                Surface(
-                    color = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                    Spacer(modifier = Modifier.height(6.dp))
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
+                            .testTag("floor_plan_photo_legend"),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
-                        if (isSeedingAreal) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(18.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = "Vytvářím a usazuji $arealTotal kójí areálu (001–$arealMaxCode)...",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                        } else {
-                            Text(
-                                text = "Chybí $missingArealCount z $arealTotal kójí areálu na mapě",
-                                style = MaterialTheme.typography.bodySmall,
-                                fontWeight = FontWeight.SemiBold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                modifier = Modifier.weight(1f)
-                            )
-                            Button(
-                                onClick = {
-                                    viewModel.nahratArealKoje(forceResetLayout = true) { ok, count, err ->
-                                        Toast.makeText(
-                                            context,
-                                            if (ok) "Vytvořeno / usazeno $count kójí (001–$arealMaxCode)"
-                                            else "Chyba: ${err ?: "selhalo"}",
-                                            Toast.LENGTH_SHORT
-                                        ).show()
-                                    }
-                                },
-                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                                modifier = Modifier.testTag("floor_plan_seed_areal_banner_button")
-                            ) {
-                                Text("Vytvořit $arealTotal kójí", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MapPhotoDotFill)
+                        )
+                        Text(
+                            text = "Zelená tečka v levém rohu = foto doplněno ($photoUnitsCount/${kojeList.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -679,6 +626,29 @@ fun FloorPlanScreen(
                             }
                             nc.restore()
                         }
+
+                        // Small green indicator dot in top-left corner when unit has at least one photo
+                        if (koje.hasPhoto()) {
+                            val dotRadius = minOf(3.8.dp.toPx(), rectW * 0.16f, rectH * 0.16f)
+                                .coerceAtLeast(2.4.dp.toPx())
+                            val dotMargin = minOf(3.2.dp.toPx(), rectW * 0.12f, rectH * 0.12f)
+                                .coerceAtLeast(1.8.dp.toPx())
+                            val dotCenter = Offset(
+                                x = ux + inset + dotMargin + dotRadius,
+                                y = uy + inset + dotMargin + dotRadius
+                            )
+                            val dotAlpha = if (isDimmed) 0.35f else 1f
+                            drawCircle(
+                                color = MapPhotoDotRing.copy(alpha = dotAlpha),
+                                radius = dotRadius + 1.2.dp.toPx(),
+                                center = dotCenter
+                            )
+                            drawCircle(
+                                color = MapPhotoDotFill.copy(alpha = dotAlpha),
+                                radius = dotRadius,
+                                center = dotCenter
+                            )
+                        }
                     }
                 }
             }
@@ -783,10 +753,12 @@ private fun MapaKojeBottomSheet(
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.ExtraBold
                     )
+                    val photoCnt = koje.photoCount()
+                    val photoSuffix = if (photoCnt > 0) " • Foto: $photoCnt×" else ""
                     val subtitle = if (!koje.najemceJmeno.isNullOrBlank()) {
-                        "Nájemce: ${koje.najemceJmeno}"
+                        "Nájemce: ${koje.najemceJmeno}$photoSuffix"
                     } else {
-                        "Stav: ${koje.stav}"
+                        "Stav: ${koje.stav}$photoSuffix"
                     }
                     Text(
                         text = subtitle,

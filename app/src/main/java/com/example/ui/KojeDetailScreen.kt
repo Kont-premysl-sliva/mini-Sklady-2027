@@ -1,9 +1,12 @@
 package com.example.ui
 
+import android.net.Uri
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -41,6 +45,7 @@ import com.example.data.nextSystemNumber
 import com.example.data.sortNajemciWithActiveLast
 import com.example.data.verifyActiveTenant
 import kotlinx.coroutines.launch
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -55,55 +60,80 @@ fun KojeDetailScreen(
     onNavigateBack: () -> Unit
 ) {
     val isNew = (kojeId == null || kojeId == "-1" || kojeId == "new" || kojeId.isBlank())
+    val draftKey = if (isNew) "__new__" else kojeId!!
     val koje by (if (!isNew) viewModel.getKojeById(kojeId!!) else kotlinx.coroutines.flow.flowOf(null))
         .collectAsStateWithLifecycle(initialValue = null)
     val allKojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
-    var znaceni by remember { mutableStateOf("") }
+    var znaceni by rememberSaveable(draftKey) { mutableStateOf("") }
     // Systémové číslo (001, 002, ...) a jediný sklad areálu
-    var preservedKod by remember { mutableStateOf("") }
-    var preservedSkladId by remember { mutableStateOf(DEFAULT_SKLAD_ID) }
-    var typ by remember { mutableStateOf("M") }
-    var popis by remember { mutableStateOf("") }
-    var stav by remember { mutableStateOf("Volná") }
-    var najemceJmeno by remember { mutableStateOf("") }
-    var najemceKontakt by remember { mutableStateOf("") }
-    var najemci by remember { mutableStateOf<List<NajemceZaznam>>(emptyList()) }
-    var fotografieSlots by remember { mutableStateOf<List<String?>>(List(MAX_KOJE_PHOTOS) { null }) }
+    var preservedKod by rememberSaveable(draftKey) { mutableStateOf("") }
+    var preservedSkladId by rememberSaveable(draftKey) { mutableStateOf(DEFAULT_SKLAD_ID) }
+    var typ by rememberSaveable(draftKey) { mutableStateOf("M") }
+    var popis by rememberSaveable(draftKey) { mutableStateOf("") }
+    var stav by rememberSaveable(draftKey) { mutableStateOf("Volná") }
+    var najemceJmeno by rememberSaveable(draftKey) { mutableStateOf("") }
+    var najemceKontakt by rememberSaveable(draftKey) { mutableStateOf("") }
+    var najemci by remember(draftKey) { mutableStateOf<List<NajemceZaznam>>(emptyList()) }
+    var fotografieSlots by remember(draftKey) {
+        mutableStateOf(
+            viewModel.getKojePhotoDraft(draftKey) ?: List(MAX_KOJE_PHOTOS) { null }
+        )
+    }
     var isProcessingPhoto by remember { mutableStateOf(false) }
-    var mapaXText by remember { mutableStateOf("") }
-    var mapaYText by remember { mutableStateOf("") }
-    var mapaSirkaText by remember { mutableStateOf("400") }
-    var mapaVyskaText by remember { mutableStateOf("200") }
+    var isSaving by remember { mutableStateOf(false) }
+    var saveErrorMessage by remember { mutableStateOf<String?>(null) }
+    var mapaXText by rememberSaveable(draftKey) { mutableStateOf("") }
+    var mapaYText by rememberSaveable(draftKey) { mutableStateOf("") }
+    var mapaSirkaText by rememberSaveable(draftKey) { mutableStateOf("400") }
+    var mapaVyskaText by rememberSaveable(draftKey) { mutableStateOf("200") }
 
-    var isLoaded by remember(kojeId) { mutableStateOf(false) }
+    var isLoaded by rememberSaveable(draftKey) { mutableStateOf(false) }
+    var isNajemciHydrated by remember(draftKey) { mutableStateOf(false) }
+
+    fun updateFotografieSlots(newSlots: List<String?>) {
+        val normalized = List(MAX_KOJE_PHOTOS) { idx -> newSlots.getOrNull(idx) }
+        fotografieSlots = normalized
+        viewModel.setKojePhotoDraft(draftKey, normalized)
+    }
 
     LaunchedEffect(koje, allKojeList) {
-        if (!isLoaded && koje != null) {
-            koje?.let {
-                znaceni = it.znaceni
-                preservedKod = it.kod.ifBlank { nextSystemNumber(allKojeList) }
-                preservedSkladId = it.skladId.ifBlank { DEFAULT_SKLAD_ID }
-                typ = it.typ.ifBlank { "M" }
-                popis = it.popis
-                stav = it.stav
-                najemceJmeno = it.najemceJmeno ?: ""
-                najemceKontakt = it.najemceKontakt ?: ""
-                najemci = it.najemci
-                val initialPhotos = if (it.fotografie.isNotEmpty()) {
-                    it.fotografie.take(MAX_KOJE_PHOTOS)
-                } else {
-                    listOfNotNull(it.obrazekUri?.takeIf { uri -> uri.isNotBlank() })
-                }
-                fotografieSlots = List(MAX_KOJE_PHOTOS) { idx -> initialPhotos.getOrNull(idx) }
-                mapaXText = it.mapaX?.toString() ?: ""
-                mapaYText = it.mapaY?.toString() ?: ""
-                mapaSirkaText = (it.mapaSirka ?: defaultMapaSirka(it.typ)).toString()
-                mapaVyskaText = (it.mapaVyska ?: defaultMapaVyska(it.typ)).toString()
+        val loadedKoje = koje
+        if (!isNew && loadedKoje != null) {
+            if (!isLoaded) {
+                znaceni = loadedKoje.znaceni
+                preservedKod = loadedKoje.kod.ifBlank { nextSystemNumber(allKojeList) }
+                preservedSkladId = loadedKoje.skladId.ifBlank { DEFAULT_SKLAD_ID }
+                typ = loadedKoje.typ.ifBlank { "M" }
+                popis = loadedKoje.popis
+                stav = loadedKoje.stav
+                najemceJmeno = loadedKoje.najemceJmeno ?: ""
+                najemceKontakt = loadedKoje.najemceKontakt ?: ""
+                mapaXText = loadedKoje.mapaX?.toString() ?: ""
+                mapaYText = loadedKoje.mapaY?.toString() ?: ""
+                mapaSirkaText = (loadedKoje.mapaSirka ?: defaultMapaSirka(loadedKoje.typ)).toString()
+                mapaVyskaText = (loadedKoje.mapaVyska ?: defaultMapaVyska(loadedKoje.typ)).toString()
+                isLoaded = true
             }
-            isLoaded = true
+            if (!isNajemciHydrated) {
+                najemci = loadedKoje.najemci
+                isNajemciHydrated = true
+            }
+            val existingDraft = viewModel.getKojePhotoDraft(draftKey)
+            if (existingDraft == null) {
+                val initialPhotos = if (loadedKoje.fotografie.isNotEmpty()) {
+                    loadedKoje.fotografie.take(MAX_KOJE_PHOTOS)
+                } else {
+                    listOfNotNull(loadedKoje.obrazekUri?.takeIf { uri -> uri.isNotBlank() })
+                }
+                val padded = List(MAX_KOJE_PHOTOS) { idx -> initialPhotos.getOrNull(idx) }
+                fotografieSlots = padded
+                viewModel.setKojePhotoDraft(draftKey, padded)
+            } else {
+                fotografieSlots = existingDraft
+            }
         } else if (isNew && !isLoaded) {
             preservedKod = nextSystemNumber(allKojeList)
             preservedSkladId = DEFAULT_SKLAD_ID
@@ -136,8 +166,11 @@ fun KojeDetailScreen(
     var dCustomerDropdownExpanded by remember { mutableStateOf(false) }
     var dCustomerFilter by remember { mutableStateOf("") }
 
-    // Photo picker & editor state
-    var activePhotoSlot by remember { mutableStateOf(0) }
+    // Photo picker, camera & editor state
+    var activePhotoSlot by rememberSaveable { mutableIntStateOf(0) }
+    var pendingCameraUriString by rememberSaveable { mutableStateOf<String?>(null) }
+    var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
+    var photoSourceDialogSlot by remember { mutableStateOf<Int?>(null) }
     var editingPhotoSlot by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
@@ -212,47 +245,133 @@ fun KojeDetailScreen(
         }
     }
 
+    fun handleCapturedOrPickedPhotoUri(uri: Uri, targetSlot: Int, fromCamera: Boolean) {
+        coroutineScope.launch {
+            isProcessingPhoto = true
+            saveErrorMessage = null
+            val dataUri = loadAndCompressPhotoUri(
+                context = context,
+                uri = uri,
+                maxLengthChars = MAX_KOJE_PHOTO_DATA_URI_CHARS
+            )
+            isProcessingPhoto = false
+            if (fromCamera) {
+                pendingCameraFilePath?.let { path ->
+                    runCatching { File(path).delete() }
+                }
+                pendingCameraFilePath = null
+                pendingCameraUriString = null
+            }
+            if (dataUri != null) {
+                val updated = fotografieSlots.toMutableList().apply { set(targetSlot, dataUri) }
+                updateFotografieSlots(updated)
+                Toast.makeText(
+                    context,
+                    "Foto ${targetSlot + 1} ${if (fromCamera) "vyfoceno" else "načteno"} — nezapomeňte kóji uložit",
+                    Toast.LENGTH_SHORT
+                ).show()
+                if (targetSlot == 0 && znaceni.isBlank() && popis.isBlank() && viewModel.hasGeminiApiKey()) {
+                    viewModel.parseImageToKojePopis(context, uri) { extractedNumber, parsedPopis ->
+                        if (extractedNumber.isNotEmpty() && znaceni.isBlank()) {
+                            znaceni = extractedNumber
+                        }
+                        if (parsedPopis.isNotEmpty() && popis.isBlank()) {
+                            popis = parsedPopis
+                        }
+                    }
+                }
+            } else {
+                Toast.makeText(context, "Nepodařilo se načíst ani zkomprimovat fotografii", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             val targetSlot = activePhotoSlot.coerceIn(0, MAX_KOJE_PHOTOS - 1)
-            coroutineScope.launch {
-                isProcessingPhoto = true
-                val dataUri = loadAndCompressPhotoUri(context, uri, maxLengthChars = 175_000)
-                isProcessingPhoto = false
-                if (dataUri != null) {
-                    fotografieSlots = fotografieSlots.toMutableList().apply { set(targetSlot, dataUri) }
-                    Toast.makeText(
-                        context,
-                        "Foto ${targetSlot + 1} načteno — můžete jej ořezat, zvětšit či otočit",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    if (targetSlot == 0 && znaceni.isBlank() && popis.isBlank()) {
-                        viewModel.parseImageToKojePopis(context, uri) { extractedNumber, parsedPopis ->
-                            if (extractedNumber.isNotEmpty() && znaceni.isBlank()) {
-                                znaceni = extractedNumber
-                            }
-                            if (parsedPopis.isNotEmpty() && popis.isBlank()) {
-                                popis = parsedPopis
-                            }
-                        }
-                    }
-                } else {
-                    Toast.makeText(context, "Nepodařilo se zpracovat obrázek", Toast.LENGTH_SHORT).show()
-                }
+            handleCapturedOrPickedPhotoUri(uri, targetSlot, fromCamera = false)
+        }
+    }
+
+    val cameraCaptureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        val capturedUri = pendingCameraUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+        if (success && capturedUri != null) {
+            val targetSlot = activePhotoSlot.coerceIn(0, MAX_KOJE_PHOTOS - 1)
+            handleCapturedOrPickedPhotoUri(capturedUri, targetSlot, fromCamera = true)
+        } else {
+            pendingCameraFilePath?.let { path ->
+                runCatching { File(path).delete() }
             }
+            pendingCameraFilePath = null
+            pendingCameraUriString = null
         }
     }
 
     fun launchPhotoPicker(slotIndex: Int) {
-        activePhotoSlot = slotIndex
+        activePhotoSlot = slotIndex.coerceIn(0, MAX_KOJE_PHOTOS - 1)
         photoPickerLauncher.launch(
             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
         )
     }
 
+    fun launchCameraCapture(slotIndex: Int) {
+        val targetSlot = slotIndex.coerceIn(0, MAX_KOJE_PHOTOS - 1)
+        activePhotoSlot = targetSlot
+        try {
+            pendingCameraFilePath?.let { oldPath ->
+                runCatching { File(oldPath).delete() }
+            }
+            val photoFile = File.createTempFile("koje_cam_${targetSlot + 1}_", ".jpg", context.cacheDir)
+            val contentUri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                photoFile
+            )
+            pendingCameraFilePath = photoFile.absolutePath
+            pendingCameraUriString = contentUri.toString()
+            cameraCaptureLauncher.launch(contentUri)
+        } catch (e: Exception) {
+            pendingCameraFilePath = null
+            pendingCameraUriString = null
+            Toast.makeText(
+                context,
+                "Fotoaparát není na tomto zařízení dostupný",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    fun nextAvailablePhotoSlot(): Int {
+        val firstEmpty = fotografieSlots.indexOfFirst { it.isNullOrBlank() }
+        return if (firstEmpty >= 0) firstEmpty else 0
+    }
+
+    fun navigateBackAndClearDraft() {
+        viewModel.clearKojePhotoDraft(draftKey)
+        onNavigateBack()
+    }
+
+    BackHandler(
+        enabled = !isSaving &&
+            editingPhotoSlot == null &&
+            photoSourceDialogSlot == null &&
+            !showNajemceDialog &&
+            !showZakaznikDialog &&
+            !showSignatureDialog
+    ) {
+        navigateBackAndClearDraft()
+    }
+
     fun saveKojeAction() {
+        if (isSaving) return
+        if (isProcessingPhoto) {
+            Toast.makeText(context, "Počkejte prosím, fotografie se ještě zpracovává...", Toast.LENGTH_SHORT).show()
+            return
+        }
         val sortedNajemci = sortNajemciWithActiveLast(najemci)
         val finalCheck = verifyActiveTenant(sortedNajemci, najemceJmeno, stav)
         val activeTenantFromList = finalCheck.activeTenant
@@ -295,14 +414,91 @@ fun KojeDetailScreen(
             mapaVyska = parsedMapaVyska
         )
 
-        if (isNew) {
-            viewModel.insertKoje(item)
-            Toast.makeText(context, "Nová kóje vytvořena a uložena", Toast.LENGTH_SHORT).show()
-        } else {
-            viewModel.updateKoje(item)
-            Toast.makeText(context, "Kóje uložena a synchronizována", Toast.LENGTH_SHORT).show()
+        isSaving = true
+        saveErrorMessage = null
+        val onSaveComplete: (Boolean, String?) -> Unit = { ok, err ->
+            isSaving = false
+            if (ok) {
+                viewModel.clearKojePhotoDraft(draftKey)
+                Toast.makeText(
+                    context,
+                    if (isNew) "Nová kóje vytvořena a uložena" else "Kóje i fotografie uloženy do Firebase",
+                    Toast.LENGTH_SHORT
+                ).show()
+                onNavigateBack()
+            } else {
+                val msg = err?.takeIf { it.isNotBlank() } ?: "Nepodařilo se uložit do Firebase Firestore"
+                saveErrorMessage = msg
+                Toast.makeText(context, "Chyba uložení: $msg", Toast.LENGTH_LONG).show()
+            }
         }
-        onNavigateBack()
+
+        if (isNew) {
+            viewModel.insertKoje(item, onSaveComplete)
+        } else {
+            viewModel.updateKoje(item, onSaveComplete)
+        }
+    }
+
+    // Photo Source Chooser Dialog (Camera vs Gallery)
+    val chooserSlot = photoSourceDialogSlot
+    if (chooserSlot != null) {
+        val slotAlreadyHasPhoto = !fotografieSlots.getOrNull(chooserSlot).isNullOrBlank()
+        AlertDialog(
+            onDismissRequest = { photoSourceDialogSlot = null },
+            title = {
+                Text(
+                    if (slotAlreadyHasPhoto) "Nahradit Foto ${chooserSlot + 1}"
+                    else "Přidat Foto ${chooserSlot + 1}"
+                )
+            },
+            text = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Vyberte, zda chcete kóji vyfotit přímo fotoaparátem mobilu nebo vybrat obrázek z galerie.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Button(
+                        onClick = {
+                            photoSourceDialogSlot = null
+                            launchCameraCapture(chooserSlot)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("photo_source_camera_button")
+                    ) {
+                        Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Vyfotit fotoaparátem")
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            photoSourceDialogSlot = null
+                            launchPhotoPicker(chooserSlot)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("photo_source_gallery_button")
+                    ) {
+                        Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Vybrat z galerie")
+                    }
+                }
+            },
+            confirmButton = {},
+            dismissButton = {
+                TextButton(onClick = { photoSourceDialogSlot = null }) {
+                    Text("Zrušit")
+                }
+            }
+        )
     }
 
     // Photo Editor Dialog (Crop, Zoom, Rotate)
@@ -314,7 +510,8 @@ fun KojeDetailScreen(
             title = "Upravit Foto ${slotToEdit + 1}",
             onDismiss = { editingPhotoSlot = null },
             onSave = { editedDataUri ->
-                fotografieSlots = fotografieSlots.toMutableList().apply { set(slotToEdit, editedDataUri) }
+                val updated = fotografieSlots.toMutableList().apply { set(slotToEdit, editedDataUri) }
+                updateFotografieSlots(updated)
                 editingPhotoSlot = null
                 Toast.makeText(context, "Foto ${slotToEdit + 1} upraveno", Toast.LENGTH_SHORT).show()
             }
@@ -659,25 +856,47 @@ fun KojeDetailScreen(
             TopAppBar(
                 title = { Text(if (isNew) "Nová Kóje" else "Detail Kóje $znaceni") },
                 navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
+                    IconButton(onClick = { if (!isSaving) navigateBackAndClearDraft() }) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zpět")
                     }
                 },
                 actions = {
                     if (!isNew && koje != null) {
-                        IconButton(onClick = {
-                            koje?.let { viewModel.deleteKoje(it) }
-                            Toast.makeText(context, "Kóje smazána", Toast.LENGTH_SHORT).show()
-                            onNavigateBack()
-                        }) {
+                        IconButton(
+                            onClick = {
+                                koje?.let { target ->
+                                    isSaving = true
+                                    viewModel.deleteKoje(target) { ok, err ->
+                                        isSaving = false
+                                        if (ok) {
+                                            viewModel.clearKojePhotoDraft(draftKey)
+                                            Toast.makeText(context, "Kóje smazána", Toast.LENGTH_SHORT).show()
+                                            onNavigateBack()
+                                        } else {
+                                            Toast.makeText(context, "Chyba smazání: ${err ?: "nepodařilo se"}", Toast.LENGTH_LONG).show()
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isSaving
+                        ) {
                             Icon(Icons.Default.Delete, contentDescription = "Smazat kóji")
                         }
                     }
                     IconButton(
                         onClick = { saveKojeAction() },
+                        enabled = !isSaving && !isProcessingPhoto,
                         modifier = Modifier.testTag("koje_save_top_button")
                     ) {
-                        Icon(Icons.Default.Save, contentDescription = "Uložit")
+                        if (isSaving) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(20.dp),
+                                strokeWidth = 2.dp,
+                                color = MaterialTheme.colorScheme.onPrimary
+                            )
+                        } else {
+                            Icon(Icons.Default.Save, contentDescription = "Uložit")
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
@@ -720,13 +939,46 @@ fun KojeDetailScreen(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Klepněte na fotografii pro ořez, zvětšení nebo otočení",
+                                text = "Vyfoťte fotoaparátem mobilu nebo vyberte z galerie",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         if (isLoading || isProcessingPhoto) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        val quickSlot = nextAvailablePhotoSlot()
+                        Button(
+                            onClick = { launchCameraCapture(quickSlot) },
+                            enabled = !isLoading && !isProcessingPhoto,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("koje_take_photo_button"),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Vyfotit (${quickSlot + 1})", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                        OutlinedButton(
+                            onClick = { launchPhotoPicker(quickSlot) },
+                            enabled = !isLoading && !isProcessingPhoto,
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 48.dp)
+                                .testTag("koje_pick_gallery_button"),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text("Galerie (${quickSlot + 1})", maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
 
@@ -743,10 +995,13 @@ fun KojeDetailScreen(
                                     slotIndex = slotIdx,
                                     photoData = photoData,
                                     enabled = !isLoading && !isProcessingPhoto,
-                                    onAddOrReplace = { launchPhotoPicker(slotIdx) },
+                                    onTakePhoto = { launchCameraCapture(slotIdx) },
+                                    onPickFromGallery = { launchPhotoPicker(slotIdx) },
+                                    onChooseSource = { photoSourceDialogSlot = slotIdx },
                                     onEdit = { editingPhotoSlot = slotIdx },
                                     onDelete = {
-                                        fotografieSlots = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
+                                        val updated = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
+                                        updateFotografieSlots(updated)
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -795,7 +1050,7 @@ fun KojeDetailScreen(
             OutlinedTextField(
                 value = znaceni,
                 onValueChange = { znaceni = it },
-                label = { Text("Označení kóje (např. SKLAD. KON994051-4, M17005)") },
+                label = { Text("Označení kóje (např. K001, A01)") },
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("koje_znaceni_input"),
@@ -1263,19 +1518,55 @@ fun KojeDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(10.dp))
+            if (!saveErrorMessage.isNullOrBlank()) {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            Icons.Default.Error,
+                            contentDescription = "Chyba uložení",
+                            tint = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                        Text(
+                            text = "Nepodařilo se uložit: $saveErrorMessage",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             Button(
                 onClick = { saveKojeAction() },
+                enabled = !isSaving && !isProcessingPhoto,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(50.dp)
                     .testTag("koje_save_button"),
                 shape = RoundedCornerShape(10.dp)
             ) {
-                Icon(Icons.Default.Save, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Uložit kóji a synchronizovat")
+                if (isSaving) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Ukládám do Firebase...")
+                } else {
+                    Icon(Icons.Default.Save, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Uložit kóji a synchronizovat")
+                }
             }
 
             Spacer(modifier = Modifier.height(30.dp))
@@ -1288,7 +1579,9 @@ private fun PhotoSlotCard(
     slotIndex: Int,
     photoData: String?,
     enabled: Boolean,
-    onAddOrReplace: () -> Unit,
+    onTakePhoto: () -> Unit,
+    onPickFromGallery: () -> Unit,
+    onChooseSource: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
@@ -1307,10 +1600,10 @@ private fun PhotoSlotCard(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(126.dp)
+                    .height(if (hasPhoto) 122.dp else 94.dp)
                     .clip(RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp))
                     .clickable(enabled = enabled) {
-                        if (hasPhoto) onEdit() else onAddOrReplace()
+                        if (hasPhoto) onEdit() else onChooseSource()
                     }
                     .testTag("koje_photo_slot_${slotIndex + 1}"),
                 contentAlignment = Alignment.Center
@@ -1341,12 +1634,12 @@ private fun PhotoSlotCard(
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
-                        modifier = Modifier.padding(8.dp)
+                        modifier = Modifier.padding(6.dp)
                     ) {
                         Icon(
-                            Icons.Default.AddPhotoAlternate,
-                            contentDescription = "Přidat fotografii ${slotIndex + 1}",
-                            modifier = Modifier.size(30.dp),
+                            Icons.Default.PhotoCamera,
+                            contentDescription = "Foto ${slotIndex + 1}",
+                            modifier = Modifier.size(26.dp),
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Spacer(modifier = Modifier.height(4.dp))
@@ -1355,11 +1648,6 @@ private fun PhotoSlotCard(
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = "Přidat foto",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.primary
                         )
                     }
                 }
@@ -1389,15 +1677,15 @@ private fun PhotoSlotCard(
                         )
                     }
                     IconButton(
-                        onClick = onAddOrReplace,
+                        onClick = onChooseSource,
                         enabled = enabled,
                         modifier = Modifier
                             .size(48.dp)
                             .testTag("koje_photo_replace_${slotIndex + 1}")
                     ) {
                         Icon(
-                            Icons.Default.PhotoLibrary,
-                            contentDescription = "Nahradit foto ${slotIndex + 1}",
+                            Icons.Default.PhotoCamera,
+                            contentDescription = "Nahradit foto ${slotIndex + 1} (fotoaparát nebo galerie)",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -1413,6 +1701,44 @@ private fun PhotoSlotCard(
                             Icons.Default.Delete,
                             contentDescription = "Smazat foto ${slotIndex + 1}",
                             tint = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                }
+            } else {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(horizontal = 2.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(
+                        onClick = onTakePhoto,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("koje_photo_camera_${slotIndex + 1}")
+                    ) {
+                        Icon(
+                            Icons.Default.PhotoCamera,
+                            contentDescription = "Vyfotit foto ${slotIndex + 1} fotoaparátem",
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    IconButton(
+                        onClick = onPickFromGallery,
+                        enabled = enabled,
+                        modifier = Modifier
+                            .size(48.dp)
+                            .testTag("koje_photo_gallery_${slotIndex + 1}")
+                    ) {
+                        Icon(
+                            Icons.Default.PhotoLibrary,
+                            contentDescription = "Vybrat foto ${slotIndex + 1} z galerie",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }

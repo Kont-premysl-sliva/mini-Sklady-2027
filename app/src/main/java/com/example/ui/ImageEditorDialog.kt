@@ -6,7 +6,10 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas as AndroidCanvas
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.ImageDecoder
+import android.media.ExifInterface
 import android.net.Uri
+import android.os.Build
 import android.util.Base64
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,6 +45,8 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+const val MAX_KOJE_PHOTO_DATA_URI_CHARS = 135_000
+
 enum class CropAspectRatio(val label: String, val ratio: Float) {
     RATIO_4_3("4:3", 4f / 3f),
     RATIO_1_1("1:1", 1f),
@@ -51,12 +56,12 @@ enum class CropAspectRatio(val label: String, val ratio: Float) {
 
 /**
  * Compresses a Bitmap to a JPEG data URI guaranteed to stay at or under [maxLengthChars]
- * so up to 4 photos fit safely within Firestore's 1 MiB document size limit.
+ * so up to 4 photos (+ primary obrazekUri mirror) fit safely within Firestore's 1 MiB document size limit.
  */
 fun compressBitmapToDataUri(
     source: Bitmap,
     maxDim: Int = 720,
-    maxLengthChars: Int = 175_000
+    maxLengthChars: Int = MAX_KOJE_PHOTO_DATA_URI_CHARS
 ): String {
     var current = source
     var ownsCurrent = false
@@ -70,22 +75,25 @@ fun compressBitmapToDataUri(
         ownsCurrent = true
     }
 
-    val qualities = intArrayOf(78, 66, 54, 42)
+    val qualities = intArrayOf(78, 66, 54, 42, 32)
     var bestResult = ""
 
     try {
-        for (pass in 0 until 4) {
+        for (pass in 0 until 8) {
             for (q in qualities) {
                 val baos = ByteArrayOutputStream()
                 current.compress(Bitmap.CompressFormat.JPEG, q, baos)
                 val encoded = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
-                bestResult = encoded
+                if (bestResult.isEmpty() || encoded.length < bestResult.length) {
+                    bestResult = encoded
+                }
                 if (encoded.length <= maxLengthChars) {
                     return encoded
                 }
             }
-            val nextW = max(120, (current.width * 0.78f).roundToInt())
-            val nextH = max(120, (current.height * 0.78f).roundToInt())
+            if (current.width <= 64 && current.height <= 64) break
+            val nextW = max(64, (current.width * 0.75f).roundToInt())
+            val nextH = max(64, (current.height * 0.75f).roundToInt())
             val nextBmp = Bitmap.createScaledBitmap(current, nextW, nextH, true)
             if (ownsCurrent && current != source) {
                 current.recycle()
@@ -129,10 +137,36 @@ suspend fun loadBitmapFromSource(
 }
 
 private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        try {
+            val source = ImageDecoder.createSource(context.contentResolver, uri)
+            val bmp = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                val w = info.size.width
+                val h = info.size.height
+                val longest = max(w, h)
+                if (longest > maxDim && w > 0 && h > 0) {
+                    val scale = maxDim.toFloat() / longest.toFloat()
+                    decoder.setTargetSize(
+                        max(1, (w * scale).roundToInt()),
+                        max(1, (h * scale).roundToInt())
+                    )
+                }
+            }
+            if (bmp != null) return bmp
+        } catch (_: Throwable) {
+            // Fall back to BitmapFactory + ExifInterface below
+        }
+    }
+
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    context.contentResolver.openInputStream(uri)?.use { stream ->
-        BitmapFactory.decodeStream(stream, null, bounds)
-    } ?: return null
+    try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, bounds)
+        } ?: return null
+    } catch (_: Exception) {
+        return null
+    }
 
     if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var inSample = 1
@@ -140,15 +174,58 @@ private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? 
         inSample *= 2
     }
     val opts = BitmapFactory.Options().apply { inSampleSize = inSample }
-    return context.contentResolver.openInputStream(uri)?.use { stream ->
-        BitmapFactory.decodeStream(stream, null, opts)
+    val decoded = try {
+        context.contentResolver.openInputStream(uri)?.use { stream ->
+            BitmapFactory.decodeStream(stream, null, opts)
+        }
+    } catch (_: Exception) {
+        null
+    } ?: return null
+
+    val exifOrientation = try {
+        context.contentResolver.openInputStream(uri)?.use { exifStream ->
+            ExifInterface(exifStream).getAttributeInt(
+                ExifInterface.TAG_ORIENTATION,
+                ExifInterface.ORIENTATION_NORMAL
+            )
+        } ?: ExifInterface.ORIENTATION_NORMAL
+    } catch (_: Exception) {
+        ExifInterface.ORIENTATION_NORMAL
+    }
+
+    val matrix = Matrix()
+    when (exifOrientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.preScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(270f)
+            matrix.preScale(-1f, 1f)
+        }
+        else -> return decoded
+    }
+
+    return try {
+        val oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (oriented != decoded) {
+            decoded.recycle()
+        }
+        oriented
+    } catch (_: Exception) {
+        decoded
     }
 }
 
 suspend fun loadAndCompressPhotoUri(
     context: Context,
     uri: Uri,
-    maxLengthChars: Int = 175_000
+    maxLengthChars: Int = MAX_KOJE_PHOTO_DATA_URI_CHARS
 ): String? = withContext(Dispatchers.IO) {
     try {
         val bmp = loadBitmapFromUri(context, uri, 1280) ?: return@withContext null
@@ -504,7 +581,11 @@ fun ImageEditorDialog(
                                         }
                                         val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
                                         canvas.drawBitmap(bmp, matrix, paint)
-                                        compressBitmapToDataUri(outBmp, maxDim = 720, maxLengthChars = 175_000)
+                                        compressBitmapToDataUri(
+                                            outBmp,
+                                            maxDim = 720,
+                                            maxLengthChars = MAX_KOJE_PHOTO_DATA_URI_CHARS
+                                        )
                                     } finally {
                                         outBmp.recycle()
                                     }
