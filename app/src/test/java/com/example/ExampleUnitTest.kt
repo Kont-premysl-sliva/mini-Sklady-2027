@@ -263,6 +263,22 @@ class ExampleUnitTest {
             parsedReady?.preferredUpdateUrl
         )
 
+        val jsonWithExplicitApkUrl = """
+            {
+              "version": "v2.31",
+              "versionName": "2.31",
+              "versionCode": 32,
+              "apkFile": "Minisklady-aktualni.apk",
+              "apkUrl": "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest/download/Minisklady-aktualni.apk",
+              "apkReady": true
+            }
+        """.trimIndent()
+        val parsedExplicit = com.example.data.GitHubVersionChecker.parseVersionJson(jsonWithExplicitApkUrl)
+        assertEquals(
+            com.example.data.GitHubVersionChecker.GITHUB_RELEASE_APK_URL,
+            parsedExplicit?.preferredUpdateUrl
+        )
+
         val jsonPending = """
             {
               "version": "v2.29",

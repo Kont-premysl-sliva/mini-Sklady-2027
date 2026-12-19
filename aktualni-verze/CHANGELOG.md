@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.31 (19. 12. 2026)
+
+- **Oprava chyby 404 při bezdrátové aktualizaci Android aplikace z GitHubu:**
+  - Přidány soubory `download.html` a `version.json` přímo do kořene repozitáře (synchronně s `aktualni-verze/`), takže adresa `https://kont-premysl-sliva.github.io/mini-Sklady-2027/download.html` funguje bez chyby 404 i při publikaci GitHub Pages z větve `main`.
+  - Oprava GitHub Actions workflow (`release-aktualni-verze.yml`): odstraněna selhávající akce `android-actions/setup-android@v3` a nahrazena použitím předinstalovaného Android SDK na `ubuntu-latest` (včetně instalace `platforms;android-36.1`), přidána podpora GitHub Secrets `DEBUG_KEYSTORE_BASE64` a `GOOGLE_SERVICES_JSON_BASE64` (resp. `GOOGLE_SERVICES_JSON`) a publikace přímého odkazu `apkUrl` z GitHub Releases.
+
 ## v2.30 (19. 12. 2026)
 
 - **Kompletní oprava ukládání fotografií kójí v mobilní verzi (Android i mobilní web/PWA):**

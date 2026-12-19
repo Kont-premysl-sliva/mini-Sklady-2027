@@ -9,6 +9,8 @@ on:
       - 'github-config.json'
       - 'minisklady_pc.html'
       - 'index.html'
+      - 'download.html'
+      - 'version.json'
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'icon-minisklady*'
@@ -31,6 +33,7 @@ concurrency:
 jobs:
   deploy-pc:
     name: Nasazení aktuální PC verze na GitHub Pages
+    if: github.actor != 'github-actions[bot]'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

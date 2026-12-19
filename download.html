@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minisklady – Aktuální verze ke stažení</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e53935'/%3E%3Cstop offset='100%25' stop-color='%23b71c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M13 48V16h9l10 15 10-15h9v32h-9V29l-8 12h-4l-8-12v19z' fill='%23ffffff'/%3E%3C/svg%3E">
+    <link rel="shortcut icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23e53935'/%3E%3Cstop offset='100%25' stop-color='%23b71c1c'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M13 48V16h9l10 15 10-15h9v32h-9V29l-8 12h-4l-8-12v19z' fill='%23ffffff'/%3E%3C/svg%3E">
+    <style>
+        :root {
+            --primary: #8c1435;
+            --primary-dark: #581c45;
+            --bg: #f6f4f7;
+            --surface: #ffffff;
+            --text: #1f1b24;
+            --muted: #5d5566;
+            --border: #e4dce6;
+            --success-bg: #e7f6ec;
+            --success-text: #166534;
+            --warn-bg: #fef3c7;
+            --warn-text: #92400e;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+        .hero {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: #fff;
+            padding: 36px 20px 44px;
+        }
+        .container {
+            max-width: 820px;
+            margin: 0 auto;
+        }
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            padding: 4px 14px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+        h1 {
+            margin: 14px 0 8px;
+            font-size: 28px;
+            letter-spacing: -0.02em;
+        }
+        .subtitle {
+            margin: 0;
+            opacity: 0.9;
+            font-size: 15px;
+        }
+        main {
+            padding: 0 20px 48px;
+            margin-top: -22px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px;
+            box-shadow: 0 8px 24px rgba(31, 27, 36, 0.06);
+        }
+        .card h2 {
+            margin: 0 0 8px;
+            font-size: 18px;
+        }
+        .card p {
+            margin: 0 0 16px;
+            color: var(--muted);
+            font-size: 14px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 11px 18px;
+            border-radius: 10px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 14px;
+            transition: transform 0.12s ease, opacity 0.12s ease;
+        }
+        .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+        }
+        .btn-secondary {
+            background: #f0eaf2;
+            color: var(--primary-dark);
+            border: 1px solid var(--border);
+        }
+        .btn-disabled {
+            background: #ebe7ed;
+            color: #7b7285;
+            pointer-events: none;
+        }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .meta {
+            margin-top: 18px;
+        }
+        .meta-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .meta-item {
+            background: var(--bg);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .meta-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--muted);
+        }
+        .meta-val {
+            font-size: 14px;
+            font-weight: 600;
+            margin-top: 2px;
+            word-break: break-all;
+        }
+        .status-pill {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 12px;
+        }
+        .status-ok { background: var(--success-bg); color: var(--success-text); }
+        .status-warn { background: var(--warn-bg); color: var(--warn-text); }
+        footer {
+            margin-top: 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+    </style>
+</head>
+<body>
+    <header class="hero">
+        <div class="container">
+            <span class="badge" id="verBadge">Minisklady • načítání verze...</span>
+            <h1>Aktuální verze aplikace Minisklady</h1>
+            <p class="subtitle">Spouštějte webovou/PWA verzi na mobilu i PC přes HTTPS nebo si stáhněte nejnovější instalační balíček APK pro Android.</p>
+        </div>
+    </header>
+
+    <main class="container">
+        <div class="grid">
+            <section class="card">
+                <span class="status-pill status-warn" id="apkStatusPill">Kontroluji dostupnost APK...</span>
+                <h2>Android aplikace (APK)</h2>
+                <p id="apkDesc">Instalační balíček podepsaný shodným certifikátem pro okamžitou funkčnost Google přihlášení a synchronizace.</p>
+                <div class="actions">
+                    <a class="btn btn-primary btn-disabled" id="apkDownloadBtn" href="./aktualni-verze/Minisklady-aktualni.apk" download>Stáhnout Android APK</a>
+                    <a class="btn btn-secondary" id="releasesBtn" href="https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+                </div>
+            </section>
+
+            <section class="card">
+                <span class="status-pill status-ok">HTTPS PWA • Mobil i PC (Google Chrome)</span>
+                <h2>Webová aplikace (Chrome PWA)</h2>
+                <p>Otevřete vždy nejnovější verzi přímo v prohlížeči přes HTTPS (na mobilu i PC lze přidat jako ikonu na plochu), případně si stáhněte lokální spouštěč.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" id="openPwaBtn" href="./minisklady_pc.html">Otevřít aplikaci (PWA)</a>
+                    <a class="btn btn-secondary" id="dlHtmlBtn" href="./minisklady_pc.html" download>Stáhnout HTML</a>
+                    <a class="btn btn-secondary" id="dlBatBtn" href="./Spustit_Minisklady.bat" download>Windows (.bat)</a>
+                    <a class="btn btn-secondary" id="dlCmdBtn" href="./Spustit_Minisklady.command" download>macOS (.command)</a>
+                </div>
+            </section>
+        </div>
+
+        <section class="card meta">
+            <h2>Informace o vydání</h2>
+            <p id="releaseNotes">Živá synchronizace přes Cloud Firestore a přihlášení Google účtem.</p>
+            <div class="meta-list">
+                <div class="meta-item">
+                    <div class="meta-label">Verze</div>
+                    <div class="meta-val" id="metaVersion">v2.31 (kód 32)</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Datum vydání</div>
+                    <div class="meta-val" id="metaDate">2026-12-19</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Velikost APK</div>
+                    <div class="meta-val" id="metaSize">Čeká na GitHub build</div>
+                </div>
+                <div class="meta-item">
+                    <div class="meta-label">Firebase projekt</div>
+                    <div class="meta-val" id="metaProject">gen-lang-client-0922742151</div>
+                </div>
+            </div>
+        </section>
+
+        <footer>
+            Pro synchronizaci mezi PC a mobilem se na obou zařízeních přihlaste stejným Google účtem.
+        </footer>
+    </main>
+
+    <script>
+        (async function loadManifest() {
+            const inSubdir = /\/aktualni-verze(\/|$)/i.test(window.location.pathname || "");
+            const rootPrefix = inSubdir ? "../" : "./";
+            const subdirPrefix = inSubdir ? "./" : "./aktualni-verze/";
+
+            const openPwaBtn = document.getElementById("openPwaBtn");
+            const dlHtmlBtn = document.getElementById("dlHtmlBtn");
+            const dlBatBtn = document.getElementById("dlBatBtn");
+            const dlCmdBtn = document.getElementById("dlCmdBtn");
+            if (openPwaBtn) openPwaBtn.href = rootPrefix + "index.html";
+            if (dlHtmlBtn) dlHtmlBtn.href = rootPrefix + "minisklady_pc.html";
+            if (dlBatBtn) dlBatBtn.href = rootPrefix + "Spustit_Minisklady.bat";
+            if (dlCmdBtn) dlCmdBtn.href = rootPrefix + "Spustit_Minisklady.command";
+
+            const candidates = [
+                subdirPrefix + "version.json",
+                rootPrefix + "version.json",
+                "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json"
+            ];
+
+            let data = null;
+            for (const url of candidates) {
+                try {
+                    const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+                    if (res.ok) {
+                        const parsed = await res.json();
+                        if (parsed && (parsed.version || parsed.versionCode)) {
+                            data = parsed;
+                            if (parsed.apkReady) break;
+                        }
+                    }
+                } catch (_) {
+                    // Try next fallback URL
+                }
+            }
+            if (!data) return;
+
+            document.getElementById("verBadge").textContent =
+                (data.appName || "Minisklady") + " • " + (data.version || "v2.31");
+            document.getElementById("metaVersion").textContent =
+                (data.version || "v2.31") + " (kód " + (data.versionCode || "-") + ")";
+            document.getElementById("metaDate").textContent = data.releaseDate || "-";
+            document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
+            if (data.notes) {
+                document.getElementById("releaseNotes").textContent = data.notes;
+            }
+
+            const pill = document.getElementById("apkStatusPill");
+            const btn = document.getElementById("apkDownloadBtn");
+            const desc = document.getElementById("apkDesc");
+            if (data.apkReady && data.apkSizeBytes > 0) {
+                const mb = (data.apkSizeBytes / (1024 * 1024)).toFixed(1);
+                pill.textContent = "Připraveno ke stažení (" + mb + " MB)";
+                pill.className = "status-pill status-ok";
+                document.getElementById("metaSize").textContent = mb + " MB";
+                btn.href = (data.apkUrl && String(data.apkUrl).trim())
+                    ? String(data.apkUrl).trim()
+                    : (subdirPrefix + (data.apkFile || "Minisklady-aktualni.apk"));
+                btn.classList.remove("btn-disabled");
+            } else {
+                pill.textContent = "APK se na GitHubu zatím nesestavilo";
+                pill.className = "status-pill status-warn";
+                document.getElementById("metaSize").textContent = "Čeká na build APK";
+                if (desc) {
+                    desc.textContent = "Nejnovější verze " + (data.version || "") + " je již připravena ve webové/PWA verzi níže. Pro automatické sestavení Android APK na GitHubu je potřeba, aby doběhlo workflow v GitHub Actions (vyžaduje Secrets GOOGLE_SERVICES_JSON_BASE64 a DEBUG_KEYSTORE_BASE64).";
+                }
+                btn.classList.add("btn-disabled");
+            }
+        })();
+    </script>
+</body>
+</html>

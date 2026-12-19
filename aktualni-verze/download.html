@@ -164,30 +164,31 @@
         <div class="container">
             <span class="badge" id="verBadge">Minisklady • načítání verze...</span>
             <h1>Aktuální verze aplikace Minisklady</h1>
-            <p class="subtitle">Spouštějte PC aplikaci přímo přes HTTPS nebo si stáhněte nejnovější instalační balíček pro Android.</p>
+            <p class="subtitle">Spouštějte webovou/PWA verzi na mobilu i PC přes HTTPS nebo si stáhněte nejnovější instalační balíček APK pro Android.</p>
         </div>
     </header>
 
     <main class="container">
         <div class="grid">
             <section class="card">
-                <span class="status-pill status-ok">HTTPS PWA • Připraveno pro Google Chrome</span>
-                <h2>PC webová aplikace (Chrome PWA)</h2>
-                <p>Otevřete aplikaci přímo v Google Chrome přes HTTPS (s možností instalace na plochu) nebo si stáhněte HTML spolu s jednoklikovým lokálním spouštěčem, aby Google přihlášení nebylo blokované.</p>
-                <div class="actions">
-                    <a class="btn btn-primary" href="./">Otevřít v Chrome (PWA)</a>
-                    <a class="btn btn-secondary" href="./minisklady_pc.html" download>Stáhnout HTML</a>
-                    <a class="btn btn-secondary" href="./Spustit_Minisklady.bat" download>Spouštěč Windows (.bat)</a>
-                    <a class="btn btn-secondary" href="./Spustit_Minisklady.command" download>Spouštěč macOS (.command)</a>
-                </div>
-            </section>
-
-            <section class="card">
                 <span class="status-pill status-warn" id="apkStatusPill">Kontroluji dostupnost APK...</span>
                 <h2>Android aplikace (APK)</h2>
                 <p id="apkDesc">Instalační balíček podepsaný shodným certifikátem pro okamžitou funkčnost Google přihlášení a synchronizace.</p>
                 <div class="actions">
-                    <a class="btn btn-primary" id="apkDownloadBtn" href="./Minisklady-aktualni.apk" download>Stáhnout Android APK</a>
+                    <a class="btn btn-primary btn-disabled" id="apkDownloadBtn" href="./aktualni-verze/Minisklady-aktualni.apk" download>Stáhnout Android APK</a>
+                    <a class="btn btn-secondary" id="releasesBtn" href="https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest" target="_blank" rel="noopener noreferrer">GitHub Releases</a>
+                </div>
+            </section>
+
+            <section class="card">
+                <span class="status-pill status-ok">HTTPS PWA • Mobil i PC (Google Chrome)</span>
+                <h2>Webová aplikace (Chrome PWA)</h2>
+                <p>Otevřete vždy nejnovější verzi přímo v prohlížeči přes HTTPS (na mobilu i PC lze přidat jako ikonu na plochu), případně si stáhněte lokální spouštěč.</p>
+                <div class="actions">
+                    <a class="btn btn-primary" id="openPwaBtn" href="./minisklady_pc.html">Otevřít aplikaci (PWA)</a>
+                    <a class="btn btn-secondary" id="dlHtmlBtn" href="./minisklady_pc.html" download>Stáhnout HTML</a>
+                    <a class="btn btn-secondary" id="dlBatBtn" href="./Spustit_Minisklady.bat" download>Windows (.bat)</a>
+                    <a class="btn btn-secondary" id="dlCmdBtn" href="./Spustit_Minisklady.command" download>macOS (.command)</a>
                 </div>
             </section>
         </div>
@@ -198,7 +199,7 @@
             <div class="meta-list">
                 <div class="meta-item">
                     <div class="meta-label">Verze</div>
-                    <div class="meta-val" id="metaVersion">v2.30 (kód 31)</div>
+                    <div class="meta-val" id="metaVersion">v2.31 (kód 32)</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Datum vydání</div>
@@ -206,7 +207,7 @@
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Velikost APK</div>
-                    <div class="meta-val" id="metaSize">Čeká na první GitHub build</div>
+                    <div class="meta-val" id="metaSize">Čeká na GitHub build</div>
                 </div>
                 <div class="meta-item">
                     <div class="meta-label">Firebase projekt</div>
@@ -222,36 +223,72 @@
 
     <script>
         (async function loadManifest() {
-            try {
-                const res = await fetch("./version.json", { cache: "no-store" });
-                if (!res.ok) return;
-                const data = await res.json();
-                document.getElementById("verBadge").textContent =
-                    (data.appName || "Minisklady") + " • " + (data.version || "v2.30");
-                document.getElementById("metaVersion").textContent =
-                    (data.version || "v2.30") + " (kód " + (data.versionCode || "-") + ")";
-                document.getElementById("metaDate").textContent = data.releaseDate || "-";
-                document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
-                if (data.notes) {
-                    document.getElementById("releaseNotes").textContent = data.notes;
+            const inSubdir = /\/aktualni-verze(\/|$)/i.test(window.location.pathname || "");
+            const rootPrefix = inSubdir ? "../" : "./";
+            const subdirPrefix = inSubdir ? "./" : "./aktualni-verze/";
+
+            const openPwaBtn = document.getElementById("openPwaBtn");
+            const dlHtmlBtn = document.getElementById("dlHtmlBtn");
+            const dlBatBtn = document.getElementById("dlBatBtn");
+            const dlCmdBtn = document.getElementById("dlCmdBtn");
+            if (openPwaBtn) openPwaBtn.href = rootPrefix + "index.html";
+            if (dlHtmlBtn) dlHtmlBtn.href = rootPrefix + "minisklady_pc.html";
+            if (dlBatBtn) dlBatBtn.href = rootPrefix + "Spustit_Minisklady.bat";
+            if (dlCmdBtn) dlCmdBtn.href = rootPrefix + "Spustit_Minisklady.command";
+
+            const candidates = [
+                subdirPrefix + "version.json",
+                rootPrefix + "version.json",
+                "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json"
+            ];
+
+            let data = null;
+            for (const url of candidates) {
+                try {
+                    const res = await fetch(url + "?t=" + Date.now(), { cache: "no-store" });
+                    if (res.ok) {
+                        const parsed = await res.json();
+                        if (parsed && (parsed.version || parsed.versionCode)) {
+                            data = parsed;
+                            if (parsed.apkReady) break;
+                        }
+                    }
+                } catch (_) {
+                    // Try next fallback URL
                 }
-                const pill = document.getElementById("apkStatusPill");
-                const btn = document.getElementById("apkDownloadBtn");
-                if (data.apkReady && data.apkSizeBytes > 0) {
-                    const mb = (data.apkSizeBytes / (1024 * 1024)).toFixed(1);
-                    pill.textContent = "Připraveno ke stažení (" + mb + " MB)";
-                    pill.className = "status-pill status-ok";
-                    document.getElementById("metaSize").textContent = mb + " MB";
-                    btn.href = "./" + (data.apkFile || "Minisklady-aktualni.apk");
-                    btn.classList.remove("btn-disabled");
-                } else {
-                    pill.textContent = "Spusťte workflow na GitHubu pro sestavení APK";
-                    pill.className = "status-pill status-warn";
-                    document.getElementById("metaSize").textContent = "Zatím nesestaveno";
-                    btn.classList.add("btn-disabled");
+            }
+            if (!data) return;
+
+            document.getElementById("verBadge").textContent =
+                (data.appName || "Minisklady") + " • " + (data.version || "v2.31");
+            document.getElementById("metaVersion").textContent =
+                (data.version || "v2.31") + " (kód " + (data.versionCode || "-") + ")";
+            document.getElementById("metaDate").textContent = data.releaseDate || "-";
+            document.getElementById("metaProject").textContent = data.firebaseProjectId || "-";
+            if (data.notes) {
+                document.getElementById("releaseNotes").textContent = data.notes;
+            }
+
+            const pill = document.getElementById("apkStatusPill");
+            const btn = document.getElementById("apkDownloadBtn");
+            const desc = document.getElementById("apkDesc");
+            if (data.apkReady && data.apkSizeBytes > 0) {
+                const mb = (data.apkSizeBytes / (1024 * 1024)).toFixed(1);
+                pill.textContent = "Připraveno ke stažení (" + mb + " MB)";
+                pill.className = "status-pill status-ok";
+                document.getElementById("metaSize").textContent = mb + " MB";
+                btn.href = (data.apkUrl && String(data.apkUrl).trim())
+                    ? String(data.apkUrl).trim()
+                    : (subdirPrefix + (data.apkFile || "Minisklady-aktualni.apk"));
+                btn.classList.remove("btn-disabled");
+            } else {
+                pill.textContent = "APK se na GitHubu zatím nesestavilo";
+                pill.className = "status-pill status-warn";
+                document.getElementById("metaSize").textContent = "Čeká na build APK";
+                if (desc) {
+                    desc.textContent = "Nejnovější verze " + (data.version || "") + " je již připravena ve webové/PWA verzi níže. Pro automatické sestavení Android APK na GitHubu je potřeba, aby doběhlo workflow v GitHub Actions (vyžaduje Secrets GOOGLE_SERVICES_JSON_BASE64 a DEBUG_KEYSTORE_BASE64).";
                 }
-            } catch (_) {
-                // Keep static fallback text
+                btn.classList.add("btn-disabled");
             }
         })();
     </script>

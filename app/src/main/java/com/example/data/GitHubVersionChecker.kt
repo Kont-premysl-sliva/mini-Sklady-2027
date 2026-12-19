@@ -16,7 +16,8 @@ data class GitHubVersionDto(
     val releaseDate: String? = null,
     val notes: String? = null,
     val apkReady: Boolean? = null,
-    val apkFile: String? = null
+    val apkFile: String? = null,
+    val apkUrl: String? = null
 )
 
 data class GitHubVersionInfo(
@@ -45,9 +46,10 @@ object GitHubVersionChecker {
     const val GITHUB_REPO_SLUG = "$GITHUB_OWNER/$GITHUB_REPO"
     const val GITHUB_REPO_URL = "https://github.com/$GITHUB_REPO_SLUG"
     const val GITHUB_RELEASES_URL = "$GITHUB_REPO_URL/releases/latest"
+    const val GITHUB_RELEASE_APK_URL = "$GITHUB_REPO_URL/releases/latest/download/Minisklady-aktualni.apk"
     const val GITHUB_PAGES_BASE_URL = "https://kont-premysl-sliva.github.io/$GITHUB_REPO/"
     const val GITHUB_DOWNLOAD_PAGE_URL = "${GITHUB_PAGES_BASE_URL}download.html"
-    const val GITHUB_APK_URL = "${GITHUB_PAGES_BASE_URL}Minisklady-aktualni.apk"
+    const val GITHUB_APK_URL = "${GITHUB_PAGES_BASE_URL}aktualni-verze/Minisklady-aktualni.apk"
 
     private const val PAGES_ROOT_VERSION_JSON_URL = "${GITHUB_PAGES_BASE_URL}version.json"
     private const val PAGES_SUBDIR_VERSION_JSON_URL = "${GITHUB_PAGES_BASE_URL}aktualni-verze/version.json"
@@ -140,7 +142,13 @@ object GitHubVersionChecker {
             if (version.isBlank() && versionCode <= 0) return null
             val apkReady = dto.apkReady ?: false
             val apkFileName = dto.apkFile.orEmpty().trim().ifBlank { "Minisklady-aktualni.apk" }
-            val apkUrl = if (apkReady) "${GITHUB_PAGES_BASE_URL}$apkFileName" else null
+            val explicitApkUrl = dto.apkUrl.orEmpty().trim()
+                .takeIf { it.startsWith("https://", ignoreCase = true) }
+            val apkUrl = if (apkReady) {
+                explicitApkUrl ?: "${GITHUB_PAGES_BASE_URL}aktualni-verze/$apkFileName"
+            } else {
+                null
+            }
             GitHubVersionInfo(
                 version = version,
                 versionName = versionName.ifBlank { version.removePrefix("v").removePrefix("V") },
