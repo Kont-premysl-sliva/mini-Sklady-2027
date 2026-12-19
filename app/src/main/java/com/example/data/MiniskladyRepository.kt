@@ -11,6 +11,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
+import com.google.android.gms.tasks.Task
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -250,23 +252,42 @@ class MiniskladyRepository(
         }
     }
 
+    private fun isValidPersistedPhoto(raw: String): Boolean {
+        if (raw.isEmpty() || raw.length > 165_000) return false
+        if (raw.startsWith("file://") || raw.startsWith("content://")) return false
+        if (raw.startsWith("data:image", ignoreCase = true)) {
+            val commaIdx = raw.indexOf(',')
+            return commaIdx > 0 && raw.length - commaIdx > 48
+        }
+        return raw.startsWith("https://", ignoreCase = true) || raw.startsWith("http://", ignoreCase = true)
+    }
+
     private fun serializeFotografie(list: List<String>, fallbackSingle: String?): List<String> {
         val cleaned = list
             .map { it.trim() }
-            .filter {
-                it.isNotEmpty() &&
-                    it.length <= 165_000 &&
-                    !it.startsWith("file://") &&
-                    !it.startsWith("content://")
-            }
+            .filter { isValidPersistedPhoto(it) }
             .take(4)
         if (cleaned.isNotEmpty()) return cleaned
-        val single = fallbackSingle?.trim()
-        return if (!single.isNullOrEmpty() && single.length <= 165_000 && !single.startsWith("file://") && !single.startsWith("content://")) {
+        val single = fallbackSingle?.trim().orEmpty()
+        return if (isValidPersistedPhoto(single)) {
             listOf(single)
         } else {
             emptyList()
         }
+    }
+
+    /**
+     * Awaits Firestore server acknowledgement up to [timeoutMs].
+     * - Returns `true` if server confirmed the write within [timeoutMs].
+     * - Returns `false` if the device is offline / slow (write is already persisted in Firestore's local offline queue and will sync automatically).
+     * - Rethrows immediately if Firestore rejects the write (e.g., PERMISSION_DENIED, INVALID_ARGUMENT, NOT_FOUND).
+     */
+    private suspend fun awaitWriteWithOfflineFallback(task: Task<Void>, timeoutMs: Long = 12_000L): Boolean {
+        val confirmed = withTimeoutOrNull(timeoutMs) {
+            task.await()
+            true
+        }
+        return confirmed == true
     }
 
     private fun kojeCreatePayload(koje: Koje): Map<String, Any> {
@@ -380,9 +401,13 @@ class MiniskladyRepository(
             val docId = sanitizeDocId(koje.id, "koje")
             val docRef = userCollection(uid, "koje").document(docId)
             path = docRef.path
-            docRef.set(kojeCreatePayload(koje)).await()
+            awaitWriteWithOfflineFallback(docRef.set(kojeCreatePayload(koje)))
             FirebaseManager.updateFirestoreStatus(true, null)
-            zaznamenejUdalost("Vložení", "Přidána kóje ${koje.znaceni}", uzivatel)
+            runCatching {
+                withTimeoutOrNull(5_000L) {
+                    zaznamenejUdalost("Vložení", "Přidána kóje ${koje.znaceni}", uzivatel)
+                }
+            }
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -400,15 +425,81 @@ class MiniskladyRepository(
             val docId = sanitizeDocId(koje.id, "koje")
             val docRef = userCollection(uid, "koje").document(docId)
             path = docRef.path
-            val exists = docRef.get().await().exists()
-            if (exists) {
-                docRef.update(kojeUpdatePayload(koje)).await()
-            } else {
-                docRef.set(kojeCreatePayload(koje)).await()
+            try {
+                awaitWriteWithOfflineFallback(docRef.update(kojeUpdatePayload(koje)))
+            } catch (updErr: FirebaseFirestoreException) {
+                if (updErr.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                    awaitWriteWithOfflineFallback(docRef.set(kojeCreatePayload(koje)))
+                } else {
+                    throw updErr
+                }
             }
             FirebaseManager.updateFirestoreStatus(true, null)
-            zaznamenejUdalost("Úprava", "Upravena kóje ${koje.znaceni}", uzivatel)
+            runCatching {
+                withTimeoutOrNull(5_000L) {
+                    zaznamenejUdalost("Úprava", "Upravena kóje ${koje.znaceni}", uzivatel)
+                }
+            }
             Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    /**
+     * Immediately persists only the photo fields (`fotografie`, `obrazekUri`, `updatedAt`)
+     * for an existing Koje document without overwriting any unsaved text fields.
+     * Returns `Result.success(true)` when confirmed by server, or `Result.success(false)` when queued offline.
+     */
+    suspend fun updateKojePhotos(
+        kojeId: String,
+        znaceni: String,
+        fotografie: List<String>,
+        fallbackKoje: Koje?,
+        uzivatel: String
+    ): Result<Boolean> {
+        var path = "users/unauthenticated/koje/$kojeId"
+        return try {
+            val uid = requireUserId()
+            val docId = sanitizeDocId(kojeId, "koje")
+            val docRef = userCollection(uid, "koje").document(docId)
+            path = docRef.path
+            val fotos = serializeFotografie(fotografie, fotografie.firstOrNull())
+            val primaryFoto = fotos.firstOrNull()
+            val payload = mapOf<String, Any?>(
+                "fotografie" to fotos,
+                "obrazekUri" to primaryFoto,
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            val syncedNow = try {
+                awaitWriteWithOfflineFallback(docRef.update(payload))
+            } catch (updErr: FirebaseFirestoreException) {
+                if (updErr.code == FirebaseFirestoreException.Code.NOT_FOUND && fallbackKoje != null) {
+                    val merged = fallbackKoje.copy(
+                        id = docId,
+                        fotografie = fotos,
+                        obrazekUri = primaryFoto
+                    )
+                    awaitWriteWithOfflineFallback(docRef.set(kojeCreatePayload(merged)))
+                } else {
+                    throw updErr
+                }
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost(
+                        "Fotografie",
+                        "Aktualizovány fotografie kóje ${znaceni.ifBlank { docId }} (${fotos.size}×)",
+                        uzivatel
+                    )
+                }
+            }
+            Result.success(syncedNow)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -1149,11 +1240,11 @@ class MiniskladyRepository(
                     })
                     put("fotografie", JSONArray().apply {
                         for (u in k.fotografie.take(4)) {
-                            put(u)
+                            if (u.length <= 4096) put(u)
                         }
                     })
                     put("skladId", k.skladId)
-                    put("obrazekUri", k.obrazekUri ?: "")
+                    put("obrazekUri", k.obrazekUri?.takeIf { it.length <= 4096 } ?: "")
                     if (k.mapaX != null) put("mapaX", k.mapaX)
                     if (k.mapaY != null) put("mapaY", k.mapaY)
                     if (k.mapaSirka != null) put("mapaSirka", k.mapaSirka)

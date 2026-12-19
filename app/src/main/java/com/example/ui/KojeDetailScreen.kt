@@ -1,10 +1,16 @@
 package com.example.ui
 
+import android.app.Activity
+import android.content.ClipData
+import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.provider.MediaStore
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContract
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.compose.foundation.BorderStroke
@@ -52,6 +58,24 @@ import java.util.Locale
 
 private const val MAX_KOJE_PHOTOS = 4
 
+/**
+ * Custom TakePicture contract that explicitly attaches ClipData and READ/WRITE URI flags
+ * so Samsung, Xiaomi, Huawei, and Android 14-16 camera apps can always write to FileProvider URIs.
+ */
+private class TakePictureWithGrantsContract : ActivityResultContract<Uri, Boolean>() {
+    override fun createIntent(context: Context, input: Uri): Intent {
+        return Intent(MediaStore.ACTION_IMAGE_CAPTURE).apply {
+            putExtra(MediaStore.EXTRA_OUTPUT, input)
+            clipData = ClipData.newRawUri("", input)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+        }
+    }
+
+    override fun parseResult(resultCode: Int, intent: Intent?): Boolean {
+        return resultCode == Activity.RESULT_OK
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KojeDetailScreen(
@@ -61,9 +85,10 @@ fun KojeDetailScreen(
 ) {
     val isNew = (kojeId == null || kojeId == "-1" || kojeId == "new" || kojeId.isBlank())
     val draftKey = if (isNew) "__new__" else kojeId!!
-    val koje by (if (!isNew) viewModel.getKojeById(kojeId!!) else kotlinx.coroutines.flow.flowOf(null))
-        .collectAsStateWithLifecycle(initialValue = null)
     val allKojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
+    val koje = remember(kojeId, allKojeList) {
+        if (isNew) null else allKojeList.find { it.id == kojeId }
+    }
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
@@ -83,6 +108,9 @@ fun KojeDetailScreen(
         )
     }
     var isProcessingPhoto by remember { mutableStateOf(false) }
+    var isAutoSavingPhoto by remember { mutableStateOf(false) }
+    var photoStatusMessage by remember { mutableStateOf<String?>(null) }
+    var photoErrorMessage by remember { mutableStateOf<String?>(null) }
     var isSaving by remember { mutableStateOf(false) }
     var saveErrorMessage by remember { mutableStateOf<String?>(null) }
     var mapaXText by rememberSaveable(draftKey) { mutableStateOf("") }
@@ -245,31 +273,84 @@ fun KojeDetailScreen(
         }
     }
 
-    fun handleCapturedOrPickedPhotoUri(uri: Uri, targetSlot: Int, fromCamera: Boolean) {
-        coroutineScope.launch {
-            isProcessingPhoto = true
-            saveErrorMessage = null
-            val dataUri = loadAndCompressPhotoUri(
-                context = context,
-                uri = uri,
-                maxLengthChars = MAX_KOJE_PHOTO_DATA_URI_CHARS
-            )
+    fun persistExistingKojePhotos(updatedSlots: List<String?>, successLabel: String) {
+        updateFotografieSlots(updatedSlots)
+        photoErrorMessage = null
+        saveErrorMessage = null
+        if (isNew || kojeId.isNullOrBlank()) {
+            photoStatusMessage = "$successLabel — pro dokončení uložte novou kóji"
+            return
+        }
+        val compactPhotos = updatedSlots
+            .mapNotNull { it?.trim()?.takeIf { s -> s.isNotEmpty() } }
+            .take(MAX_KOJE_PHOTOS)
+        isAutoSavingPhoto = true
+        photoStatusMessage = "Ukládám fotografie do Firebase..."
+        viewModel.saveKojePhotos(
+            kojeId = kojeId,
+            znaceni = znaceni.ifBlank { koje?.znaceni ?: "" },
+            fotografie = compactPhotos,
+            fallbackKoje = koje
+        ) { ok, syncedNow, err ->
+            isAutoSavingPhoto = false
+            if (ok) {
+                photoErrorMessage = null
+                photoStatusMessage = if (syncedNow) {
+                    "$successLabel a uloženo do Firebase ✓"
+                } else {
+                    "$successLabel (uloženo lokálně, odešle se po obnovení signálu)"
+                }
+                Toast.makeText(
+                    context,
+                    if (syncedNow) "$successLabel a uloženo do Firebase" else "$successLabel (čeká na signál)",
+                    Toast.LENGTH_SHORT
+                ).show()
+            } else {
+                val msg = err?.takeIf { it.isNotBlank() } ?: "Nepodařilo se uložit fotografii do Firebase Firestore"
+                photoStatusMessage = null
+                photoErrorMessage = msg
+                saveErrorMessage = msg
+                Toast.makeText(context, "Chyba uložení fotografie: $msg", Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    fun handleCapturedOrPickedPhotoUri(
+        uri: Uri,
+        targetSlot: Int,
+        fromCamera: Boolean,
+        fallbackFilePath: String? = null
+    ) {
+        isProcessingPhoto = true
+        photoErrorMessage = null
+        saveErrorMessage = null
+        photoStatusMessage = if (fromCamera) "Zpracovávám vyfocený snímek..." else "Zpracovávám fotografii z galerie..."
+        viewModel.decodeAndCompressKojePhoto(
+            context = context,
+            uri = uri,
+            fallbackFilePath = fallbackFilePath
+        ) { dataUri ->
             isProcessingPhoto = false
             if (fromCamera) {
-                pendingCameraFilePath?.let { path ->
+                val fileToDelete = fallbackFilePath ?: pendingCameraFilePath
+                fileToDelete?.let { path ->
                     runCatching { File(path).delete() }
                 }
                 pendingCameraFilePath = null
                 pendingCameraUriString = null
             }
             if (dataUri != null) {
-                val updated = fotografieSlots.toMutableList().apply { set(targetSlot, dataUri) }
-                updateFotografieSlots(updated)
-                Toast.makeText(
-                    context,
-                    "Foto ${targetSlot + 1} ${if (fromCamera) "vyfoceno" else "načteno"} — nezapomeňte kóji uložit",
-                    Toast.LENGTH_SHORT
-                ).show()
+                // Preserve existing saved photos even if Android recreated the process while Camera was open
+                val baseSlots = viewModel.getKojePhotoDraft(draftKey) ?: run {
+                    val saved = koje?.fotografie?.take(MAX_KOJE_PHOTOS)
+                        ?: listOfNotNull(koje?.obrazekUri?.takeIf { it.isNotBlank() })
+                    List(MAX_KOJE_PHOTOS) { idx -> saved.getOrNull(idx) }
+                }
+                val updated = baseSlots.toMutableList().apply { set(targetSlot, dataUri) }
+                persistExistingKojePhotos(
+                    updatedSlots = updated,
+                    successLabel = "Foto ${targetSlot + 1} ${if (fromCamera) "vyfoceno" else "načteno"}"
+                )
                 if (targetSlot == 0 && znaceni.isBlank() && popis.isBlank() && viewModel.hasGeminiApiKey()) {
                     viewModel.parseImageToKojePopis(context, uri) { extractedNumber, parsedPopis ->
                         if (extractedNumber.isNotEmpty() && znaceni.isBlank()) {
@@ -281,6 +362,8 @@ fun KojeDetailScreen(
                     }
                 }
             } else {
+                photoStatusMessage = null
+                photoErrorMessage = "Nepodařilo se načíst ani zkomprimovat vybranou fotografii. Zkuste prosím jiný snímek."
                 Toast.makeText(context, "Nepodařilo se načíst ani zkomprimovat fotografii", Toast.LENGTH_LONG).show()
             }
         }
@@ -295,15 +378,33 @@ fun KojeDetailScreen(
         }
     }
 
-    val cameraCaptureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture()
-    ) { success ->
-        val capturedUri = pendingCameraUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
-        if (success && capturedUri != null) {
+    val fallbackGalleryLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { uri ->
+        if (uri != null) {
             val targetSlot = activePhotoSlot.coerceIn(0, MAX_KOJE_PHOTOS - 1)
-            handleCapturedOrPickedPhotoUri(capturedUri, targetSlot, fromCamera = true)
+            handleCapturedOrPickedPhotoUri(uri, targetSlot, fromCamera = false)
+        }
+    }
+
+    val cameraCaptureLauncher = rememberLauncherForActivityResult(
+        contract = TakePictureWithGrantsContract()
+    ) { success ->
+        val filePath = pendingCameraFilePath
+        val capturedFile = filePath?.let { File(it) }
+        val fileHasContent = capturedFile != null && capturedFile.exists() && capturedFile.length() > 1024L
+        val capturedUri = pendingCameraUriString?.let { runCatching { Uri.parse(it) }.getOrNull() }
+            ?: capturedFile?.let { Uri.fromFile(it) }
+        if ((success || fileHasContent) && capturedUri != null) {
+            val targetSlot = activePhotoSlot.coerceIn(0, MAX_KOJE_PHOTOS - 1)
+            handleCapturedOrPickedPhotoUri(
+                uri = capturedUri,
+                targetSlot = targetSlot,
+                fromCamera = true,
+                fallbackFilePath = filePath
+            )
         } else {
-            pendingCameraFilePath?.let { path ->
+            filePath?.let { path ->
                 runCatching { File(path).delete() }
             }
             pendingCameraFilePath = null
@@ -313,9 +414,18 @@ fun KojeDetailScreen(
 
     fun launchPhotoPicker(slotIndex: Int) {
         activePhotoSlot = slotIndex.coerceIn(0, MAX_KOJE_PHOTOS - 1)
-        photoPickerLauncher.launch(
-            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-        )
+        try {
+            photoPickerLauncher.launch(
+                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+        } catch (_: Throwable) {
+            try {
+                fallbackGalleryLauncher.launch("image/*")
+            } catch (_: Throwable) {
+                photoErrorMessage = "Galerii obrázků se nepodařilo otevřít."
+                Toast.makeText(context, "Galerii obrázků se nepodařilo otevřít", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
 
     fun launchCameraCapture(slotIndex: Int) {
@@ -325,7 +435,8 @@ fun KojeDetailScreen(
             pendingCameraFilePath?.let { oldPath ->
                 runCatching { File(oldPath).delete() }
             }
-            val photoFile = File.createTempFile("koje_cam_${targetSlot + 1}_", ".jpg", context.cacheDir)
+            val camDir = File(context.cacheDir, "camera_captures").apply { mkdirs() }
+            val photoFile = File.createTempFile("koje_cam_${targetSlot + 1}_", ".jpg", camDir)
             val contentUri = FileProvider.getUriForFile(
                 context,
                 "${context.packageName}.fileprovider",
@@ -337,6 +448,7 @@ fun KojeDetailScreen(
         } catch (e: Exception) {
             pendingCameraFilePath = null
             pendingCameraUriString = null
+            photoErrorMessage = "Fotoaparát se nepodařilo spustit: ${e.localizedMessage ?: "není dostupný"}"
             Toast.makeText(
                 context,
                 "Fotoaparát není na tomto zařízení dostupný",
@@ -368,8 +480,8 @@ fun KojeDetailScreen(
 
     fun saveKojeAction() {
         if (isSaving) return
-        if (isProcessingPhoto) {
-            Toast.makeText(context, "Počkejte prosím, fotografie se ještě zpracovává...", Toast.LENGTH_SHORT).show()
+        if (isProcessingPhoto || isAutoSavingPhoto) {
+            Toast.makeText(context, "Počkejte prosím, fotografie se ještě zpracovává nebo ukládá...", Toast.LENGTH_SHORT).show()
             return
         }
         val sortedNajemci = sortNajemciWithActiveLast(najemci)
@@ -510,10 +622,16 @@ fun KojeDetailScreen(
             title = "Upravit Foto ${slotToEdit + 1}",
             onDismiss = { editingPhotoSlot = null },
             onSave = { editedDataUri ->
-                val updated = fotografieSlots.toMutableList().apply { set(slotToEdit, editedDataUri) }
-                updateFotografieSlots(updated)
                 editingPhotoSlot = null
-                Toast.makeText(context, "Foto ${slotToEdit + 1} upraveno", Toast.LENGTH_SHORT).show()
+                if (editedDataUri.startsWith("data:image", ignoreCase = true) && editedDataUri.length > 64) {
+                    val updated = fotografieSlots.toMutableList().apply { set(slotToEdit, editedDataUri) }
+                    persistExistingKojePhotos(
+                        updatedSlots = updated,
+                        successLabel = "Foto ${slotToEdit + 1} upraveno"
+                    )
+                } else {
+                    photoErrorMessage = "Nepodařilo se uložit upravený ořez fotografie."
+                }
             }
         )
     }
@@ -944,8 +1062,81 @@ fun KojeDetailScreen(
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (isLoading || isProcessingPhoto) {
+                        if (isLoading || isProcessingPhoto || isAutoSavingPhoto) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                        }
+                    }
+
+                    if (!photoStatusMessage.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (isProcessingPhoto || isAutoSavingPhoto) Icons.Default.Sync else Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                                Text(
+                                    text = photoStatusMessage ?: "",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                        }
+                    }
+
+                    if (!photoErrorMessage.isNullOrBlank() || !saveErrorMessage.isNullOrBlank()) {
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Default.Error,
+                                        contentDescription = "Chyba uložení fotografie",
+                                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Text(
+                                        text = photoErrorMessage ?: saveErrorMessage ?: "",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer
+                                    )
+                                }
+                                if (!isNew && !isAutoSavingPhoto && !isProcessingPhoto) {
+                                    TextButton(
+                                        onClick = {
+                                            persistExistingKojePhotos(
+                                                updatedSlots = fotografieSlots,
+                                                successLabel = "Fotografie uloženy"
+                                            )
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
+                                        modifier = Modifier.testTag("koje_photo_retry_save_button")
+                                    ) {
+                                        Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Zkusit uložit znovu")
+                                    }
+                                }
+                            }
                         }
                     }
 
@@ -956,7 +1147,7 @@ fun KojeDetailScreen(
                         val quickSlot = nextAvailablePhotoSlot()
                         Button(
                             onClick = { launchCameraCapture(quickSlot) },
-                            enabled = !isLoading && !isProcessingPhoto,
+                            enabled = !isLoading && !isProcessingPhoto && !isAutoSavingPhoto,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
@@ -969,7 +1160,7 @@ fun KojeDetailScreen(
                         }
                         OutlinedButton(
                             onClick = { launchPhotoPicker(quickSlot) },
-                            enabled = !isLoading && !isProcessingPhoto,
+                            enabled = !isLoading && !isProcessingPhoto && !isAutoSavingPhoto,
                             modifier = Modifier
                                 .weight(1f)
                                 .heightIn(min = 48.dp)
@@ -994,14 +1185,17 @@ fun KojeDetailScreen(
                                 PhotoSlotCard(
                                     slotIndex = slotIdx,
                                     photoData = photoData,
-                                    enabled = !isLoading && !isProcessingPhoto,
+                                    enabled = !isLoading && !isProcessingPhoto && !isAutoSavingPhoto,
                                     onTakePhoto = { launchCameraCapture(slotIdx) },
                                     onPickFromGallery = { launchPhotoPicker(slotIdx) },
                                     onChooseSource = { photoSourceDialogSlot = slotIdx },
                                     onEdit = { editingPhotoSlot = slotIdx },
                                     onDelete = {
                                         val updated = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
-                                        updateFotografieSlots(updated)
+                                        persistExistingKojePhotos(
+                                            updatedSlots = updated,
+                                            successLabel = "Foto ${slotIdx + 1} odstraněno"
+                                        )
                                     },
                                     modifier = Modifier.weight(1f)
                                 )

@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.29",
-  "versionName": "2.29",
-  "versionCode": 30,
+  "version": "v2.30",
+  "versionName": "2.30",
+  "versionCode": 31,
   "releaseDate": "2026-12-19",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -14,5 +14,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Propojení repozitáře Kont-premysl-sliva/mini-Sklady-2027 (větev main) přímo ve zdrojovém kódu, plně automatické sestavení Android APK a nasazení GitHub Pages při každém pushi do main a spolehlivé automatické načítání nejnovější verze z GitHubu v PC PWA, desktopových spouštěčích i Android aplikaci."
+  "notes": "Oprava ukládání fotografií kójí v mobilní Android i mobilní webové/PWA verzi: okamžité automatické uložení po vyfocení/výběru/úpravě/smazání, oprava 10bit HDR/hardware bitmap a oprávnění fotoaparátu (FileProvider + ClipData), odstranění smyčky listenerů Firestore, ochrana proti zamrznutí na slabém mobilním signálu a oprava aktualizace dokumentu ve Firestore bez chyby PERMISSION_DENIED."
 }

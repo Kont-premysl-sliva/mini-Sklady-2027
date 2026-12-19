@@ -55,6 +55,27 @@ enum class CropAspectRatio(val label: String, val ratio: Float) {
 }
 
 /**
+ * Ensures the bitmap uses an 8-bit ARGB_8888 software config so JPEG compression
+ * never silently fails on 10-bit HDR (RGBA_F16) or HARDWARE bitmaps from modern mobile cameras.
+ */
+private fun ensureJpegEncodableBitmap(source: Bitmap): Pair<Bitmap, Boolean> {
+    val cfg = source.config
+    val needsConversion = cfg == null ||
+        cfg == Bitmap.Config.HARDWARE ||
+        (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && cfg == Bitmap.Config.RGBA_F16)
+    if (!needsConversion) {
+        return source to false
+    }
+    val w = max(1, source.width)
+    val h = max(1, source.height)
+    val copy = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+    val canvas = AndroidCanvas(copy)
+    canvas.drawColor(android.graphics.Color.WHITE)
+    canvas.drawBitmap(source, 0f, 0f, Paint(Paint.FILTER_BITMAP_FLAG))
+    return copy to true
+}
+
+/**
  * Compresses a Bitmap to a JPEG data URI guaranteed to stay at or under [maxLengthChars]
  * so up to 4 photos (+ primary obrazekUri mirror) fit safely within Firestore's 1 MiB document size limit.
  */
@@ -63,15 +84,20 @@ fun compressBitmapToDataUri(
     maxDim: Int = 720,
     maxLengthChars: Int = MAX_KOJE_PHOTO_DATA_URI_CHARS
 ): String {
-    var current = source
-    var ownsCurrent = false
+    val (encodable, ownsEncodable) = ensureJpegEncodableBitmap(source)
+    var current = encodable
+    var ownsCurrent = ownsEncodable
 
     val initialLongest = max(current.width, current.height)
     if (initialLongest > maxDim) {
         val scale = maxDim.toFloat() / initialLongest.toFloat()
         val w = max(1, (current.width * scale).roundToInt())
         val h = max(1, (current.height * scale).roundToInt())
-        current = Bitmap.createScaledBitmap(current, w, h, true)
+        val scaled = Bitmap.createScaledBitmap(current, w, h, true)
+        if (ownsCurrent && current != source) {
+            current.recycle()
+        }
+        current = scaled
         ownsCurrent = true
     }
 
@@ -82,8 +108,12 @@ fun compressBitmapToDataUri(
         for (pass in 0 until 8) {
             for (q in qualities) {
                 val baos = ByteArrayOutputStream()
-                current.compress(Bitmap.CompressFormat.JPEG, q, baos)
-                val encoded = "data:image/jpeg;base64," + Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+                val compressedOk = current.compress(Bitmap.CompressFormat.JPEG, q, baos)
+                val bytes = baos.toByteArray()
+                if (!compressedOk || bytes.size <= 64) {
+                    continue
+                }
+                val encoded = "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
                 if (bestResult.isEmpty() || encoded.length < bestResult.length) {
                     bestResult = encoded
                 }
@@ -125,7 +155,10 @@ suspend fun loadBitmapFromSource(
             while (bounds.outWidth / inSample > maxDim * 2 || bounds.outHeight / inSample > maxDim * 2) {
                 inSample *= 2
             }
-            val opts = BitmapFactory.Options().apply { inSampleSize = inSample }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = inSample
+                inPreferredConfig = Bitmap.Config.ARGB_8888
+            }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         } else {
             val uri = Uri.parse(source)
@@ -136,12 +169,77 @@ suspend fun loadBitmapFromSource(
     }
 }
 
-private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? {
+private fun applyExifOrientation(decoded: Bitmap, exifOrientation: Int): Bitmap {
+    val matrix = Matrix()
+    when (exifOrientation) {
+        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
+        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
+        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
+        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
+        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
+        ExifInterface.ORIENTATION_TRANSPOSE -> {
+            matrix.postRotate(90f)
+            matrix.preScale(-1f, 1f)
+        }
+        ExifInterface.ORIENTATION_TRANSVERSE -> {
+            matrix.postRotate(270f)
+            matrix.preScale(-1f, 1f)
+        }
+        else -> return decoded
+    }
+    return try {
+        val oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
+        if (oriented != decoded) {
+            decoded.recycle()
+        }
+        oriented
+    } catch (_: Exception) {
+        decoded
+    }
+}
+
+private fun loadBitmapFromFile(filePath: String, maxDim: Int): Bitmap? {
+    val file = java.io.File(filePath)
+    if (!file.exists() || file.length() <= 0L) return null
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(file.absolutePath, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var inSample = 1
+    while (bounds.outWidth / inSample > maxDim * 2 || bounds.outHeight / inSample > maxDim * 2) {
+        inSample *= 2
+    }
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = inSample
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
+    val decoded = BitmapFactory.decodeFile(file.absolutePath, opts) ?: return null
+    val orientation = try {
+        ExifInterface(file.absolutePath).getAttributeInt(
+            ExifInterface.TAG_ORIENTATION,
+            ExifInterface.ORIENTATION_NORMAL
+        )
+    } catch (_: Exception) {
+        ExifInterface.ORIENTATION_NORMAL
+    }
+    return applyExifOrientation(decoded, orientation)
+}
+
+private fun loadBitmapFromUri(
+    context: Context,
+    uri: Uri,
+    maxDim: Int,
+    fallbackFilePath: String? = null
+): Bitmap? {
+    if (!fallbackFilePath.isNullOrBlank()) {
+        loadBitmapFromFile(fallbackFilePath, maxDim)?.let { return it }
+    }
+
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
         try {
             val source = ImageDecoder.createSource(context.contentResolver, uri)
             val bmp = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+                decoder.memorySizePolicy = ImageDecoder.MEMORY_POLICY_LOW_RAM
                 val w = info.size.width
                 val h = info.size.height
                 val longest = max(w, h)
@@ -153,7 +251,7 @@ private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? 
                     )
                 }
             }
-            if (bmp != null) return bmp
+            if (bmp.width > 0 && bmp.height > 0) return bmp
         } catch (_: Throwable) {
             // Fall back to BitmapFactory + ExifInterface below
         }
@@ -173,7 +271,10 @@ private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? 
     while (bounds.outWidth / inSample > maxDim * 2 || bounds.outHeight / inSample > maxDim * 2) {
         inSample *= 2
     }
-    val opts = BitmapFactory.Options().apply { inSampleSize = inSample }
+    val opts = BitmapFactory.Options().apply {
+        inSampleSize = inSample
+        inPreferredConfig = Bitmap.Config.ARGB_8888
+    }
     val decoded = try {
         context.contentResolver.openInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream, null, opts)
@@ -193,48 +294,24 @@ private fun loadBitmapFromUri(context: Context, uri: Uri, maxDim: Int): Bitmap? 
         ExifInterface.ORIENTATION_NORMAL
     }
 
-    val matrix = Matrix()
-    when (exifOrientation) {
-        ExifInterface.ORIENTATION_ROTATE_90 -> matrix.postRotate(90f)
-        ExifInterface.ORIENTATION_ROTATE_180 -> matrix.postRotate(180f)
-        ExifInterface.ORIENTATION_ROTATE_270 -> matrix.postRotate(270f)
-        ExifInterface.ORIENTATION_FLIP_HORIZONTAL -> matrix.preScale(-1f, 1f)
-        ExifInterface.ORIENTATION_FLIP_VERTICAL -> matrix.preScale(1f, -1f)
-        ExifInterface.ORIENTATION_TRANSPOSE -> {
-            matrix.postRotate(90f)
-            matrix.preScale(-1f, 1f)
-        }
-        ExifInterface.ORIENTATION_TRANSVERSE -> {
-            matrix.postRotate(270f)
-            matrix.preScale(-1f, 1f)
-        }
-        else -> return decoded
-    }
-
-    return try {
-        val oriented = Bitmap.createBitmap(decoded, 0, 0, decoded.width, decoded.height, matrix, true)
-        if (oriented != decoded) {
-            decoded.recycle()
-        }
-        oriented
-    } catch (_: Exception) {
-        decoded
-    }
+    return applyExifOrientation(decoded, exifOrientation)
 }
 
 suspend fun loadAndCompressPhotoUri(
     context: Context,
     uri: Uri,
-    maxLengthChars: Int = MAX_KOJE_PHOTO_DATA_URI_CHARS
+    maxLengthChars: Int = MAX_KOJE_PHOTO_DATA_URI_CHARS,
+    fallbackFilePath: String? = null
 ): String? = withContext(Dispatchers.IO) {
     try {
-        val bmp = loadBitmapFromUri(context, uri, 1280) ?: return@withContext null
+        val bmp = loadBitmapFromUri(context, uri, 1280, fallbackFilePath) ?: return@withContext null
         try {
-            compressBitmapToDataUri(bmp, maxDim = 720, maxLengthChars = maxLengthChars)
+            val encoded = compressBitmapToDataUri(bmp, maxDim = 720, maxLengthChars = maxLengthChars)
+            encoded.takeIf { it.startsWith("data:image/jpeg;base64,") && it.length > 64 }
         } finally {
             bmp.recycle()
         }
-    } catch (_: Exception) {
+    } catch (_: Throwable) {
         null
     }
 }

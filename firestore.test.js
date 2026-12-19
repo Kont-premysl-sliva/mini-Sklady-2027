@@ -176,6 +176,27 @@ test("Owner can manage Koje; another user cannot read or write Alice's Koje", as
     })
   );
 
+  // Partial photo-only auto-save update (used by mobile immediate photo save)
+  await assertSucceeds(
+    aliceKoje.doc("koje_1").update({
+      fotografie: [
+        "data:image/jpeg;base64," + "A".repeat(80),
+        "data:image/jpeg;base64," + "B".repeat(80)
+      ],
+      obrazekUri: "data:image/jpeg;base64," + "A".repeat(80),
+      updatedAt: nowPast(800),
+    })
+  );
+
+  // Partial photo-only clear update (removing all photos sets obrazekUri to null)
+  await assertSucceeds(
+    aliceKoje.doc("koje_1").update({
+      fotografie: [],
+      obrazekUri: null,
+      updatedAt: nowPast(600),
+    })
+  );
+
   // Reject wrong type for najemci, >4 photos for fotografie, and out-of-bounds map coordinates
   await assertFails(
     aliceKoje.doc("koje_1").update({

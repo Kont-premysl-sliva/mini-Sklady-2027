@@ -1,5 +1,17 @@
 # Přehled změn – Minisklady
 
+## v2.30 (19. 12. 2026)
+
+- **Kompletní oprava ukládání fotografií kójí v mobilní verzi (Android i mobilní web/PWA):**
+  - **Android aplikace (fotoaparát i galerie):**
+    - Převod 10bitových HDR (`RGBA_F16`) a hardwarových (`HARDWARE`) snímků z moderních fotoaparátů na `ARGB_8888` před JPEG kompresí a kontrola, aby nikdy nevznikla poškozená prázdná fotografie.
+    - Rozšířená kompatibilita fotoaparátu (`FileProvider` s `files-path`/`external-cache-path`, explicitní `FLAG_GRANT_READ/WRITE_URI_PERMISSION` + `ClipData`, přímé čtení souboru se zachováním EXIF orientace i záložní výběr z galerie).
+    - Odstraněno opakované otevírání nových Firestore odběrů při překreslování detailu kóje, odstraněno zbytečné předčítání dokumentu před zápisem a přidán bezpečný timeout pro slabý mobilní signál (zápis se zařadí do offline fronty Firestore bez zamrznutí).
+    - **Okamžité automatické uložení fotografií** do Firebase Firestore hned po vyfocení, výběru z galerie, ořezu i smazání u existujících kójí, s přehledným stavovým/chybovým panelem a tlačítkem **Zkusit uložit znovu** přímo v sekci fotografií.
+  - **Mobilní webová aplikace / PWA:**
+    - Opravena chyba `PERMISSION_DENIED` při ukládání existující kóje (`syncSingleDoc` nyní vždy zkouší `updateDoc` před `setDoc`, aby neměnil neměnné `createdAt`).
+    - Šetrné zmenšování velkých 12–50Mpx snímků z mobilního fotoaparátu přes `createImageBitmap(..., { resizeWidth })` bez pádu paměti prohlížeče a okamžité automatické ukládání fotografií do Firestore s viditelným potvrzením přímo v sekci fotografií.
+
 ## v2.29 (19. 12. 2026)
 
 - **Propojení na GitHub přímo ve zdrojovém kódu a automatické publikování (`Kont-premysl-sliva/mini-Sklady-2027`, větev `main`):**

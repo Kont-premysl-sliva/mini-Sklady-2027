@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -245,8 +246,45 @@ class AppViewModel(
         kojePhotoDrafts.remove(draftKey)
     }
 
-    fun getKojeById(id: String) = repository.getKoje(id)
-    fun getSkladById(id: String) = repository.getSklad(id)
+    fun getKojeById(id: String): Flow<Koje?> = vsechnyKoje.map { list -> list.find { it.id == id } }
+    fun getSkladById(id: String): Flow<Sklad?> = vsechnySklady.map { list -> list.find { it.id == id } }
+
+    fun decodeAndCompressKojePhoto(
+        context: android.content.Context,
+        uri: android.net.Uri,
+        fallbackFilePath: String? = null,
+        onComplete: (String?) -> Unit
+    ) = viewModelScope.launch {
+        val dataUri = loadAndCompressPhotoUri(
+            context = context.applicationContext,
+            uri = uri,
+            maxLengthChars = MAX_KOJE_PHOTO_DATA_URI_CHARS,
+            fallbackFilePath = fallbackFilePath
+        )
+        onComplete(dataUri)
+    }
+
+    fun saveKojePhotos(
+        kojeId: String,
+        znaceni: String,
+        fotografie: List<String>,
+        fallbackKoje: Koje?,
+        onResult: (Boolean, Boolean, String?) -> Unit = { _, _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.updateKojePhotos(
+            kojeId = kojeId,
+            znaceni = znaceni,
+            fotografie = fotografie,
+            fallbackKoje = fallbackKoje,
+            uzivatel = aktualniUzivatel
+        )
+        if (res.isSuccess) {
+            onResult(true, res.getOrDefault(true), null)
+        } else {
+            val err = res.exceptionOrNull()?.localizedMessage ?: res.exceptionOrNull()?.message
+            onResult(false, false, err)
+        }
+    }
 
     fun insertKoje(koje: Koje, onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
         val res = repository.insertKoje(koje, aktualniUzivatel)

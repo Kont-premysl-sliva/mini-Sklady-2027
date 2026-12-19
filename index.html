@@ -2141,6 +2141,7 @@ tbody tr:hover td { background: #f8e8ed; }
                     <button type="button" class="btn btn-p btn-sm" onclick="triggerNextKojeFotoCamera()">Vyfotit z mobilu</button>
                 </div>
                 <div id="kojePhotoBusyHint" class="hidden" style="font-size:12px;color:var(--primary);font-weight:700;margin-bottom:6px;">Zpracovávám fotografii...</div>
+                <div id="kojePhotoStatusMsg" class="hidden" style="font-size:12px;font-weight:700;margin-bottom:8px;padding:7px 10px;border-radius:8px;"></div>
                 <input type="file" id="fKojeFotoSlotInput" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
                 <input type="file" id="fKojeFotoCameraInput" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
                 <div id="kojeFotosGrid" class="koje-fotos-grid"></div>
@@ -2416,8 +2417,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.29";
-const APP_VERSION_CODE = 30;
+const APP_VERSION = "v2.30";
+const APP_VERSION_CODE = 31;
 const APP_VERSION_DATE = "19.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -3054,7 +3055,7 @@ function escapeHtml(str) {
 function safeImageUrl(uri) {
     const s = String(uri || '').trim();
     if (!s || s.length > 600000) return '';
-    if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(s)) return s;
+    if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]{48,}$/i.test(s)) return s;
     if (/^https?:\/\/[^\s"'<>`]+$/i.test(s)) return s;
     return '';
 }
@@ -3095,6 +3096,93 @@ function setKojePhotoBusy(delta) {
     if (hint) hint.classList.toggle('hidden', kojePhotoBusyCount === 0);
 }
 
+function setKojePhotoStatus(message, tone = 'info') {
+    const el = document.getElementById('kojePhotoStatusMsg');
+    if (!el) return;
+    const text = String(message || '').trim();
+    if (!text) {
+        el.textContent = '';
+        el.classList.add('hidden');
+        return;
+    }
+    el.textContent = text;
+    el.classList.remove('hidden');
+    if (tone === 'error') {
+        el.style.background = '#fee2e2';
+        el.style.color = '#991b1b';
+        el.style.border = '1px solid #fca5a5';
+    } else if (tone === 'ok') {
+        el.style.background = '#dcfce7';
+        el.style.color = '#166534';
+        el.style.border = '1px solid #86efac';
+    } else if (tone === 'warn') {
+        el.style.background = '#fef3c7';
+        el.style.color = '#92400e';
+        el.style.border = '1px solid #fcd34d';
+    } else {
+        el.style.background = '#f3f4f6';
+        el.style.color = '#374151';
+        el.style.border = '1px solid #d1d5db';
+    }
+}
+
+async function autoSaveExistingKojePhotos(actionLabel) {
+    const existingId = (document.getElementById('fKojeId')?.value || '').trim();
+    if (!existingId) {
+        setKojePhotoStatus((actionLabel || 'Fotografie připravena') + ' — uložte novou kóji tlačítkem „Uložit kóji“.', 'info');
+        return;
+    }
+    const idx = appData.koje.findIndex(x => x.id === existingId);
+    if (idx < 0) return;
+
+    const fotografie = normalizeFotografie(currentKojeFotos, '');
+    const primaryFoto = fotografie[0] || '';
+    appData.koje[idx] = {
+        ...appData.koje[idx],
+        fotografie,
+        obrazekUri: primaryFoto
+    };
+    saveLocal();
+    render();
+
+    if (!fbCurrentUser || !fbSdk || !fbDb) {
+        setKojePhotoStatus((actionLabel || 'Fotografie upravena') + ' lokálně — pro cloudové uložení se přihlaste Google účtem.', 'warn');
+        return;
+    }
+
+    setKojePhotoStatus('Ukládám fotografie kóje do Firebase...', 'info');
+    try {
+        const uid = fbCurrentUser.uid;
+        const cleanId = sanitizeFsId(existingId, 'koje');
+        appData.koje[idx].id = cleanId;
+        const ref = fbSdk.doc(fbDb, 'users', uid, 'koje', cleanId);
+        try {
+            await fbSdk.updateDoc(ref, {
+                fotografie,
+                obrazekUri: primaryFoto || null,
+                updatedAt: fbSdk.serverTimestamp()
+            });
+            fbKnownIds['koje']?.add(cleanId);
+        } catch (updErr) {
+            if (updErr?.code === 'not-found' || String(updErr?.message || '').includes('No document to update')) {
+                const okFallback = await syncSingleDoc('koje', appData.koje[idx]);
+                if (!okFallback) throw new Error(lastSyncError || 'Nepodařilo se vytvořit dokument kóje ve Firebase.');
+            } else {
+                throw updErr;
+            }
+        }
+        lastSyncError = '';
+        setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
+        hideSyncBanner();
+        setKojePhotoStatus((actionLabel || 'Fotografie uložena') + ' do Firebase (' + fotografie.length + '/4).', 'ok');
+    } catch (err) {
+        console.error('autoSaveExistingKojePhotos error:', err);
+        lastSyncError = err?.message || 'chyba zápisu fotografie';
+        setSync('off', APP_VERSION + ' • Chyba zápisu');
+        setKojePhotoStatus('Nepodařilo se uložit fotografii do Firebase: ' + lastSyncError + ' (zkuste tlačítko „Uložit kóji“).', 'error');
+    }
+}
+
 async function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_PHOTO_CHARS, onError) {
     const drawToLimitedDataUrl = (source, srcW, srcH) => {
         let w = srcW || maxWidth;
@@ -3110,18 +3198,32 @@ async function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_P
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, w, h);
         ctx.drawImage(source, 0, 0, w, h);
-        return compressCanvasToLimit(canvas, maxChars);
+        const out = compressCanvasToLimit(canvas, maxChars);
+        if (!safeImageUrl(out)) {
+            throw new Error('Komprese snímku vrátila prázdná data.');
+        }
+        return out;
     };
 
     try {
         if (typeof createImageBitmap === 'function') {
             try {
-                const bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                let bmp = null;
                 try {
-                    callback(drawToLimitedDataUrl(bmp, bmp.width, bmp.height));
+                    bmp = await createImageBitmap(file, {
+                        imageOrientation: 'from-image',
+                        resizeWidth: maxWidth,
+                        resizeQuality: 'high'
+                    });
+                } catch (_) {
+                    bmp = await createImageBitmap(file, { imageOrientation: 'from-image' });
+                }
+                try {
+                    const out = drawToLimitedDataUrl(bmp, bmp.width, bmp.height);
+                    await callback(out);
                     return;
                 } finally {
-                    if (typeof bmp.close === 'function') bmp.close();
+                    if (bmp && typeof bmp.close === 'function') bmp.close();
                 }
             } catch (_) {
                 // Fall back to ObjectURL / Image decoding below
@@ -3150,7 +3252,7 @@ async function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_P
             try {
                 const objUrl = URL.createObjectURL(file);
                 const out = await loadViaImage(objUrl, true);
-                callback(out);
+                await callback(out);
                 return;
             } catch (_) {
                 // Fall back to FileReader below
@@ -3164,7 +3266,7 @@ async function compressImageFile(file, maxWidth, callback, maxChars = MAX_KOJE_P
             reader.readAsDataURL(file);
         });
         const out = await loadViaImage(dataSrc, false);
-        callback(out);
+        await callback(out);
     } catch (err) {
         console.error('compressImageFile error:', err);
         if (typeof onError === 'function') {
@@ -3240,27 +3342,37 @@ async function handleKojeFotoSlotSelect(event) {
     if (!file) return;
     const slotIdx = activeKojeFotoSlot;
     setKojePhotoBusy(1);
+    setKojePhotoStatus('Zpracovávám fotografii...', 'info');
     try {
+        let compressedUrl = '';
         await compressImageFile(file, 720, function(dataUrl) {
-            currentKojeFotos[slotIdx] = dataUrl;
+            compressedUrl = dataUrl;
+        }, MAX_KOJE_PHOTO_CHARS, function(err) {
+            setKojePhotoStatus('Nepodařilo se zpracovat fotografii: ' + (err?.message || 'zkuste jiný snímek.'), 'error');
+        });
+        if (compressedUrl) {
+            currentKojeFotos[slotIdx] = compressedUrl;
             renderKojeFotosGrid();
-        }, MAX_KOJE_PHOTO_CHARS);
+            await autoSaveExistingKojePhotos('Fotografie uložena');
+        }
     } finally {
         setKojePhotoBusy(-1);
         if (inputEl) inputEl.value = '';
     }
 }
 
-function removeKojeFotoSlot(slotIdx) {
+async function removeKojeFotoSlot(slotIdx) {
     if (slotIdx < 0 || slotIdx >= MAX_KOJE_PHOTOS) return;
     currentKojeFotos[slotIdx] = "";
     renderKojeFotosGrid();
+    await autoSaveExistingKojePhotos('Fotografie odstraněna');
 }
 
 function resetAllKojeFotos() {
     currentKojeFotos = ["", "", "", ""];
     const inp = document.getElementById('fKojeFotoSlotInput'); if (inp) inp.value = "";
     const camInp = document.getElementById('fKojeFotoCameraInput'); if (camInp) camInp.value = "";
+    setKojePhotoStatus('', 'info');
     renderKojeFotosGrid();
 }
 
@@ -3460,9 +3572,15 @@ function applyPhotoEditor() {
     ctx.drawImage(peState.img, -peState.img.width / 2, -peState.img.height / 2);
     ctx.restore();
 
-    currentKojeFotos[peState.slotIdx] = compressCanvasToLimit(outCanvas, MAX_KOJE_PHOTO_CHARS);
+    const editedUrl = compressCanvasToLimit(outCanvas, MAX_KOJE_PHOTO_CHARS);
+    if (!safeImageUrl(editedUrl)) {
+        setKojePhotoStatus('Upravenou fotografii se nepodařilo zkomprimovat.', 'error');
+        return;
+    }
+    currentKojeFotos[peState.slotIdx] = editedUrl;
     closePhotoEditor();
     renderKojeFotosGrid();
+    autoSaveExistingKojePhotos('Upravená fotografie uložena');
 }
 function handleSkladFotoSelect(event) {
     const file = event.target.files[0]; if (!file) return;
@@ -4744,20 +4862,16 @@ async function syncSingleDoc(collectionName, item) {
             ? buildSkladPayload
             : (collectionName === 'koje' ? buildKojePayload : buildRezervacePayload);
 
-        if (known) {
-            try {
-                await fbSdk.updateDoc(ref, buildFn(item, false));
-            } catch (updErr) {
-                if (updErr?.code === 'not-found' || String(updErr?.message || '').includes('No document to update')) {
-                    await fbSdk.setDoc(ref, buildFn(item, true));
-                    fbKnownIds[collectionName]?.add(id);
-                } else {
-                    throw updErr;
-                }
-            }
-        } else {
-            await fbSdk.setDoc(ref, buildFn(item, true));
+        try {
+            await fbSdk.updateDoc(ref, buildFn(item, false));
             fbKnownIds[collectionName]?.add(id);
+        } catch (updErr) {
+            if (updErr?.code === 'not-found' || String(updErr?.message || '').includes('No document to update')) {
+                await fbSdk.setDoc(ref, buildFn(item, true));
+                fbKnownIds[collectionName]?.add(id);
+            } else {
+                throw updErr;
+            }
         }
         lastSyncError = '';
         setSync('on', APP_VERSION + ' • Firebase Online (' + (appData.koje?.length || 0) + ')');
@@ -6467,6 +6581,7 @@ function editKoje(id) {
     resetNajemceInputs();
     const loadedFotos = normalizeFotografie(k.fotografie, k.obrazekUri);
     currentKojeFotos = [loadedFotos[0] || "", loadedFotos[1] || "", loadedFotos[2] || "", loadedFotos[3] || ""];
+    setKojePhotoStatus('', 'info');
     renderKojeFotosGrid();
     document.getElementById('mKojeTitle').textContent = "Detail kóje " + k.znaceni;
     toggleTenant(); openModal('modalKoje');
