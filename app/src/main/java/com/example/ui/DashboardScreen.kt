@@ -15,7 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.GitHubVersionChecker
 import com.example.data.Koje
 
 import androidx.compose.ui.draw.clip
@@ -62,6 +66,19 @@ fun DashboardScreen(
     val isConnected by viewModel.isFirebaseConnected.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val githubUpdate by viewModel.githubUpdateState.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.checkGitHubLatestVersion(manual = false)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
 
     if (showConfirmFreeAllDialog) {
         AlertDialog(
@@ -253,6 +270,13 @@ fun DashboardScreen(
 
                     Spacer(modifier = Modifier.height(8.dp))
 
+                    Text(
+                        text = "GitHub repozitář: ${GitHubVersionChecker.GITHUB_REPO_SLUG} (větev ${GitHubVersionChecker.GITHUB_BRANCH})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+
                     OutlinedButton(
                         onClick = { viewModel.checkGitHubLatestVersion(manual = true) },
                         enabled = !githubUpdate.isChecking,
@@ -270,15 +294,19 @@ fun DashboardScreen(
                         )
                     }
                     if (githubUpdate.isUpdateAvailable && githubUpdate.latestInfo != null) {
+                        val latest = githubUpdate.latestInfo!!
                         Spacer(modifier = Modifier.height(6.dp))
                         Button(
                             onClick = {
                                 showFirebaseConfigDialog = false
-                                uriHandler.openUri(githubUpdate.latestInfo!!.downloadPageUrl)
+                                uriHandler.openUri(latest.preferredUpdateUrl)
                             },
                             modifier = Modifier.fillMaxWidth().testTag("open_github_update_from_dialog_button")
                         ) {
-                            Text("Otevřít nejnovější verzi (${githubUpdate.latestInfo!!.version})")
+                            Text(
+                                if (latest.apkReady) "Stáhnout a nainstalovat ${latest.version} (APK)"
+                                else "Otevřít nejnovější verzi (${latest.version})"
+                            )
                         }
                     }
                 }
@@ -700,12 +728,15 @@ fun DashboardScreen(
                                 Spacer(modifier = Modifier.height(8.dp))
                             }
                             Button(
-                                onClick = { uriHandler.openUri(info.downloadPageUrl) },
+                                onClick = { uriHandler.openUri(info.preferredUpdateUrl) },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("open_github_update_button")
                             ) {
-                                Text("Načíst nejnovější verzi z GitHubu")
+                                Text(
+                                    if (info.apkReady) "Stáhnout nejnovější APK (${info.version}) z GitHubu"
+                                    else "Načíst nejnovější verzi z GitHubu"
+                                )
                             }
                         }
                     }

@@ -15,7 +15,8 @@ data class GitHubVersionDto(
     val versionCode: Int? = null,
     val releaseDate: String? = null,
     val notes: String? = null,
-    val apkReady: Boolean? = null
+    val apkReady: Boolean? = null,
+    val apkFile: String? = null
 )
 
 data class GitHubVersionInfo(
@@ -25,19 +26,33 @@ data class GitHubVersionInfo(
     val releaseDate: String,
     val notes: String,
     val downloadPageUrl: String,
+    val apkDownloadUrl: String?,
     val apkReady: Boolean
-)
+) {
+    val preferredUpdateUrl: String
+        get() = if (apkReady && !apkDownloadUrl.isNullOrBlank()) apkDownloadUrl else downloadPageUrl
+}
 
 /**
- * Fetches latest published release metadata from GitHub Pages / GitHub main branch
- * without caching so the app always detects the newest version on startup.
+ * Centralized GitHub repository & GitHub Pages connection metadata and uncached
+ * version checker so the Android app always discovers the newest GitHub release
+ * automatically on startup and whenever returning to foreground.
  */
 object GitHubVersionChecker {
-    const val GITHUB_PAGES_BASE_URL = "https://kont-premysl-sliva.github.io/mini-Sklady-2027/"
-    const val GITHUB_DOWNLOAD_PAGE_URL = "${GITHUB_PAGES_BASE_URL}aktualni-verze/download.html"
-    private const val PAGES_VERSION_JSON_URL = "${GITHUB_PAGES_BASE_URL}aktualni-verze/version.json"
+    const val GITHUB_OWNER = "Kont-premysl-sliva"
+    const val GITHUB_REPO = "mini-Sklady-2027"
+    const val GITHUB_BRANCH = "main"
+    const val GITHUB_REPO_SLUG = "$GITHUB_OWNER/$GITHUB_REPO"
+    const val GITHUB_REPO_URL = "https://github.com/$GITHUB_REPO_SLUG"
+    const val GITHUB_RELEASES_URL = "$GITHUB_REPO_URL/releases/latest"
+    const val GITHUB_PAGES_BASE_URL = "https://kont-premysl-sliva.github.io/$GITHUB_REPO/"
+    const val GITHUB_DOWNLOAD_PAGE_URL = "${GITHUB_PAGES_BASE_URL}download.html"
+    const val GITHUB_APK_URL = "${GITHUB_PAGES_BASE_URL}Minisklady-aktualni.apk"
+
+    private const val PAGES_ROOT_VERSION_JSON_URL = "${GITHUB_PAGES_BASE_URL}version.json"
+    private const val PAGES_SUBDIR_VERSION_JSON_URL = "${GITHUB_PAGES_BASE_URL}aktualni-verze/version.json"
     private const val RAW_VERSION_JSON_URL =
-        "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json"
+        "https://raw.githubusercontent.com/$GITHUB_REPO_SLUG/$GITHUB_BRANCH/aktualni-verze/version.json"
 
     private val moshi: Moshi by lazy {
         Moshi.Builder()
@@ -56,9 +71,11 @@ object GitHubVersionChecker {
     suspend fun fetchLatestVersion(): Result<GitHubVersionInfo> = withContext(Dispatchers.IO) {
         val ts = System.currentTimeMillis()
         val urls = listOf(
-            "$PAGES_VERSION_JSON_URL?t=$ts",
+            "$PAGES_ROOT_VERSION_JSON_URL?t=$ts",
+            "$PAGES_SUBDIR_VERSION_JSON_URL?t=$ts",
             "$RAW_VERSION_JSON_URL?t=$ts"
         )
+        var best: GitHubVersionInfo? = null
         var lastError: Throwable? = null
         for (url in urls) {
             try {
@@ -80,7 +97,7 @@ object GitHubVersionChecker {
                     }
                     val parsed = parseVersionJson(body)
                     if (parsed != null) {
-                        return@withContext Result.success(parsed)
+                        best = pickBetterVersion(best, parsed)
                     } else {
                         lastError = IllegalStateException("Neplatný formát version.json")
                     }
@@ -89,7 +106,26 @@ object GitHubVersionChecker {
                 lastError = e
             }
         }
-        Result.failure(lastError ?: IllegalStateException("Nepodařilo se načíst verzi z GitHubu"))
+        val winner = best
+        if (winner != null) {
+            Result.success(winner)
+        } else {
+            Result.failure(lastError ?: IllegalStateException("Nepodařilo se načíst verzi z GitHubu"))
+        }
+    }
+
+    internal fun pickBetterVersion(
+        current: GitHubVersionInfo?,
+        candidate: GitHubVersionInfo
+    ): GitHubVersionInfo {
+        if (current == null) return candidate
+        if (isNewerVersion(candidate.versionCode, candidate.versionName, current.versionCode, current.versionName)) {
+            return candidate
+        }
+        if (isNewerVersion(current.versionCode, current.versionName, candidate.versionCode, candidate.versionName)) {
+            return current
+        }
+        return if (!current.apkReady && candidate.apkReady) candidate else current
     }
 
     fun parseVersionJson(jsonText: String): GitHubVersionInfo? {
@@ -102,6 +138,9 @@ object GitHubVersionChecker {
             }
             val versionCode = dto.versionCode ?: 0
             if (version.isBlank() && versionCode <= 0) return null
+            val apkReady = dto.apkReady ?: false
+            val apkFileName = dto.apkFile.orEmpty().trim().ifBlank { "Minisklady-aktualni.apk" }
+            val apkUrl = if (apkReady) "${GITHUB_PAGES_BASE_URL}$apkFileName" else null
             GitHubVersionInfo(
                 version = version,
                 versionName = versionName.ifBlank { version.removePrefix("v").removePrefix("V") },
@@ -109,7 +148,8 @@ object GitHubVersionChecker {
                 releaseDate = dto.releaseDate.orEmpty().trim(),
                 notes = dto.notes.orEmpty().trim(),
                 downloadPageUrl = GITHUB_DOWNLOAD_PAGE_URL,
-                apkReady = dto.apkReady ?: false
+                apkDownloadUrl = apkUrl,
+                apkReady = apkReady
             )
         } catch (_: Throwable) {
             null

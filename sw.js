@@ -1,8 +1,8 @@
-/* Minisklady PWA Service Worker (v2.28)
+/* Minisklady PWA Service Worker (v2.29)
  * Always fetches the newest app shell from GitHub Pages with cache: 'no-store' on startup.
  * Strictly bypasses Firebase Auth, Firestore, Google OAuth, ARES API, and version.json.
  */
-const CACHE_NAME = 'minisklady-pwa-v2.28';
+const CACHE_NAME = 'minisklady-pwa-v2.29';
 const SHELL_ASSETS = [
   './',
   './minisklady_pc.html',
@@ -66,8 +66,13 @@ self.addEventListener('fetch', (event) => {
   // Never intercept Firebase reserved auth handler paths
   if (url.pathname.startsWith('/__/')) return;
 
-  // Always fetch version metadata directly from network without ever caching it
-  if (url.pathname.endsWith('/version.json') || url.pathname.endsWith('version.json')) {
+  // Always fetch version & GitHub config metadata directly from network without ever caching
+  if (
+    url.pathname.endsWith('/version.json') ||
+    url.pathname.endsWith('version.json') ||
+    url.pathname.endsWith('/github-config.json') ||
+    url.pathname.endsWith('github-config.json')
+  ) {
     event.respondWith(fetch(new Request(req.url, { cache: 'no-store' })));
     return;
   }

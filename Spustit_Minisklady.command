@@ -4,17 +4,46 @@ set -euo pipefail
 DIR="$(cd "$(dirname "$0")" && pwd)"
 cd "$DIR"
 
+GITHUB_HTML_URL="https://kont-premysl-sliva.github.io/mini-Sklady-2027/minisklady_pc.html"
+GITHUB_RAW_HTML_URL="https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/minisklady_pc.html"
+
 ENTRY="minisklady_pc.html"
 if [ ! -f "$ENTRY" ]; then
   if [ -f "minisklady.html" ]; then
     ENTRY="minisklady.html"
   elif [ -f "index.html" ]; then
     ENTRY="index.html"
-  else
-    echo "CHYBA: Ve slozce $DIR nebyl nalezen soubor minisklady_pc.html."
+  fi
+fi
+
+# Always pull the latest version from GitHub on startup (falls back to local file if offline)
+if command -v curl >/dev/null 2>&1; then
+  echo "Kontroluji a stahuji nejnovejsi verzi Minisklady z GitHubu..."
+  TS="$(date +%s)"
+  TMP_FILE="${ENTRY}.gh_tmp"
+  UPDATED=0
+  for URL_CAND in "${GITHUB_HTML_URL}?t=${TS}" "${GITHUB_RAW_HTML_URL}?t=${TS}"; do
+    if curl -fsSL --max-time 6 -H "Cache-Control: no-cache" "$URL_CAND" -o "$TMP_FILE" 2>/dev/null; then
+      if grep -q "APP_VERSION" "$TMP_FILE" && grep -q "MINISKLADY" "$TMP_FILE"; then
+        mv "$TMP_FILE" "$ENTRY"
+        UPDATED=1
+        echo "Nejnovejsi verze uspesne nactena z GitHubu (${ENTRY})."
+        break
+      fi
+    fi
+    rm -f "$TMP_FILE"
+  done
+  if [ "$UPDATED" -eq 0 ] && [ ! -f "$ENTRY" ]; then
+    echo "CHYBA: Nepodarilo se stahnout minisklady_pc.html z GitHubu a lokalni soubor neexistuje."
     read -r -p "Stisknete Enter pro zavreni..."
     exit 1
   fi
+fi
+
+if [ ! -f "$ENTRY" ]; then
+  echo "CHYBA: Ve slozce $DIR nebyl nalezen soubor minisklady_pc.html."
+  read -r -p "Stisknete Enter pro zavreni..."
+  exit 1
 fi
 
 PORT=8765

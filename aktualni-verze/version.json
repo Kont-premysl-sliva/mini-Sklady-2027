@@ -1,9 +1,11 @@
 {
   "appName": "Minisklady",
-  "version": "v2.28",
-  "versionName": "2.28",
-  "versionCode": 29,
+  "version": "v2.29",
+  "versionName": "2.29",
+  "versionCode": 30,
   "releaseDate": "2026-12-19",
+  "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
+  "githubBranch": "main",
   "pcFile": "minisklady_pc.html",
   "apkFile": "Minisklady-aktualni.apk",
   "apkReady": false,
@@ -12,5 +14,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Oprava spolehlivého ukládání fotografií z fotoaparátu i galerie v detailu kóje (Android i webová PWA): bezpečná velikost pod limit Firestore, uchování rozpracovaných fotek při návratu z fotoaparátu/galerie, ošetření limitu localStorage na webu a hlášení chyb uložení."
+  "notes": "Propojení repozitáře Kont-premysl-sliva/mini-Sklady-2027 (větev main) přímo ve zdrojovém kódu, plně automatické sestavení Android APK a nasazení GitHub Pages při každém pushi do main a spolehlivé automatické načítání nejnovější verze z GitHubu v PC PWA, desktopových spouštěčích i Android aplikaci."
 }

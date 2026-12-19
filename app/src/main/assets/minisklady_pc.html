@@ -2012,6 +2012,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <div style="margin-top:3px;"><strong>Cílové Firebase User ID:</strong> <code>8ca5hFqacLbZpdqhD2ArV8klsBj2</code> <span id="fbUidMatchBadge" style="margin-left:6px;font-weight:700;"></span></div>
                 <div style="margin-top:3px;"><strong>Přihlášené Firebase User ID:</strong> <code id="fbCurrentUidCode">nepřihlášen</code></div>
                 <div id="syncDetailInfo" style="margin-top:4px;"><strong>Stav synchronizace:</strong> čekám na přihlášení Google účtem...</div>
+                <div style="margin-top:4px;"><strong>GitHub propojení:</strong> <a href="https://github.com/Kont-premysl-sliva/mini-Sklady-2027" target="_blank" rel="noopener noreferrer" style="color:var(--primary);font-weight:700;">Kont-premysl-sliva/mini-Sklady-2027</a> <code>(větev main • automatické vydání)</code> • <a href="https://kont-premysl-sliva.github.io/mini-Sklady-2027/download.html" target="_blank" rel="noopener noreferrer" style="color:var(--primary);">Stránka stažení (APK / PC)</a></div>
                 <div id="githubUpdateInfo" style="margin-top:4px;"><strong>GitHub aktualizace:</strong> kontroluji nejnovější verzi při spuštění...</div>
                 <div id="runtimeEnvInfo" style="margin-top:6px;font-size:11.5px;"></div>
             </div>
@@ -2415,11 +2416,25 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.28";
-const APP_VERSION_CODE = 29;
+const APP_VERSION = "v2.29";
+const APP_VERSION_CODE = 30;
 const APP_VERSION_DATE = "19.12.2026";
-const GITHUB_PAGES_URL = "https://kont-premysl-sliva.github.io/mini-Sklady-2027/";
-const GITHUB_RAW_VERSION_URL = "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json";
+const GITHUB_CONFIG = Object.freeze({
+    owner: "Kont-premysl-sliva",
+    repo: "mini-Sklady-2027",
+    branch: "main",
+    repoSlug: "Kont-premysl-sliva/mini-Sklady-2027",
+    repoUrl: "https://github.com/Kont-premysl-sliva/mini-Sklady-2027",
+    pagesUrl: "https://kont-premysl-sliva.github.io/mini-Sklady-2027/",
+    downloadPageUrl: "https://kont-premysl-sliva.github.io/mini-Sklady-2027/download.html",
+    apkUrl: "https://kont-premysl-sliva.github.io/mini-Sklady-2027/Minisklady-aktualni.apk",
+    versionJsonUrl: "https://kont-premysl-sliva.github.io/mini-Sklady-2027/version.json",
+    pagesSubdirVersionJsonUrl: "https://kont-premysl-sliva.github.io/mini-Sklady-2027/aktualni-verze/version.json",
+    rawVersionJsonUrl: "https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/aktualni-verze/version.json",
+    releasesUrl: "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest"
+});
+const GITHUB_PAGES_URL = GITHUB_CONFIG.pagesUrl;
+const GITHUB_RAW_VERSION_URL = GITHUB_CONFIG.rawVersionJsonUrl;
 const DEFAULT_GOOGLE_EMAIL = "premysl.sliva@gmail.com";
 const EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2";
 const FIRESTORE_DATABASE_ID = "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804";
@@ -4080,6 +4095,20 @@ async function purgeCachesAndReloadFromGitHub(versionKey) {
     window.location.replace(nextUrl.toString());
 }
 
+async function fetchVersionJsonFirst(urls) {
+    for (const url of urls) {
+        try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) continue;
+            const data = await res.json();
+            if (data && (data.versionCode || data.version || data.versionName)) {
+                return data;
+            }
+        } catch (_) {}
+    }
+    return null;
+}
+
 async function checkGitHubLatestVersion(manual = false) {
     const now = Date.now();
     if (!manual && (now - lastGitHubCheckTs) < 45000) return;
@@ -4090,31 +4119,39 @@ async function checkGitHubLatestVersion(manual = false) {
     }
 
     const onGhPages = isGitHubPagesOrigin();
-    const endpoints = onGhPages
-        ? ['./aktualni-verze/version.json?t=' + now]
-        : [
-            GITHUB_PAGES_URL + 'aktualni-verze/version.json?t=' + now,
-            GITHUB_RAW_VERSION_URL + '?t=' + now
-        ];
-
     if (manual) {
-        updateGitHubVersionUi('Kontroluji nejnovější verzi na GitHubu...');
+        updateGitHubVersionUi('Kontroluji nejnovější verzi na GitHubu (' + GITHUB_CONFIG.repoSlug + ')...');
     }
 
-    let remote = null;
-    for (const url of endpoints) {
-        try {
-            const res = await fetch(url, { cache: 'no-store' });
-            if (!res.ok) continue;
-            const data = await res.json();
-            if (data && (data.versionCode || data.version || data.versionName)) {
-                remote = data;
-                break;
-            }
-        } catch (_) {}
+    let pagesRemote = null;
+    let rawRemote = null;
+    if (onGhPages) {
+        pagesRemote = await fetchVersionJsonFirst([
+            './version.json?t=' + now,
+            './aktualni-verze/version.json?t=' + now
+        ]);
+        rawRemote = await fetchVersionJsonFirst([GITHUB_CONFIG.rawVersionJsonUrl + '?t=' + now]);
+    } else {
+        pagesRemote = await fetchVersionJsonFirst([
+            GITHUB_CONFIG.versionJsonUrl + '?t=' + now,
+            GITHUB_CONFIG.pagesSubdirVersionJsonUrl + '?t=' + now
+        ]);
+        rawRemote = await fetchVersionJsonFirst([GITHUB_CONFIG.rawVersionJsonUrl + '?t=' + now]);
     }
 
-    if (!remote) {
+    const pickNewer = (a, b) => {
+        if (!a) return b;
+        if (!b) return a;
+        const aVer = String(a.version || ('v' + (a.versionName || ''))).trim();
+        const bVer = String(b.version || ('v' + (b.versionName || ''))).trim();
+        const aCode = Number(a.versionCode) || 0;
+        const bCode = Number(b.versionCode) || 0;
+        if (aCode > 0 && bCode > 0 && aCode !== bCode) return bCode > aCode ? b : a;
+        return compareSemverStrings(bVer, aVer) > 0 ? b : a;
+    };
+
+    const bestRemote = pickNewer(pagesRemote, rawRemote);
+    if (!bestRemote) {
         updateGitHubVersionUi('Offline — běží lokální verze ' + APP_VERSION + ' (kód ' + APP_VERSION_CODE + ').');
         if (manual && onGhPages) {
             await purgeCachesAndReloadFromGitHub('manual_' + now);
@@ -4122,39 +4159,50 @@ async function checkGitHubLatestVersion(manual = false) {
         return;
     }
 
-    const remoteVer = String(remote.version || ('v' + (remote.versionName || ''))).trim() || APP_VERSION;
-    const remoteCode = Number(remote.versionCode) || 0;
-    const remoteKey = remoteVer + '_' + remoteCode;
+    const formatRemote = (r) => ({
+        ver: String(r.version || ('v' + (r.versionName || ''))).trim() || APP_VERSION,
+        code: Number(r.versionCode) || 0
+    });
+    const bestInfo = formatRemote(bestRemote);
+    const pagesInfo = pagesRemote ? formatRemote(pagesRemote) : null;
     const nowFmt = new Date().toLocaleTimeString('cs-CZ');
 
-    if (isRemoteGitHubVersionNewer(remoteCode, remoteVer)) {
-        updateGitHubVersionUi('Nalezena novější verze ' + remoteVer + ' (kód ' + remoteCode + ') na GitHubu!');
+    if (onGhPages && pagesInfo && isRemoteGitHubVersionNewer(pagesInfo.code, pagesInfo.ver)) {
+        const remoteKey = pagesInfo.ver + '_' + pagesInfo.code;
+        updateGitHubVersionUi('Načítám novější verzi ' + pagesInfo.ver + ' (kód ' + pagesInfo.code + ') z GitHub Pages...');
+        const alreadyTried = sessionStorage.getItem('minisklady_gh_auto_reloaded');
+        if (manual || alreadyTried !== remoteKey) {
+            sessionStorage.setItem('minisklady_gh_auto_reloaded', remoteKey);
+            showSyncBanner('Načítám z GitHubu nejnovější verzi ' + pagesInfo.ver + '...', { warn: true });
+            await purgeCachesAndReloadFromGitHub(pagesInfo.code || now);
+            return;
+        }
+        showSyncBanner('Na GitHubu je připravena nová verze ' + pagesInfo.ver + '. Klikněte pro načtení.', {
+            warn: true,
+            primaryLabel: 'Načíst ' + pagesInfo.ver,
+            onPrimary: () => purgeCachesAndReloadFromGitHub(pagesInfo.code || Date.now())
+        });
+        return;
+    }
+
+    if (isRemoteGitHubVersionNewer(bestInfo.code, bestInfo.ver)) {
         if (onGhPages) {
-            const alreadyTried = sessionStorage.getItem('minisklady_gh_auto_reloaded');
-            if (manual || alreadyTried !== remoteKey) {
-                sessionStorage.setItem('minisklady_gh_auto_reloaded', remoteKey);
-                showSyncBanner('Načítám z GitHubu nejnovější verzi ' + remoteVer + '...', { warn: true });
-                await purgeCachesAndReloadFromGitHub(remoteCode || now);
-                return;
-            }
-            showSyncBanner('Na GitHubu je připravena nová verze ' + remoteVer + '. Klikněte pro načtení.', {
-                warn: true,
-                primaryLabel: 'Načíst ' + remoteVer,
-                onPrimary: () => purgeCachesAndReloadFromGitHub(remoteCode || Date.now())
-            });
+            updateGitHubVersionUi('Na GitHubu (' + GITHUB_CONFIG.branch + ') je nová verze ' + bestInfo.ver + ' — GitHub Pages se právě publikují, kontroluji znovu...');
+            setTimeout(() => checkGitHubLatestVersion(false), 30000);
         } else {
-            showSyncBanner('Na GitHubu je novější verze ' + remoteVer + ' (aktuálně běží ' + APP_VERSION + ').', {
+            updateGitHubVersionUi('Na GitHubu je novější verze ' + bestInfo.ver + ' (aktuálně běží ' + APP_VERSION + ').');
+            showSyncBanner('Na GitHubu je novější verze ' + bestInfo.ver + ' (aktuálně běží ' + APP_VERSION + ').', {
                 warn: true,
-                primaryLabel: 'Otevřít ' + remoteVer + ' z GitHubu',
-                onPrimary: () => window.open(GITHUB_PAGES_URL, '_blank', 'noopener,noreferrer')
+                primaryLabel: 'Otevřít ' + bestInfo.ver + ' z GitHubu',
+                onPrimary: () => window.open(GITHUB_CONFIG.pagesUrl, '_blank', 'noopener,noreferrer')
             });
         }
         return;
     }
 
-    // Already on latest version served by GitHub Pages
+    // Already on latest version from GitHub
     try { sessionStorage.removeItem('minisklady_gh_auto_reloaded'); } catch (_) {}
-    updateGitHubVersionUi('Aktuální nejnovější verze z GitHubu: ' + APP_VERSION + ' (ověřeno ' + nowFmt + ')');
+    updateGitHubVersionUi('Aktuální nejnovější verze z GitHubu (' + GITHUB_CONFIG.repoSlug + '): ' + APP_VERSION + ' (ověřeno ' + nowFmt + ')');
     if (manual && onGhPages) {
         await purgeCachesAndReloadFromGitHub('refresh_' + now);
     }
@@ -4216,13 +4264,18 @@ function initPwaSupport() {
         }
     }
 
-    // Always check GitHub for the latest version on startup and when returning to the app
+    // Always check GitHub for the latest version on startup, on focus return, and periodically
     checkGitHubLatestVersion(false);
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
             checkGitHubLatestVersion(false);
         }
     });
+    setInterval(() => {
+        if (document.visibilityState === 'visible') {
+            checkGitHubLatestVersion(false);
+        }
+    }, 300000);
 }
 
 function openChromeLaunchModal() {
@@ -4384,8 +4437,17 @@ function buildMacLauncherScript() {
         'set -euo pipefail',
         'DIR="$(cd "$(dirname "$0")" && pwd)"',
         'cd "$DIR"',
+        'GITHUB_HTML_URL="https://kont-premysl-sliva.github.io/mini-Sklady-2027/minisklady_pc.html"',
+        'GITHUB_RAW_HTML_URL="https://raw.githubusercontent.com/Kont-premysl-sliva/mini-Sklady-2027/main/minisklady_pc.html"',
         'ENTRY="minisklady_pc.html"',
-        '[ -f "$ENTRY" ] || { [ -f "minisklady.html" ] && ENTRY="minisklady.html"; } || { [ -f "index.html" ] && ENTRY="index.html"; }',
+        '[ -f "$ENTRY" ] || { [ -f "minisklady.html" ] && ENTRY="minisklady.html"; } || { [ -f "index.html" ] && ENTRY="index.html"; } || true',
+        'if command -v curl >/dev/null 2>&1; then',
+        '  TS="$(date +%s)"; TMP="${ENTRY}.gh_tmp"',
+        '  for U in "${GITHUB_HTML_URL}?t=${TS}" "${GITHUB_RAW_HTML_URL}?t=${TS}"; do',
+        '    if curl -fsSL --max-time 6 -H "Cache-Control: no-cache" "$U" -o "$TMP" 2>/dev/null && grep -q "APP_VERSION" "$TMP" && grep -q "MINISKLADY" "$TMP"; then mv "$TMP" "$ENTRY"; break; fi',
+        '    rm -f "$TMP"',
+        '  done',
+        'fi',
         'PORT=8765',
         'URL="http://localhost:${PORT}/${ENTRY}"',
         'open_browser() { if [ "$(uname -s)" = "Darwin" ]; then open -a "Google Chrome" "$1" 2>/dev/null || open "$1"; else google-chrome "$1" 2>/dev/null || xdg-open "$1" 2>/dev/null || echo "$1"; fi; }',

@@ -233,34 +233,82 @@ class ExampleUnitTest {
 
     @Test
     fun githubVersionChecker_parsesAndComparesVersions() {
-        val json = """
+        assertEquals(
+            "Kont-premysl-sliva/mini-Sklady-2027",
+            com.example.data.GitHubVersionChecker.GITHUB_REPO_SLUG
+        )
+        assertEquals("main", com.example.data.GitHubVersionChecker.GITHUB_BRANCH)
+
+        val jsonReady = """
             {
-              "version": "v2.26",
-              "versionName": "2.26",
-              "versionCode": 27,
+              "version": "v2.29",
+              "versionName": "2.29",
+              "versionCode": 30,
               "releaseDate": "2026-12-19",
               "notes": "Testovací poznámky",
+              "apkFile": "Minisklady-aktualni.apk",
               "apkReady": true
             }
         """.trimIndent()
-        val parsed = com.example.data.GitHubVersionChecker.parseVersionJson(json)
-        assertNotNull(parsed)
-        assertEquals("v2.26", parsed?.version)
-        assertEquals(27, parsed?.versionCode)
+        val parsedReady = com.example.data.GitHubVersionChecker.parseVersionJson(jsonReady)
+        assertNotNull(parsedReady)
+        assertEquals("v2.29", parsedReady?.version)
+        assertEquals(30, parsedReady?.versionCode)
+        assertEquals(
+            com.example.data.GitHubVersionChecker.GITHUB_APK_URL,
+            parsedReady?.apkDownloadUrl
+        )
+        assertEquals(
+            com.example.data.GitHubVersionChecker.GITHUB_APK_URL,
+            parsedReady?.preferredUpdateUrl
+        )
+
+        val jsonPending = """
+            {
+              "version": "v2.29",
+              "versionName": "2.29",
+              "versionCode": 30,
+              "releaseDate": "2026-12-19",
+              "apkReady": false
+            }
+        """.trimIndent()
+        val parsedPending = com.example.data.GitHubVersionChecker.parseVersionJson(jsonPending)
+        assertNotNull(parsedPending)
+        assertNull(parsedPending?.apkDownloadUrl)
+        assertEquals(
+            com.example.data.GitHubVersionChecker.GITHUB_DOWNLOAD_PAGE_URL,
+            parsedPending?.preferredUpdateUrl
+        )
+
+        val pickedSameVersion = com.example.data.GitHubVersionChecker.pickBetterVersion(
+            current = parsedPending,
+            candidate = parsedReady!!
+        )
+        assertTrue(pickedSameVersion.apkReady)
+
+        val older = com.example.data.GitHubVersionChecker.parseVersionJson(
+            """{"version":"v2.28","versionName":"2.28","versionCode":29,"apkReady":true}"""
+        )!!
+        val pickedNewer = com.example.data.GitHubVersionChecker.pickBetterVersion(
+            current = older,
+            candidate = parsedPending!!
+        )
+        assertEquals(30, pickedNewer.versionCode)
+
         assertTrue(
             com.example.data.GitHubVersionChecker.isNewerVersion(
-                remoteCode = 27,
-                remoteVersionName = "2.26",
-                localCode = 26,
-                localVersionName = "2.25"
+                remoteCode = 30,
+                remoteVersionName = "2.29",
+                localCode = 29,
+                localVersionName = "2.28"
             )
         )
         assertFalse(
             com.example.data.GitHubVersionChecker.isNewerVersion(
-                remoteCode = 26,
-                remoteVersionName = "2.25",
-                localCode = 26,
-                localVersionName = "2.25"
+                remoteCode = 30,
+                remoteVersionName = "2.29",
+                localCode = 30,
+                localVersionName = "2.29"
             )
         )
     }

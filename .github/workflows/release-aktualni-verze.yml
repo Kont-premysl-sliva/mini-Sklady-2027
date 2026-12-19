@@ -2,6 +2,18 @@ name: Vydání aktuální verze (APK + PC + Pages)
 
 on:
   push:
+    branches:
+      - main
+      - master
+    paths:
+      - 'app/**'
+      - 'minisklady_pc.html'
+      - 'sw.js'
+      - 'manifest.webmanifest'
+      - 'github-config.json'
+      - 'Spustit_Minisklady.*'
+      - 'aktualni-verze/download.html'
+      - 'aktualni-verze/CHANGELOG.md'
     tags:
       - 'v*'
   workflow_dispatch:
@@ -127,14 +139,15 @@ jobs:
             exit 1
           fi
 
-          mkdir -p /tmp/release-out /tmp/pages-dist
+          mkdir -p /tmp/release-out /tmp/pages-dist/aktualni-verze
           cp "$APK_SRC" "/tmp/release-out/Minisklady-aktualni.apk"
           cp "$APK_SRC" "/tmp/release-out/Minisklady-${VERSION_TAG}.apk"
           cp minisklady_pc.html "/tmp/release-out/minisklady_pc.html"
 
           APK_SIZE=$(stat -c%s "$APK_SRC")
           APK_SHA256=$(sha256sum "$APK_SRC" | awk '{print $1}')
-          NOTES_TEXT="${CUSTOM_NOTES:-Automatické vydání verze ${VERSION_TAG} (Android APK + PC webová verze s Cloud Firestore synchronizací).}"
+          EXISTING_NOTES=$(jq -r '.notes // empty' aktualni-verze/version.json 2>/dev/null || true)
+          NOTES_TEXT="${CUSTOM_NOTES:-${EXISTING_NOTES:-Automatické vydání verze ${VERSION_TAG} (Android APK + PC webová verze s Cloud Firestore synchronizací).}}"
 
           jq -n \
             --arg appName "Minisklady" \
@@ -149,6 +162,9 @@ jobs:
             --arg apkSha256 "$APK_SHA256" \
             --arg firebaseProjectId "gen-lang-client-0922742151" \
             --arg firestoreDatabaseId "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804" \
+            --arg expectedFirebaseUid "8ca5hFqacLbZpdqhD2ArV8klsBj2" \
+            --arg githubRepo "Kont-premysl-sliva/mini-Sklady-2027" \
+            --arg githubBranch "main" \
             --arg notes "$NOTES_TEXT" \
             '{
               appName: $appName,
@@ -163,12 +179,16 @@ jobs:
               apkSha256: $apkSha256,
               firebaseProjectId: $firebaseProjectId,
               firestoreDatabaseId: $firestoreDatabaseId,
+              expectedFirebaseUid: $expectedFirebaseUid,
+              githubRepo: $githubRepo,
+              githubBranch: $githubBranch,
               notes: $notes
             }' > /tmp/release-out/version.json
 
           # Příprava statického obsahu pro GitHub Pages (HTTPS PWA provoz PC verze + stažení APK a spouštěčů)
           cp minisklady_pc.html /tmp/pages-dist/index.html
           cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp minisklady_pc.html /tmp/pages-dist/aktualni-verze/minisklady_pc.html
           cp manifest.webmanifest /tmp/pages-dist/manifest.webmanifest
           cp sw.js /tmp/pages-dist/sw.js
           cp icon-minisklady.svg /tmp/pages-dist/icon-minisklady.svg
@@ -176,12 +196,21 @@ jobs:
           cp icon-minisklady-512.png /tmp/pages-dist/icon-minisklady-512.png
           cp Spustit_Minisklady.bat /tmp/pages-dist/Spustit_Minisklady.bat
           cp Spustit_Minisklady.command /tmp/pages-dist/Spustit_Minisklady.command
+          cp Spustit_Minisklady.bat /tmp/pages-dist/aktualni-verze/Spustit_Minisklady.bat
+          cp Spustit_Minisklady.command /tmp/pages-dist/aktualni-verze/Spustit_Minisklady.command
           cp Spustit_Minisklady.bat /tmp/release-out/Spustit_Minisklady.bat
           cp Spustit_Minisklady.command /tmp/release-out/Spustit_Minisklady.command
+          if [ -f github-config.json ]; then
+            cp github-config.json /tmp/pages-dist/github-config.json
+          fi
           cp aktualni-verze/download.html /tmp/pages-dist/download.html
+          cp aktualni-verze/download.html /tmp/pages-dist/aktualni-verze/download.html
           cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md
+          cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/aktualni-verze/CHANGELOG.md
           cp /tmp/release-out/version.json /tmp/pages-dist/version.json
+          cp /tmp/release-out/version.json /tmp/pages-dist/aktualni-verze/version.json
           cp /tmp/release-out/Minisklady-aktualni.apk /tmp/pages-dist/Minisklady-aktualni.apk
+          cp /tmp/release-out/Minisklady-aktualni.apk /tmp/pages-dist/aktualni-verze/Minisklady-aktualni.apk
           touch /tmp/pages-dist/.nojekyll
 
           echo "notes_text=${NOTES_TEXT}" >> "$GITHUB_OUTPUT"

@@ -145,7 +145,12 @@ class AppViewModel(
         }
     }
 
+    private var lastGitHubCheckAtMs: Long = 0L
+
     fun checkGitHubLatestVersion(manual: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (!manual && (now - lastGitHubCheckAtMs) < 60_000L) return
+        lastGitHubCheckAtMs = now
         viewModelScope.launch {
             _githubUpdateState.value = _githubUpdateState.value.copy(
                 isChecking = true,

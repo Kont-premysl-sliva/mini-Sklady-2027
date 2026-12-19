@@ -1,5 +1,14 @@
 # Přehled změn – Minisklady
 
+## v2.29 (19. 12. 2026)
+
+- **Propojení na GitHub přímo ve zdrojovém kódu a automatické publikování (`Kont-premysl-sliva/mini-Sklady-2027`, větev `main`):**
+  - Přidán centrální konfigurační soubor `github-config.json` a jednotné propojení v Android i PC/PWA aplikaci (bez uložení jakýchkoli tajných tokenů).
+  - GitHub Actions workflow (`release-aktualni-verze.yml` a `deploy-pc-pages.yml`) se nyní spouštějí automaticky při každém pushi do `main` – bez ručního spouštění sestaví podepsané Android APK, aktualizují `aktualni-verze/`, publikují GitHub Release a nasadí soubory do kořene i do `/aktualni-verze/` na GitHub Pages.
+- **Automatické načítání nejnovější verze z GitHubu ve všech aplikacích:**
+  - **PC / Chrome PWA a spouštěče:** Aplikace kontroluje oba zdroje (`./version.json`, `./aktualni-verze/version.json` i zálohu `raw.githubusercontent.com`) při spuštění, návratu do záložky i každých 5 minut a při vydání novější verze okamžitě vyčistí cache Service Workeru (`sw.js`) a načte nejnovější verzi. Automatické stažení z GitHubu nyní funguje i v macOS/Linux spouštěči (`Spustit_Minisklady.command`).
+  - **Android aplikace:** Automatická kontrola novější verze při spuštění i návratu do popředí (`ON_RESUME`, s 60s ochranou proti zbytečným dotazům) a přímý odkaz ke stažení APK (`preferredUpdateUrl`) v dialogu aktualizace i v Nastavení.
+
 ## v2.28 (19. 12. 2026)
 
 - **Spolehlivé ukládání fotografií z Fotoaparátu i Galerie v detailu kóje (Android i webová PWA):**

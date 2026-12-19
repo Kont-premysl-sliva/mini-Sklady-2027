@@ -6,7 +6,9 @@ on:
       - main
       - master
     paths:
+      - 'github-config.json'
       - 'minisklady_pc.html'
+      - 'index.html'
       - 'manifest.webmanifest'
       - 'sw.js'
       - 'icon-minisklady*'
@@ -41,9 +43,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mkdir -p /tmp/pages-dist
+          mkdir -p /tmp/pages-dist/aktualni-verze
           cp minisklady_pc.html /tmp/pages-dist/index.html
           cp minisklady_pc.html /tmp/pages-dist/minisklady_pc.html
+          cp minisklady_pc.html /tmp/pages-dist/aktualni-verze/minisklady_pc.html
           cp manifest.webmanifest /tmp/pages-dist/manifest.webmanifest
           cp sw.js /tmp/pages-dist/sw.js
           cp icon-minisklady.svg /tmp/pages-dist/icon-minisklady.svg
@@ -51,11 +54,20 @@ jobs:
           cp icon-minisklady-512.png /tmp/pages-dist/icon-minisklady-512.png
           cp Spustit_Minisklady.bat /tmp/pages-dist/Spustit_Minisklady.bat
           cp Spustit_Minisklady.command /tmp/pages-dist/Spustit_Minisklady.command
+          cp Spustit_Minisklady.bat /tmp/pages-dist/aktualni-verze/Spustit_Minisklady.bat
+          cp Spustit_Minisklady.command /tmp/pages-dist/aktualni-verze/Spustit_Minisklady.command
+          if [ -f github-config.json ]; then
+            cp github-config.json /tmp/pages-dist/github-config.json
+          fi
           cp aktualni-verze/download.html /tmp/pages-dist/download.html
+          cp aktualni-verze/download.html /tmp/pages-dist/aktualni-verze/download.html
           cp aktualni-verze/version.json /tmp/pages-dist/version.json
+          cp aktualni-verze/version.json /tmp/pages-dist/aktualni-verze/version.json
           cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md
+          cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/aktualni-verze/CHANGELOG.md
           if [ -f aktualni-verze/Minisklady-aktualni.apk ]; then
             cp aktualni-verze/Minisklady-aktualni.apk /tmp/pages-dist/Minisklady-aktualni.apk
+            cp aktualni-verze/Minisklady-aktualni.apk /tmp/pages-dist/aktualni-verze/Minisklady-aktualni.apk
           fi
           touch /tmp/pages-dist/.nojekyll
 
