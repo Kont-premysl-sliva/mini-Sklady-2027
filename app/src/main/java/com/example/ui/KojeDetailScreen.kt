@@ -182,6 +182,7 @@ fun KojeDetailScreen(
     var showZakaznikDialog by remember { mutableStateOf(false) }
     var zakaznikSearchQuery by remember { mutableStateOf("") }
     var showSignatureDialog by remember { mutableStateOf(false) }
+    var includeLetterheadBg by remember { mutableStateOf(true) }
 
     // Nájemce add/edit dialog state
     var showNajemceDialog by remember { mutableStateOf(false) }
@@ -969,7 +970,8 @@ fun KojeDetailScreen(
                     telefon = najemceKontakt,
                     signatureBitmap = signatureBitmap,
                     smsCode = smsCode,
-                    rezervace = matchedRez
+                    rezervace = matchedRez,
+                    includeLetterhead = includeLetterheadBg
                 )
             }
         )
@@ -1707,6 +1709,35 @@ fun KojeDetailScreen(
                             singleLine = true
                         )
 
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable { includeLetterheadBg = !includeLetterheadBg }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = "Grafika hlavičkového papíru",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "Vypněte při tisku na fyzický hlavičkový papír",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                                )
+                            }
+                            Switch(
+                                checked = includeLetterheadBg,
+                                onCheckedChange = { includeLetterheadBg = it },
+                                modifier = Modifier.testTag("koje_contract_letterhead_switch")
+                            )
+                        }
+
                         Button(
                             onClick = { showSignatureDialog = true },
                             modifier = Modifier
@@ -1745,7 +1776,8 @@ fun KojeDetailScreen(
                                     telefon = najemceKontakt,
                                     signatureBitmap = null,
                                     smsCode = "",
-                                    rezervace = matchedRez
+                                    rezervace = matchedRez,
+                                    includeLetterhead = includeLetterheadBg
                                 )
                             },
                             modifier = Modifier

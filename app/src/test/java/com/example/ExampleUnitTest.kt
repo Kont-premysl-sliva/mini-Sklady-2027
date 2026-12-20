@@ -466,5 +466,20 @@ class ExampleUnitTest {
         assertEquals("5.000,- Kč", contractData.kauce)
         assertEquals("1", contractData.cipPocetKs)
     }
+
+    @Test
+    fun pdfLayoutMetrics_reservesSafeMarginsForLetterheadAndPlainModes() {
+        val withBg = com.example.utils.PdfGenerator.computeLayoutMetrics(includeLetterhead = true)
+        val plain = com.example.utils.PdfGenerator.computeLayoutMetrics(includeLetterhead = false)
+
+        // Page 1 header band ends around ~63.4pt -> title & QR must start safely below it
+        assertTrue(withBg.qrTop >= 70)
+        assertTrue(withBg.page1StartY >= 88f)
+        assertTrue(withBg.page1StartY > plain.page1StartY)
+
+        // Page 2 top-right emblem ends around ~43pt and navy footer starts around ~808pt
+        assertTrue(withBg.page2StartY >= 50f)
+        assertTrue(withBg.sigMaxTop + 55f < 808f)
+    }
 }
 

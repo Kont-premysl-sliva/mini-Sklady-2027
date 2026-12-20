@@ -1,5 +1,12 @@
 # Přehled změn – Minisklady
 
+## v2.35 (20. 12. 2026)
+
+- **Grafika firemního hlavičkového papíru miniSKLADY Ostrava na pozadí 2stránkové smlouvy (Android PDF i PC/webová PWA):**
+  - Na **1. stranu smlouvy** byla přidána oficiální horní hlavička s logem *miniSKLADY OSTRAVA* a sloganem *„… na pár dnů, na sezónu, napořád !!!“* spolu se spodní tmavě modrou kontaktní lištou; QR kód vratné kauce a obsah smlouvy (čl. 1–3) jsou posunuty do bezpečné zóny bez překryvu.
+  - Na **2. stranu smlouvy** byl přidán pravý horní čtvercový emblém, jemný fotografický vodoznak kontejnerů ve spodní polovině stránky a spodní lišta se sídlem a DIČ (`Office: mini SKLADY, s.r.o., ul. Pavlovova 2701/50, 700 30 Ostrava Zábřeh`, `DIČ: CZ08678669`), přičemž podpisy končí bezpečně nad spodní lištou na přesně 2 stranách A4.
+  - Přidán přepínač **„Grafika hlavičkového papíru“** (výchozí zapnuto) v mobilním detailu kóje i zákazníka a v ovládacím panelu smluv na webu/PC pro snadný tisk jak na čistý papír, tak na předtištěný hlavičkový papír.
+
 ## v2.34 (20. 12. 2026)
 
 - **Oficiální 2stránková Smlouva o pronájmu MiniSklady Ostrava (Android PDF i PC/webová PWA):**

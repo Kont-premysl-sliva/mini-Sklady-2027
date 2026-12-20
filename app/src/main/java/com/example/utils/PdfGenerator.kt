@@ -25,9 +25,55 @@ object PdfGenerator {
     private const val BODY_INDENT_X = MARGIN_X + 18f
     private const val BODY_INDENT_WIDTH = PAGE_WIDTH - BODY_INDENT_X - MARGIN_X
 
-    fun generatePdf(context: Context, rezervace: Rezervace, assignedKoje: Koje? = null) {
+    data class ContractLayoutMetrics(
+        val qrTop: Int,
+        val qrSize: Int,
+        val page1StartY: Float,
+        val page1LineHeight: Float,
+        val page2StartY: Float,
+        val page2LineHeight: Float,
+        val sigMinTop: Float,
+        val sigMaxTop: Float
+    )
+
+    fun computeLayoutMetrics(includeLetterhead: Boolean): ContractLayoutMetrics =
+        if (includeLetterhead) {
+            ContractLayoutMetrics(
+                qrTop = 74,
+                qrSize = 68,
+                page1StartY = 92f,
+                page1LineHeight = 10.1f,
+                page2StartY = 54f,
+                page2LineHeight = 10.0f,
+                sigMinTop = PAGE_HEIGHT - 152f, // 690f -> ends safely above Page 2 navy footer (~808f)
+                sigMaxTop = PAGE_HEIGHT - 122f  // 720f
+            )
+        } else {
+            ContractLayoutMetrics(
+                qrTop = 30,
+                qrSize = 74,
+                page1StartY = 54f,
+                page1LineHeight = 10.6f,
+                page2StartY = 44f,
+                page2LineHeight = 10.6f,
+                sigMinTop = PAGE_HEIGHT - 135f,
+                sigMaxTop = PAGE_HEIGHT - 105f
+            )
+        }
+
+    fun generatePdf(
+        context: Context,
+        rezervace: Rezervace,
+        assignedKoje: Koje? = null,
+        includeLetterhead: Boolean = true
+    ) {
         val contractData = RentalContractData.from(koje = assignedKoje, rezervace = rezervace)
-        generateRentalContractPdf(context, contractData, signatureBitmap = null)
+        generateRentalContractPdf(
+            context = context,
+            data = contractData,
+            signatureBitmap = null,
+            includeLetterhead = includeLetterhead
+        )
     }
 
     fun generateContractMap(
@@ -37,7 +83,8 @@ object PdfGenerator {
         telefon: String,
         signatureBitmap: Bitmap?,
         smsCode: String,
-        rezervace: Rezervace? = null
+        rezervace: Rezervace? = null,
+        includeLetterhead: Boolean = true
     ) {
         val contractData = RentalContractData.from(
             koje = koje,
@@ -46,59 +93,66 @@ object PdfGenerator {
             overrideTelefon = telefon,
             smsCode = smsCode
         )
-        generateRentalContractPdf(context, contractData, signatureBitmap)
+        generateRentalContractPdf(
+            context = context,
+            data = contractData,
+            signatureBitmap = signatureBitmap,
+            includeLetterhead = includeLetterhead
+        )
     }
 
     fun generateRentalContractPdf(
         context: Context,
         data: RentalContractData,
-        signatureBitmap: Bitmap? = null
+        signatureBitmap: Bitmap? = null,
+        includeLetterhead: Boolean = true
     ) {
         val doc = PdfDocument()
+        val metrics = computeLayoutMetrics(includeLetterhead)
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 15.5f
+            textSize = 15.2f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val subtitleBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 9.5f
+            textSize = 9.3f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 9f
+            textSize = 8.9f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
         }
         val headingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 9.8f
+            textSize = 9.6f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.4f
+            textSize = 8.3f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val bodyBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.4f
+            textSize = 8.3f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val smallCenterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 7.4f
+            textSize = 7.2f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
         }
         val tableHeaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.0f
+            textSize = 7.9f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
         }
@@ -108,33 +162,41 @@ object PdfGenerator {
             strokeWidth = 0.8f
         }
 
-        val lineHeight = 10.6f
-
         // ==================== PAGE 1 ====================
         val page1 = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 1).create())
         val c1 = page1.canvas
         val centerX = PAGE_WIDTH / 2f
 
-        // QR Code top-right
-        val qrSize = 74
+        if (includeLetterhead) {
+            val bg1 = runCatching {
+                BitmapFactory.decodeResource(context.resources, R.drawable.contract_bg_page1)
+            }.getOrNull()
+            if (bg1 != null) {
+                c1.drawBitmap(bg1, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
+                bg1.recycle()
+            }
+        }
+
+        // QR Code top-right (below letterhead band if enabled)
+        val qrSize = metrics.qrSize
         val qrLeft = (PAGE_WIDTH - MARGIN_X - qrSize).toInt()
-        val qrTop = 30
+        val qrTop = metrics.qrTop
         val qrBitmap = runCatching {
             BitmapFactory.decodeResource(context.resources, R.drawable.qr_kauce_csob)
         }.getOrNull()
         if (qrBitmap != null) {
             c1.drawBitmap(qrBitmap, null, Rect(qrLeft, qrTop, qrLeft + qrSize, qrTop + qrSize), null)
-            c1.drawText("vratná kauce", qrLeft + qrSize / 2f, (qrTop + qrSize + 9).toFloat(), smallCenterPaint)
-            c1.drawText("ČSOB 5 tis. Kč", qrLeft + qrSize / 2f, (qrTop + qrSize + 18).toFloat(), smallCenterPaint)
+            c1.drawText("vratná kauce", qrLeft + qrSize / 2f, (qrTop + qrSize + 8).toFloat(), smallCenterPaint)
+            c1.drawText("ČSOB 5 tis. Kč", qrLeft + qrSize / 2f, (qrTop + qrSize + 17).toFloat(), smallCenterPaint)
         }
 
-        var y1 = 54f
+        var y1 = metrics.page1StartY
         c1.drawText(RentalContractTemplate.HEADER_TITLE, centerX - 18f, y1, titlePaint)
-        y1 += 15f
+        y1 += 14f
         c1.drawText(RentalContractTemplate.HEADER_SUBTITLE, centerX - 18f, y1, subtitleBoldPaint)
-        y1 += 12f
+        y1 += 11f
         c1.drawText(RentalContractTemplate.HEADER_LAW, centerX - 18f, y1, subtitlePaint)
-        y1 += 24f
+        y1 += 20f
 
         // Two-column party block
         val leftColX = MARGIN_X
@@ -142,49 +204,49 @@ object PdfGenerator {
         var yLeft = y1
         var yRight = y1
 
-        c1.drawText("Pronajímatel:", leftColX, yLeft, bodyPaint); yLeft += 12f
+        c1.drawText("Pronajímatel:", leftColX, yLeft, bodyPaint); yLeft += 11.5f
         RentalContractTemplate.LANDLORD_LINES.forEachIndexed { idx, line ->
             if (line.isBlank()) {
-                yLeft += 5f
+                yLeft += 4f
             } else {
                 val paint = if (idx == 0) bodyBoldPaint else bodyPaint
                 c1.drawText(line, leftColX, yLeft, paint)
-                yLeft += 10.8f
+                yLeft += 10.4f
             }
         }
 
-        c1.drawText("Nájemce:", rightColX, yRight, bodyPaint); yRight += 12f
+        c1.drawText("Nájemce:", rightColX, yRight, bodyPaint); yRight += 11.5f
         if (data.najemceJmeno.isNotBlank()) {
             RentalContractTemplate.wrapLines(data.najemceJmeno, 200f, bodyBoldPaint::measureText).forEach { ln ->
-                c1.drawText(ln, rightColX, yRight, bodyBoldPaint); yRight += 10.8f
+                c1.drawText(ln, rightColX, yRight, bodyBoldPaint); yRight += 10.4f
             }
         } else {
-            yRight += 12f
+            yRight += 11.5f
         }
         if (data.najemceAdresa.isNotBlank()) {
             RentalContractTemplate.wrapLines(data.najemceAdresa, 200f, bodyPaint::measureText).forEach { ln ->
-                c1.drawText(ln, rightColX, yRight, bodyPaint); yRight += 10.8f
+                c1.drawText(ln, rightColX, yRight, bodyPaint); yRight += 10.4f
             }
         } else {
-            yRight += 20f
+            yRight += 18f
         }
-        yRight = maxOf(yRight, y1 + 48f)
-        c1.drawText("IČ: ${data.najemceIco}", rightColX, yRight, bodyPaint); yRight += 10.8f
-        c1.drawText("Mobil.: ${data.najemceTelefon}", rightColX, yRight, bodyPaint); yRight += 10.8f
-        c1.drawText("Mail: ${data.najemceEmail}", rightColX, yRight, bodyPaint); yRight += 10.8f
+        yRight = maxOf(yRight, y1 + 45f)
+        c1.drawText("IČ: ${data.najemceIco}", rightColX, yRight, bodyPaint); yRight += 10.4f
+        c1.drawText("Mobil.: ${data.najemceTelefon}", rightColX, yRight, bodyPaint); yRight += 10.4f
+        c1.drawText("Mail: ${data.najemceEmail}", rightColX, yRight, bodyPaint); yRight += 10.4f
         val chipLine = if (data.cipCislo.isNotBlank()) "ČIP : ${data.cipCislo}" else "ČIP : ………………………………………"
-        c1.drawText(chipLine, rightColX, yRight, bodyPaint); yRight += 10.8f
+        c1.drawText(chipLine, rightColX, yRight, bodyPaint); yRight += 10.4f
 
-        y1 = maxOf(yLeft, yRight) + 10f
+        y1 = maxOf(yLeft, yRight) + 8f
 
         // 1. PŘEDMĚT NÁJMU
-        c1.drawText(RentalContractTemplate.ARTICLE_1_TITLE, centerX, y1, headingPaint); y1 += 13f
+        c1.drawText(RentalContractTemplate.ARTICLE_1_TITLE, centerX, y1, headingPaint); y1 += 12f
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "1.",
             text = RentalContractTemplate.ARTICLE_1_P1,
             startY = y1,
-            lineHeight = lineHeight,
+            lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
         )
         y1 = drawNumberedParagraph(
@@ -192,27 +254,27 @@ object PdfGenerator {
             numberPrefix = "2.",
             text = RentalContractTemplate.article1P2(data.cipPocetKs),
             startY = y1,
-            lineHeight = lineHeight,
+            lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
         )
-        y1 += 6f
+        y1 += 5f
 
         // 2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE
-        c1.drawText(RentalContractTemplate.ARTICLE_2_TITLE, centerX, y1, headingPaint); y1 += 13f
+        c1.drawText(RentalContractTemplate.ARTICLE_2_TITLE, centerX, y1, headingPaint); y1 += 12f
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "1.",
             text = RentalContractTemplate.ARTICLE_2_P1,
             startY = y1,
-            lineHeight = lineHeight,
+            lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
         )
         y1 += 2f
 
         // Table (4 columns summing to CONTENT_WIDTH = 515f)
         val colWidths = floatArrayOf(82f, 128f, 118f, 187f)
-        val headerH = 26f
-        val rowH = 20f
+        val headerH = 25f
+        val rowH = 19f
         val tableLeft = MARGIN_X
         val tableTop = y1
         c1.drawRect(tableLeft, tableTop, tableLeft + CONTENT_WIDTH, tableTop + headerH + rowH, borderPaint)
@@ -241,37 +303,37 @@ object PdfGenerator {
             val midX = curColX + colWidths[i] / 2f
             val hdrLines = headers[i]
             if (hdrLines.size == 1) {
-                c1.drawText(hdrLines[0], midX, tableTop + 16f, tableHeaderPaint)
+                c1.drawText(hdrLines[0], midX, tableTop + 15.5f, tableHeaderPaint)
             } else {
-                c1.drawText(hdrLines[0], midX, tableTop + 11f, tableHeaderPaint)
-                c1.drawText(hdrLines[1], midX, tableTop + 21f, tableHeaderPaint)
+                c1.drawText(hdrLines[0], midX, tableTop + 10.5f, tableHeaderPaint)
+                c1.drawText(hdrLines[1], midX, tableTop + 20.5f, tableHeaderPaint)
             }
             val valText = rowValues[i]
             val fitted = fitSingleLine(valText, colWidths[i] - 8f, tableHeaderPaint)
-            c1.drawText(fitted, midX, tableTop + headerH + 13.5f, tableHeaderPaint)
+            c1.drawText(fitted, midX, tableTop + headerH + 13f, tableHeaderPaint)
             curColX += colWidths[i]
         }
 
-        y1 = tableTop + headerH + rowH + 11f
+        y1 = tableTop + headerH + rowH + 10f
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "2.",
             text = RentalContractTemplate.article2P2(data.kauce),
             startY = y1,
-            lineHeight = lineHeight,
+            lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
         )
-        y1 += 6f
+        y1 += 5f
 
         // 3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN
-        c1.drawText(RentalContractTemplate.ARTICLE_3_TITLE, centerX, y1, headingPaint); y1 += 13f
+        c1.drawText(RentalContractTemplate.ARTICLE_3_TITLE, centerX, y1, headingPaint); y1 += 12f
         for (p in RentalContractTemplate.ARTICLE_3_PARAGRAPHS) {
             y1 = drawNumberedParagraph(
                 canvas = c1,
                 numberPrefix = p.numberPrefix,
                 text = p.text,
                 startY = y1,
-                lineHeight = lineHeight,
+                lineHeight = metrics.page1LineHeight,
                 bodyPaint = bodyPaint
             )
         }
@@ -281,60 +343,71 @@ object PdfGenerator {
         // ==================== PAGE 2 ====================
         val page2 = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 2).create())
         val c2 = page2.canvas
-        var y2 = 44f
+
+        if (includeLetterhead) {
+            val bg2 = runCatching {
+                BitmapFactory.decodeResource(context.resources, R.drawable.contract_bg_page2)
+            }.getOrNull()
+            if (bg2 != null) {
+                c2.drawBitmap(bg2, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
+                bg2.recycle()
+            }
+        }
+
+        var y2 = metrics.page2StartY
 
         // 4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE
-        c2.drawText(RentalContractTemplate.ARTICLE_4_TITLE, centerX, y2, headingPaint); y2 += 13f
+        c2.drawText(RentalContractTemplate.ARTICLE_4_TITLE, centerX, y2, headingPaint); y2 += 12f
         for (p in RentalContractTemplate.ARTICLE_4_PARAGRAPHS) {
             y2 = drawNumberedParagraph(
                 canvas = c2,
                 numberPrefix = p.numberPrefix,
                 text = p.text,
                 startY = y2,
-                lineHeight = lineHeight,
+                lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
             )
         }
-        y2 += 7f
+        y2 += 6f
 
         // 5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ
-        c2.drawText(RentalContractTemplate.ARTICLE_5_TITLE, centerX, y2, headingPaint); y2 += 13f
+        c2.drawText(RentalContractTemplate.ARTICLE_5_TITLE, centerX, y2, headingPaint); y2 += 12f
         for (p in RentalContractTemplate.ARTICLE_5_PARAGRAPHS) {
             y2 = drawNumberedParagraph(
                 canvas = c2,
                 numberPrefix = p.numberPrefix,
                 text = p.text,
                 startY = y2,
-                lineHeight = lineHeight,
+                lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
             )
         }
-        y2 += 7f
+        y2 += 6f
 
         // 6. ZÁVĚREČNÁ USTANOVENÍ
-        c2.drawText(RentalContractTemplate.ARTICLE_6_TITLE, centerX, y2, headingPaint); y2 += 13f
+        c2.drawText(RentalContractTemplate.ARTICLE_6_TITLE, centerX, y2, headingPaint); y2 += 12f
         for (p in RentalContractTemplate.ARTICLE_6_PARAGRAPHS) {
             y2 = drawNumberedParagraph(
                 canvas = c2,
                 numberPrefix = p.numberPrefix,
                 text = p.text,
                 startY = y2,
-                lineHeight = lineHeight,
+                lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
             )
         }
 
-        // Signatures block on Page 2
-        val sigSectionTop = maxOf(y2 + 22f, PAGE_HEIGHT - 135f).coerceAtMost(PAGE_HEIGHT - 105f)
+        // Signatures block on Page 2 (safely positioned above Page 2 navy footer bar)
+        val sigSectionTop = maxOf(y2 + 18f, metrics.sigMinTop).coerceAtMost(metrics.sigMaxTop)
         val sigRightX = 330f
         c2.drawText("V Ostravě dne: ${data.datumPodpisu}", MARGIN_X, sigSectionTop, bodyPaint)
         c2.drawText("V Ostravě dne: ${data.datumPodpisu}", sigRightX, sigSectionTop, bodyPaint)
 
-        val sigLineY = sigSectionTop + 44f
+        val sigLineY = sigSectionTop + 42f
         if (signatureBitmap != null) {
             val destRect = Rect(
                 (MARGIN_X + 52f).toInt(),
-                (sigSectionTop + 8f).toInt(),
+                (sigSectionTop + 6f).toInt(),
                 (MARGIN_X + 202f).toInt(),
                 (sigLineY - 2f).toInt()
             )
@@ -345,13 +418,13 @@ object PdfGenerator {
             c2.drawText(
                 "Elektronický podpis ověřen SMS kódem: ${data.smsCode}",
                 MARGIN_X + 44f,
-                sigLineY + 12f,
+                sigLineY + 11f,
                 Paint(bodyPaint).apply { textSize = 7.2f; color = Color.DKGRAY }
             )
         }
 
         c2.drawText("Pronajímatel: ………………………………", sigRightX, sigLineY, bodyPaint)
-        c2.drawText("mini SKLADY, s.r.o.", sigRightX + 62f, sigLineY + 12f, bodyPaint)
+        c2.drawText("mini SKLADY, s.r.o.", sigRightX + 62f, sigLineY + 11f, bodyPaint)
 
         doc.finishPage(page2)
 

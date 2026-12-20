@@ -97,6 +97,7 @@ fun RezervaceDetailScreen(
     var showAssignKojeDialog by remember { mutableStateOf(false) }
     var assignKojeQuery by remember { mutableStateOf("") }
     var assignKojeBusy by remember { mutableStateOf(false) }
+    var includeLetterheadBg by remember { mutableStateOf(true) }
 
     val assignedKoje = remember(kojeList, jmeno, rezervace.jmeno) {
         findAssignedKojeForCustomer(jmeno.ifBlank { rezervace.jmeno }, kojeList)
@@ -372,7 +373,8 @@ fun RezervaceDetailScreen(
                             PdfGenerator.generatePdf(
                                 context = context,
                                 rezervace = buildUpdatedRezervace(),
-                                assignedKoje = assignedKoje.firstOrNull()
+                                assignedKoje = assignedKoje.firstOrNull(),
+                                includeLetterhead = includeLetterheadBg
                             )
                         },
                         modifier = Modifier.testTag("export_customer_pdf_button")
@@ -528,12 +530,41 @@ fun RezervaceDetailScreen(
                         )
                     }
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable { includeLetterheadBg = !includeLetterheadBg }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Grafika hlavičkového papíru",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Vypněte při tisku na fyzický hlavičkový papír",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = includeLetterheadBg,
+                            onCheckedChange = { includeLetterheadBg = it },
+                            modifier = Modifier.testTag("customer_contract_letterhead_switch")
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = {
                             PdfGenerator.generatePdf(
                                 context = context,
                                 rezervace = buildUpdatedRezervace(),
-                                assignedKoje = assignedKoje.firstOrNull()
+                                assignedKoje = assignedKoje.firstOrNull(),
+                                includeLetterhead = includeLetterheadBg
                             )
                         },
                         modifier = Modifier
