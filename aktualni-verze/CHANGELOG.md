@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.40 (20. 12. 2026)
+
+- **Doplnění dalších 44 kójí a zákazníků dle druhé přílohy (celkem 80 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**
+  - Automatické jednorázové spárování a zápis všech 44 nových řádků podle stejných 5 pravidel (`Typ`: `Skladový S/M/L/XL`, označení `Koje <číslo>`, `Zákazník`, `Popis kóje` z `Vlastník – Popis` a `Stav`: `Obsazeno` / `Volná`; bez použití sloupců `SČ`, `Rozměry` a `Poznámka`) pod samostatným cloudovým markerem (`ud_v240_prirazeni_koji_2`), aby se nepřepsaly případné ruční úpravy z předchozí dávky.
+  - Stávající kóje na mapě (`18016`, `16108`, `23109`, `869`, `876`, `17008`–`17012`, `24086`, `866`, `20034`–`20054`, `862`, `21055`–`21059`, `22060`, `220611`, `220621`) si zachovávají souřadnice `X, Y`, rozměry i fotky; nově evidované kóje (`Koje 1008006`, `Koje 872`) se automaticky založí a všech 42 obsazených zákazníků se přesune do **Zákazníci → REALIZOVANÉ**.
+
 ## v2.39 (20. 12. 2026)
 
 - **Přiřazení zákazníků do jednotlivých kójí dle tabulky z přílohy (36 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**

@@ -72,6 +72,57 @@ val KOJE_ASSIGNMENT_BATCH_V239: List<KojeAssignmentEntry> = listOf(
     KojeAssignmentEntry("Skladový L", "19030", "Dalibor Stepek", "Kontejnery", "Radim Janda Alobal", true)
 )
 
+val KOJE_ASSIGNMENT_BATCH_V240: List<KojeAssignmentEntry> = listOf(
+    KojeAssignmentEntry("Skladový L", "18016", "Ondič Jan", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "16108", "Jan Kočí", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "23109", "Absolín Martin", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "869", "Yvona Cimalová", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový S", "876", "Petr Hargaš", "Kontejnery", "Malý materiálový", true),
+    KojeAssignmentEntry("Skladový L", "17008", "Kacprzyk Dominik", "Kontejnery", "Lodní skladový SK 08", true),
+    KojeAssignmentEntry("Skladový L", "17009", "SUCHANPRO s.r.o.", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "17010", "Grande Trade EU s.r.o.", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "17011", "Joklová Sandra", "Kontejnery Ostrava od 23.9.25", "Lodní kontejner 1103", true),
+    KojeAssignmentEntry("Skladový L", "17012", "Josef Pintér", "Kontejnery", "Lodní kontejner", true),
+    KojeAssignmentEntry("Skladový L", "24086", "František Hažík", "Roman Hájek", "CARU PRAHA po repasi", true),
+    KojeAssignmentEntry("Skladový L", "866", "Šimková Andrea", "Kontejnery Ostrava", "Lodní skladový", true),
+    KojeAssignmentEntry("Skladový L", "1008006", "", "Algeco", "Lodní skladový", false),
+    KojeAssignmentEntry("Skladový L", "20035", "Tereza Saifrtová", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20034", "Přemek", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20036", "SHERWOOD Digital a.s.", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20037", "Zazzle s.r.o.", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20038", "Jarolím Marek", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový S", "20039", "IRISS velkoobchod s.r.o.", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20040", "Dubovský Pavol, MuDr.", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20041", "Ramík Robert", "Kontejnery Ostrava", "vyrobený", true),
+    KojeAssignmentEntry("Skladový L", "20042", "", "Kontejnery Ostrava", "vyrobený", false),
+    KojeAssignmentEntry("Skladový L", "862", "Akcičky smích. radost. odpočinek, z. s.", "Kontejnery Ostrava", "", true),
+    KojeAssignmentEntry("Skladový L", "20043", "Company VOMO s.r.o.", "Kontejnery Ostrava, s.r.o.", "flexi kontejner vyro", true),
+    KojeAssignmentEntry("Skladový L", "20044", "Dobiášová Gabriela", "Kontejnery Ostrava, s.r.o.", "flexi kontejner vyro", true),
+    KojeAssignmentEntry("Skladový L", "20045", "ESQIMAR PLUS s.r.o.", "Kontejnery", "Skladový 6m mini SKL", true),
+    KojeAssignmentEntry("Skladový S", "20046", "Pacnerová Kristýna", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20047", "VPTD Technologie s.r.o.", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20048", "Michal Papadopulos", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20049", "Mazur Michal", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20050", "Miroslav Bulín", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20051", "CP - SERVICE, a.s.", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20052", "Jirková SINGH Petra", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový S", "20053", "Potor Petr", "Kontejnery", "Původní lodní kontej", true),
+    KojeAssignmentEntry("Skladový M", "20054", "Zdenkovič Jan", "Kontejnery", "L lodní kontejner", true),
+    KojeAssignmentEntry("Skladový M", "21055", "Kundrik Patrik", "Kontejnery Ostrava", "Kontejnery", true),
+    KojeAssignmentEntry("Skladový M", "21056", "Dočekal Lukáš", "Kontejnery", "", true),
+    KojeAssignmentEntry("Skladový M", "21057", "Jan Matucha", "Kontejnery Ostrava", "Flexi M", true),
+    KojeAssignmentEntry("Skladový S", "21058", "Sylvie Pěčková", "Kontejnery Ostrava", "Flexi S", true),
+    KojeAssignmentEntry("Skladový S", "21059", "Miroslaw Pinkowski", "Kontejnery Ostrava", "T mobile - S", true),
+    KojeAssignmentEntry("Skladový S", "872", "Softprint s.r.o.", "Kontejnery Ostrava", "materiálový kontejne", true),
+    KojeAssignmentEntry("Skladový XL", "22060", "Marek Tolasz", "Kontejnery Ostrava", "12m HC Lodní kontejn", true),
+    KojeAssignmentEntry("Skladový L", "220611", "Martin Matera", "Kontejnery Ostrava", "12m HC Lodní kontejn", true),
+    KojeAssignmentEntry("Skladový L", "220621", "Cygal Dominik", "Kontejnery Ostrava", "12m HC Lodní kontejn", true)
+)
+
+val KOJE_ASSIGNMENT_ALL: List<KojeAssignmentEntry> =
+    KOJE_ASSIGNMENT_BATCH_V239 + KOJE_ASSIGNMENT_BATCH_V240
+
+
 /**
  * Zjistí, zda existující kóje odpovídá číslu z tabulky (např. "18019" odpovídá "S18019", "Koje 18019", "Kóje 18019" i "18019").
  */

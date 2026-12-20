@@ -47,7 +47,7 @@ fun shortKojeSizeCode(typ: String): String {
     val raw = typ.trim().uppercase()
     if (raw.isEmpty()) return "K"
     val stripped = raw
-        .replace(Regex("""^(?:SKLADOV[ÝY]\s+|SKLAD\s+|TYP\s+|K[OÓ]JE\s+)+"""), "")
+        .replace(Regex("""^(?:SKLAD(?:OV[ÝY]?)?\s+|TYP\s+|K[OÓ]JE\s+)+"""), "")
         .trim()
     return when {
         stripped.startsWith("XL") -> "XL"

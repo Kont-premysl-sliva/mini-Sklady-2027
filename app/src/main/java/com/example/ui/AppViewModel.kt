@@ -188,6 +188,17 @@ class AppViewModel(
                         uzivatel = aktualniUzivatel
                     )
                 }
+                val firstAssignV240Try = repository.priraditZakaznikyDoKojiDlePrilohyV240(
+                    onlyIfNotMigratedV240 = true,
+                    uzivatel = aktualniUzivatel
+                )
+                if (firstAssignV240Try.isFailure) {
+                    delay(2000L)
+                    repository.priraditZakaznikyDoKojiDlePrilohyV240(
+                        onlyIfNotMigratedV240 = true,
+                        uzivatel = aktualniUzivatel
+                    )
+                }
             }
         }
     }

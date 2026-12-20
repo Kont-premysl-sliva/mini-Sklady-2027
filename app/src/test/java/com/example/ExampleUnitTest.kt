@@ -738,7 +738,54 @@ class ExampleUnitTest {
         assertEquals("Volná", freeEntry.stav)
         assertEquals("Kontejnery – T-mobile", freeEntry.popisKoje)
     }
+
+    @Test
+    fun kojeAssignmentsV240_mapsAll44NewRowsAndMatchesCatalogVariants() {
+        assertEquals(44, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.size)
+        assertEquals(80, com.example.data.KOJE_ASSIGNMENT_ALL.size)
+        assertEquals(42, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.count { it.obsazeno })
+        assertEquals(2, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.count { !it.obsazeno })
+
+        // Verify matching against existing catalog names including SKLADOV XL / SKLAD L / SKLADOV L / L869 / S876
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "SKLADOV XL22060"), "22060"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "SKLAD L220611"), "220611"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "SKLADOV L220621"), "220621"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "L869"), "869"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "S876"), "876"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "L866"), "866"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "L862"), "862"))
+
+        // Verify shortKojeSizeCode supports Skladový XL as well as legacy Skladov XL / Sklad L
+        assertEquals("XL", com.example.data.shortKojeSizeCode("Skladový XL"))
+        assertEquals("XL", com.example.data.shortKojeSizeCode("Skladov XL"))
+        assertEquals("L", com.example.data.shortKojeSizeCode("Sklad L"))
+        assertEquals("L", com.example.data.shortKojeSizeCode("Skladov L"))
+        assertEquals(200, com.example.data.defaultMapaSirka("Skladový XL"))
+        assertEquals(600, com.example.data.defaultMapaVyska("Skladový XL"))
+
+        // Verify rows with empty Popis fall back cleanly to Vlastník
+        val row862 = com.example.data.KOJE_ASSIGNMENT_BATCH_V240.first { it.oznaceniCislo == "862" }
+        assertEquals("Koje 862", row862.kojeZnaceni)
+        assertEquals("Akcičky smích. radost. odpočinek, z. s.", row862.najemce)
+        assertEquals("Kontejnery Ostrava", row862.popisKoje)
+        assertEquals("Obsazeno", row862.stav)
+
+        val row21056 = com.example.data.KOJE_ASSIGNMENT_BATCH_V240.first { it.oznaceniCislo == "21056" }
+        assertEquals("Kontejnery", row21056.popisKoje)
+
+        // Verify free rows (1008006, 20042)
+        val row1008006 = com.example.data.KOJE_ASSIGNMENT_BATCH_V240.first { it.oznaceniCislo == "1008006" }
+        assertFalse(row1008006.obsazeno)
+        assertEquals("Volná", row1008006.stav)
+        assertEquals("Algeco – Lodní skladový", row1008006.popisKoje)
+
+        val row20042 = com.example.data.KOJE_ASSIGNMENT_BATCH_V240.first { it.oznaceniCislo == "20042" }
+        assertFalse(row20042.obsazeno)
+        assertEquals("Volná", row20042.stav)
+        assertEquals("Kontejnery Ostrava – vyrobený", row20042.popisKoje)
+    }
 }
+
 
 
 

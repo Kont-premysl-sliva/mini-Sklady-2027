@@ -303,7 +303,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Přiřadit zákazníky do kójí dle přílohy (${com.example.data.KOJE_ASSIGNMENT_BATCH_V239.size})")
+                        Text("Přiřadit zákazníky do kójí dle přílohy (${com.example.data.KOJE_ASSIGNMENT_ALL.size})")
                     }
 
                     Spacer(modifier = Modifier.height(8.dp))

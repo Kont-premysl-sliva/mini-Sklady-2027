@@ -1488,23 +1488,55 @@ class MiniskladyRepository(
 
     /**
      * Přiřadí zákazníky a parametry kójí (Typ, Označení "Koje <číslo>", Nájemce, Popis, Stav)
-     * podle tabulky z přílohy (36 řádků) a odpovídající zákazníky přesune do stavu Realizované.
-     * Při `onlyIfNotMigratedV239 = true` se provede maximálně jednou napříč zařízeními
-     * (hlídáno cloudovým dokumentem `udalosti/ud_v239_prirazeni_koji`).
+     * podle tabulky z přílohy a odpovídající zákazníky přesune do stavu Realizované.
+     * - Při `onlyIfNotMigratedV239 = true` zpracuje 1. dávku (36 kójí) s markerem `ud_v239_prirazeni_koji`.
+     * - Při ručním spuštění (`onlyIfNotMigratedV239 = false`) aplikuje všechny dávky (`KOJE_ASSIGNMENT_ALL`, 80 kójí).
      */
     suspend fun priraditZakaznikyDoKojiDlePrilohy(
         onlyIfNotMigratedV239: Boolean = false,
         uzivatel: String = "Správce"
+    ): Result<Int> = priraditZakaznikyDoKojiBatch(
+        entries = if (onlyIfNotMigratedV239) KOJE_ASSIGNMENT_BATCH_V239 else KOJE_ASSIGNMENT_ALL,
+        markerDocId = "ud_v239_prirazeni_koji",
+        localFlagPrefix = "koje_prirazeni_v239_",
+        versionLabel = "v2.39",
+        onlyIfNotMigrated = onlyIfNotMigratedV239,
+        uzivatel = uzivatel
+    )
+
+    /**
+     * Jednorázově (hlídáno cloudovým dokumentem `udalosti/ud_v240_prirazeni_koji_2`) přiřadí
+     * 2. dávku 44 kójí a zákazníků dle druhé přílohy bez přepsání ručních změn z 1. dávky.
+     */
+    suspend fun priraditZakaznikyDoKojiDlePrilohyV240(
+        onlyIfNotMigratedV240: Boolean = true,
+        uzivatel: String = "Správce"
+    ): Result<Int> = priraditZakaznikyDoKojiBatch(
+        entries = KOJE_ASSIGNMENT_BATCH_V240,
+        markerDocId = "ud_v240_prirazeni_koji_2",
+        localFlagPrefix = "koje_prirazeni_v240_",
+        versionLabel = "v2.40",
+        onlyIfNotMigrated = onlyIfNotMigratedV240,
+        uzivatel = uzivatel
+    )
+
+    private suspend fun priraditZakaznikyDoKojiBatch(
+        entries: List<KojeAssignmentEntry>,
+        markerDocId: String,
+        localFlagPrefix: String,
+        versionLabel: String,
+        onlyIfNotMigrated: Boolean,
+        uzivatel: String
     ): Result<Int> {
         var path = "users/unauthenticated/koje"
         return try {
             val uid = requireUserId()
             path = "users/$uid/koje"
             val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
-            val localFlag = "koje_prirazeni_v239_$uid"
-            val markerRef = userCollection(uid, "udalosti").document("ud_v239_prirazeni_koji")
+            val localFlag = "$localFlagPrefix$uid"
+            val markerRef = userCollection(uid, "udalosti").document(markerDocId)
 
-            if (onlyIfNotMigratedV239) {
+            if (onlyIfNotMigrated) {
                 if (prefs.getBoolean(localFlag, false)) {
                     FirebaseManager.updateFirestoreStatus(true, null)
                     return Result.success(0)
@@ -1540,7 +1572,7 @@ class MiniskladyRepository(
             val createdRezKeys = mutableSetOf<String>()
             var updatedOrCreatedKoje = 0
 
-            for (entry in KOJE_ASSIGNMENT_BATCH_V239) {
+            for (entry in entries) {
                 val matchedKojePair = existingKojePairs.firstOrNull { (_, k) ->
                     kojeMatchesOznaceniCode(k, entry.oznaceniCislo)
                 }
@@ -1619,11 +1651,11 @@ class MiniskladyRepository(
             }
 
             val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
-            if (onlyIfNotMigratedV239) {
+            if (onlyIfNotMigrated) {
                 val markerPayload = mapOf(
                     "uzivatel" to actor,
                     "typZmeny" to "Hromadná změna",
-                    "popis" to "Přiřazeno $updatedOrCreatedKoje kójí a zákazníků dle přílohy (v2.39)",
+                    "popis" to "Přiřazeno $updatedOrCreatedKoje kójí a zákazníků dle přílohy ($versionLabel)",
                     "datumCas" to System.currentTimeMillis(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
