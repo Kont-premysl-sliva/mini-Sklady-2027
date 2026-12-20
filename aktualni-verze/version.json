@@ -1,9 +1,9 @@
 {
   "appName": "Minisklady",
-  "version": "v2.33",
-  "versionName": "2.33",
-  "versionCode": 34,
-  "releaseDate": "2026-12-19",
+  "version": "v2.34",
+  "versionName": "2.34",
+  "versionCode": 35,
+  "releaseDate": "2026-12-20",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
   "pcFile": "minisklady_pc.html",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Při přiřazení kóje zákazníkovi se zákazník automaticky přesune z Nové do Realizované (stav Realizované) a v detailu i přehledu zákazníka se zobrazí přidělená kóje s proklikem na její detail."
+  "notes": "Aktualizovaná oficiální 2stránková Smlouva o pronájmu MiniSklady Ostrava (včetně VOP, zadržovacího práva, GDPR, závěrečných ustanovení a QR kódu vratné kauce ČSOB 5 tis. Kč) v Android PDF i PC/webové PWA aplikaci se striktním rozsahem na 2 strany A4."
 }

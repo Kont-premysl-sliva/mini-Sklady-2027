@@ -959,13 +959,17 @@ fun KojeDetailScreen(
                     fotografie = compactPhotos,
                     obrazekUri = compactPhotos.firstOrNull()
                 )
+                val matchedRez = rezervaceList.find {
+                    it.jmeno.trim().equals(najemceJmeno.trim(), ignoreCase = true)
+                }
                 com.example.utils.PdfGenerator.generateContractMap(
                     context = context,
                     koje = tempKoje,
                     jmeno = najemceJmeno,
                     telefon = najemceKontakt,
                     signatureBitmap = signatureBitmap,
-                    smsCode = smsCode
+                    smsCode = smsCode,
+                    rezervace = matchedRez
                 )
             }
         )
@@ -1705,10 +1709,51 @@ fun KojeDetailScreen(
 
                         Button(
                             onClick = { showSignatureDialog = true },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("koje_contract_sign_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
                             Text("Vytvořit smlouvu a podepsat")
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val compactPhotos = fotografieSlots.mapNotNull { it?.takeIf { s -> s.isNotBlank() } }
+                                val tempKoje = Koje(
+                                    id = if (isNew) "koje_${System.currentTimeMillis()}" else (kojeId ?: ""),
+                                    znaceni = znaceni,
+                                    kod = preservedKod,
+                                    typ = typ,
+                                    popis = popis,
+                                    stav = stav,
+                                    skladId = preservedSkladId,
+                                    najemceJmeno = najemceJmeno,
+                                    najemceKontakt = najemceKontakt,
+                                    najemci = najemci,
+                                    fotografie = compactPhotos,
+                                    obrazekUri = compactPhotos.firstOrNull()
+                                )
+                                val matchedRez = rezervaceList.find {
+                                    it.jmeno.trim().equals(najemceJmeno.trim(), ignoreCase = true)
+                                }
+                                com.example.utils.PdfGenerator.generateContractMap(
+                                    context = context,
+                                    koje = tempKoje,
+                                    jmeno = najemceJmeno,
+                                    telefon = najemceKontakt,
+                                    signatureBitmap = null,
+                                    smsCode = "",
+                                    rezervace = matchedRez
+                                )
+                            },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .testTag("koje_contract_pdf_button")
+                        ) {
+                            Text("Nájemní smlouva PDF (2 strany k tisku)")
                         }
                     }
                 }

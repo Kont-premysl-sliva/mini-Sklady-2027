@@ -425,5 +425,46 @@ class ExampleUnitTest {
         assertEquals("rez_1", toPromote.first().id)
         assertTrue(com.example.data.findCustomersToPromoteForKoje(freeKoje, listOf(novaRez)).isEmpty())
     }
+
+    @Test
+    fun rentalContractTemplate_containsExactTwoPageMiniSkladyOstravaContractAndMapsFields() {
+        assertEquals("SMLOUVA O PRONÁJMU", com.example.utils.RentalContractTemplate.HEADER_TITLE)
+        assertTrue(com.example.utils.RentalContractTemplate.LANDLORD_LINES.any { it.contains("mini SKLADY, s.r.o.") })
+        assertTrue(com.example.utils.RentalContractTemplate.LANDLORD_LINES.any { it.contains("290955517/0300") })
+        assertEquals(3, com.example.utils.RentalContractTemplate.ARTICLE_3_PARAGRAPHS.size)
+        assertEquals(2, com.example.utils.RentalContractTemplate.ARTICLE_4_PARAGRAPHS.size)
+        assertEquals(3, com.example.utils.RentalContractTemplate.ARTICLE_5_PARAGRAPHS.size)
+        assertEquals(4, com.example.utils.RentalContractTemplate.ARTICLE_6_PARAGRAPHS.size)
+
+        val unit = com.example.data.Koje(
+            id = "koje_012",
+            kod = "012",
+            znaceni = "B12",
+            typ = "L+",
+            stav = "Obsazeno",
+            obsazeno = true,
+            najemceJmeno = "Novák Jan",
+            najemceKontakt = "+420 777 000 000"
+        )
+        val rez = com.example.data.Rezervace(
+            id = "rez_12",
+            jmeno = "Novák Jan",
+            adresa = "Nádražní 10, Ostrava",
+            ico = "08678669",
+            telefon = "+420 777 000 000",
+            email = "jan@novak.cz",
+            cena = "2 990,- Kč",
+            delkaNajmu = "6 měsíců"
+        )
+        val contractData = com.example.utils.RentalContractData.from(koje = unit, rezervace = rez)
+        assertEquals("Novák Jan", contractData.najemceJmeno)
+        assertEquals("08678669", contractData.najemceIco)
+        assertEquals("jan@novak.cz", contractData.najemceEmail)
+        assertEquals("L+", contractData.velikostKontejneru)
+        assertEquals("B12 (#012)", contractData.oznaceniKontejneru)
+        assertEquals("2 990,- Kč", contractData.cenaNajmu)
+        assertEquals("5.000,- Kč", contractData.kauce)
+        assertEquals("1", contractData.cipPocetKs)
+    }
 }
 

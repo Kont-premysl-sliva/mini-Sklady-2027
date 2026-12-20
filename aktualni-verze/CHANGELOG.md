@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.34 (20. 12. 2026)
+
+- **Oficiální 2stránková Smlouva o pronájmu MiniSklady Ostrava (Android PDF i PC/webová PWA):**
+  - Nasazeno kompletní znění **Smlouvy o pronájmu** (čl. 1–6: Předmět nájmu, Doba nájmu/nájemné/kauce 5.000,- Kč s tabulkou kontejneru, Práva a povinnosti vč. §1753 NOZ a VOP, Zadržovací právo pronajímatele, Souhlas se zpracováním osobních údajů a kamerovým systémem, Závěrečná ustanovení), hlavička **mini SKLADY, s.r.o.** a **QR kód pro vratnou kauci ČSOB 5 tis. Kč**.
+  - **Striktní rozsah na 2 strany A4:** v Android aplikaci se generuje přesný 2stránkový PDF dokument (`PdfGenerator`), ve webové/PC PWA aplikaci jsou stránky rozděleny do dvou pevných stránek A4 s přímým tiskem/exportem PDF přesně na 2 strany, s automatickým doplněním údajů kóje i zákazníka.
+
 ## v2.33 (19. 12. 2026)
 
 - **Automatický přesun zákazníka do REALIZOVANÉ po přiřazení kóje a zobrazení přidělené kóje v detailu (Android i PC/webová PWA):**

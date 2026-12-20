@@ -1472,14 +1472,151 @@ tbody tr:hover td { background: #f8e8ed; }
 }
 
 #contractSheet {
-    background: #ffffff;
-    border: 2px solid var(--wine-700);
-    padding: 36px;
-    border-radius: 10px;
-    max-width: 780px;
+    max-width: 210mm;
     margin: 0 auto;
-    line-height: 1.65;
-    box-shadow: 0 4px 14px rgba(74, 8, 25, 0.1);
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.contract-page {
+    background: #ffffff;
+    color: #000000;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    width: 100%;
+    max-width: 210mm;
+    min-height: 296mm;
+    padding: 11mm 13mm;
+    box-sizing: border-box;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 9.2pt;
+    line-height: 1.24;
+    position: relative;
+}
+
+.contract-header-wrap {
+    position: relative;
+    text-align: center;
+    padding-right: 96px;
+    margin-bottom: 10px;
+}
+
+.contract-qr-box {
+    position: absolute;
+    top: -4px;
+    right: 0;
+    width: 86px;
+    text-align: center;
+    font-size: 7.4pt;
+    line-height: 1.15;
+}
+
+.contract-qr-box img {
+    width: 78px;
+    height: 78px;
+    display: block;
+    margin: 0 auto 2px auto;
+}
+
+.contract-title {
+    font-size: 16pt;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    margin: 0 0 2px 0;
+}
+
+.contract-subtitle {
+    font-size: 9.5pt;
+    font-weight: 700;
+    margin: 0 0 2px 0;
+}
+
+.contract-law {
+    font-size: 9pt;
+    margin: 0;
+}
+
+.contract-parties {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+    margin: 8px 0 10px 0;
+    font-size: 9pt;
+    line-height: 1.24;
+}
+
+.contract-sec-title {
+    text-align: center;
+    font-weight: 700;
+    font-size: 9.6pt;
+    margin: 8px 0 4px 0;
+    text-transform: uppercase;
+}
+
+.contract-list {
+    margin: 0;
+    padding-left: 18px;
+}
+
+.contract-list li {
+    margin-bottom: 3px;
+    text-align: justify;
+}
+
+.contract-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 4px 0 6px 0;
+    font-size: 8.6pt;
+}
+
+.contract-tbl th,
+.contract-tbl td {
+    border: 1px solid #000000;
+    padding: 4px 6px;
+    text-align: center;
+    vertical-align: middle;
+}
+
+.contract-tbl th {
+    font-weight: 400;
+    background: #ffffff;
+    color: #000000;
+}
+
+.contract-signs {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    margin-top: 22px;
+    font-size: 9.2pt;
+}
+
+.contract-sign-col {
+    width: 46%;
+}
+
+.contract-sign-pad-wrap {
+    margin: 6px 0 2px 0;
+}
+
+#sigPad {
+    border: 1px dashed #94a3b8;
+    background: #ffffff;
+    border-radius: 4px;
+    display: block;
+    touch-action: none;
+}
+
+.contract-page-num {
+    position: absolute;
+    bottom: 6mm;
+    right: 13mm;
+    font-size: 7.5pt;
+    color: #64748b;
 }
 
 /* ===== INTERACTIVE ARCHITECTURAL FLOOR PLAN ===== */
@@ -1745,11 +1882,42 @@ tbody tr:hover td { background: #f8e8ed; }
     .fp-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+@page {
+    size: A4 portrait;
+    margin: 7mm 9mm;
+}
+
 @media print {
-    body { display: block; background: #ffffff; overflow: visible; }
+    html, body { background: #ffffff; margin: 0; padding: 0; height: auto; overflow: visible; }
+    body { display: block; }
     .app-header, .main-tabs-wrap, .sub-tabs-wrap, .filter-toolbar, .no-print { display: none !important; }
-    .content { padding: 0; }
-    #contractSheet { border: none; padding: 0; max-width: 100%; box-shadow: none; }
+    .content { padding: 0; margin: 0; overflow: visible; }
+    #contractSheet { max-width: 100%; margin: 0; gap: 0; display: block; }
+    .contract-page {
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        max-width: 100%;
+        width: 100%;
+        min-height: 0;
+        height: 279mm;
+        max-height: 279mm;
+        overflow: hidden;
+        padding: 2mm 3mm;
+        font-size: 8.65pt;
+        line-height: 1.21;
+        break-after: page;
+        page-break-after: always;
+    }
+    .contract-page:last-child {
+        break-after: auto;
+        page-break-after: auto;
+    }
+    #sigPad {
+        border: none !important;
+        background: transparent !important;
+    }
+    .contract-page-num { display: none; }
 }
 
 .hidden { display: none !important; }
@@ -1929,33 +2097,150 @@ tbody tr:hover td { background: #f8e8ed; }
     <div id="view-smlouva" class="hidden">
         <div class="panel no-print">
             <div class="panel-head">
-                <h3 class="panel-title">Příprava smlouvy k tisku</h3>
-                <button class="btn btn-p" onclick="window.print()">Vytisknout / Uložit PDF</button>
+                <h3 class="panel-title">Nájemní smlouva MiniSklady Ostrava (2 strany A4)</h3>
+                <button class="btn btn-p" onclick="window.print()">🖨 Vytisknout / Uložit 2stranné PDF</button>
             </div>
             <div class="form-row">
-                <div class="form-grp"><label>Kóje k pronájmu</label><select id="smlouvaKojeSel" onchange="updateContract()"></select></div>
-                <div class="form-grp"><label>Měsíční nájemné (Kč)</label><input type="number" id="smlouvaCena" value="1500" oninput="updateContract()"></div>
+                <div class="form-grp"><label>Kóje k pronájmu</label><select id="smlouvaKojeSel" onchange="onContractKojeChange()"></select></div>
+                <div class="form-grp"><label>Zákazník / nájemce (ze seznamu Zákazníci)</label><select id="smlouvaZakaznikSel" onchange="onContractZakaznikChange()"></select></div>
             </div>
-        </div>
-        <div id="contractSheet">
-            <h2 style="text-align:center;margin-bottom:20px;color:var(--wine-800);text-transform:uppercase;letter-spacing:0.03em;">SMLOUVA O NÁJMU SKLADOVACÍ KÓJE</h2>
-            <p><strong>Pronajímatel:</strong> Minisklady s.r.o., IČO: 12345678, Průmyslová 12, Praha</p>
-            <p><strong>Nájemce:</strong> <span id="cntJmeno">Jan Novák</span>, Telefon: <span id="cntTel">+420 777 111 222</span></p>
-            <hr style="margin:16px 0;border:none;border-top:1px solid var(--border);">
-            <h4>I. Předmět nájmu</h4>
-            <p>Pronajímatel přenechává nájemci do užívání kóji <strong><span id="cntKoje">A01</span></strong> (<span id="cntTyp">Typ M</span>, přístupový kód: <strong><span id="cntKod">-</span></strong>) v areálu <strong><span id="cntSklad">Centrální sklad</span></strong>.</p>
-            <h4 style="margin-top:14px;">II. Nájemné</h4>
-            <p>Nájemné činí <strong><span id="cntCastka">1 500 Kč</span> / měsíčně</strong>.</p>
-            <div style="display:flex;justify-content:space-between;margin-top:35px;align-items:flex-end;flex-wrap:wrap;gap:20px;">
-                <div><p style="margin-bottom:30px;">V Praze dne: <span id="cntDatum"></span></p><div style="border-top:1px solid #333;width:180px;text-align:center;padding-top:4px;">Pronajímatel</div></div>
-                <div style="text-align:center;">
-                    <div class="no-print" style="margin-bottom:6px;">
-                        <canvas id="sigPad" width="220" height="75" style="border:1px dashed var(--border);background:#fcf8f9;border-radius:5px;"></canvas><br>
-                        <button class="btn btn-out btn-sm" onclick="clearSig()">Vymazat podpis</button>
+            <div class="form-row">
+                <div class="form-grp"><label>Doba nájmu (od – do)</label><input type="text" id="smlouvaDoba" placeholder="např. 19.12.2026 – 19.06.2027" oninput="updateContract()"></div>
+                <div class="form-grp"><label>Cena nájmu celkem / za měsíc (vč. DPH)</label><input type="text" id="smlouvaCena" value="2 990,- Kč" oninput="updateContract()"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-grp"><label>Přístupový čip (č.)</label><input type="text" id="smlouvaCip" placeholder="číslo čipu / PIN" oninput="updateContract()"></div>
+                <div class="form-grp"><label>Počet čipů (ks) • Vratná kauce • Datum</label>
+                    <div style="display:flex;gap:6px;">
+                        <input type="text" id="smlouvaCipKs" value="1" style="width:60px;" title="Počet čipů ks" oninput="updateContract()">
+                        <input type="text" id="smlouvaKauce" value="5.000,- Kč" style="flex:1;" title="Kauce" oninput="updateContract()">
+                        <input type="text" id="smlouvaDatum" value="" style="flex:1;" title="Datum V Ostravě dne" oninput="updateContract()">
                     </div>
-                    <div style="border-top:1px solid #333;width:220px;text-align:center;padding-top:4px;">Nájemce</div>
                 </div>
             </div>
+        </div>
+
+        <div id="contractSheet">
+            <!-- STRANA 1 -->
+            <section class="contract-page" id="contractPage1">
+                <div class="contract-header-wrap">
+                    <div class="contract-qr-box">
+                        <img src="data:image/png;base64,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" alt="QR platba vratná kauce ČSOB 5 tis. Kč">
+                        <div>vratná kauce</div>
+                        <div>ČSOB 5 tis. Kč</div>
+                    </div>
+                    <h2 class="contract-title">SMLOUVA O PRONÁJMU</h2>
+                    <div class="contract-subtitle">(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)</div>
+                    <p class="contract-law">uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.</p>
+                </div>
+
+                <div class="contract-parties">
+                    <div>
+                        <div>Pronajímatel:</div>
+                        <div style="font-weight:700;">mini SKLADY, s.r.o.</div>
+                        <div>Zast. Přemysl Slíva</div>
+                        <div>Ul.Pavlovova 2701/50</div>
+                        <div>700 30 Ostrava Zábřeh</div>
+                        <div style="margin-top:6px;">IČ : 08678669 &nbsp; DIČ : CZ08678669</div>
+                        <div>Mob. : +420 608 813 484</div>
+                        <div>Mail : sliva@minisklady.cz</div>
+                        <div>banka : 290955517/0300 ČSOB</div>
+                    </div>
+                    <div>
+                        <div>Nájemce:</div>
+                        <div style="font-weight:700;min-height:15px;" id="cntJmeno"></div>
+                        <div style="min-height:15px;" id="cntAdresa"></div>
+                        <div style="margin-top:8px;">IČ: <span id="cntIco"></span></div>
+                        <div>Mobil.: <span id="cntTel"></span></div>
+                        <div>Mail: <span id="cntMail"></span></div>
+                        <div>ČIP : <span id="cntCip">……………………………………………………</span></div>
+                    </div>
+                </div>
+
+                <div class="contract-sec-title">1. PŘEDMĚT NÁJMU</div>
+                <ol class="contract-list">
+                    <li>Předmětem této smlouvy je pronájem materiálových kontejnerů ve vlastnictví pronajímatele za účelem uložení movitých věcí nájemce, a to ve velikosti a počtu kusů, jak je uvedeno níže v čl. 2 této smlouvy (dále též jen souhrnně „předmět nájmu“).</li>
+                    <li>Nájemce potvrzuje, že <strong>předmět nájmu</strong> způsobilý řádného užívání dle této smlouvy mu byl pronajímatelem předán k užívání při uzavření této smlouvy, současně byl nájemci předán universální <strong>přístupový čip</strong> do areálu Minisklady, a to v počtu ks: <strong id="cntCipKs">1</strong> <strong>ks</strong></li>
+                </ol>
+
+                <div class="contract-sec-title">2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE</div>
+                <ol class="contract-list">
+                    <li>Výše nájemného za užívání předmětu nájmu po níže uvedenou dobu nájmu je sjednáno následovně:</li>
+                </ol>
+                <table class="contract-tbl">
+                    <thead>
+                        <tr>
+                            <th style="width:16%;">Velikost kontejneru</th>
+                            <th style="width:26%;">Doba nájmu<br>(od – do)</th>
+                            <th style="width:24%;">Označení kontejneru</th>
+                            <th style="width:34%;">Cena nájmu za sjednanou dobu nájmu celkem (vč. DPH)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td id="cntTyp">M</td>
+                            <td id="cntDoba">–</td>
+                            <td id="cntKoje">A01</td>
+                            <td><span id="cntCastka">2 990,- Kč</span> za měsíc</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <ol class="contract-list" start="2">
+                    <li>Smluvní strany sjednávají kauci následovně: Kauce – <span id="cntKauce">5.000,- Kč</span></li>
+                </ol>
+
+                <div class="contract-sec-title">3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN</div>
+                <ol class="contract-list">
+                    <li>Veškerá práva a povinnosti smluvních stran výslovně neuvedená v této smlouvě, včetně způsobů ukončení nájemního vztahu, sankčních ujednání a ujednání o zajištění a utvrzení dluhu se řídí Všeobecnými obchodními podmínkami pronajímatele (VOP), jež jsou nájemci přístupné v sídle pronajímatele a dále na internetových stránkách pronajímatele www.minisklady-ostrava.cz, při zadání hesla. Nájemce prohlašuje, že obsah VOP je mu znám, když s VOP se seznámil před uzavřením této smlouvy, a všechna ustanovení VOP výslovně přijímá, což stvrzuje níže svým podpisem na této smlouvě. Současně nájemce potvrzuje, že se seznámil s Požárním řádem, který se v areálu pronajímatele zavazuje dodržovat.</li>
+                    <li>S odkazem na ustanovení §1753 NOZ pronajímatel <strong>výslovně upozorňuje nájemce na následující ustanovení VOP</strong> kde jsou uvedena pravidla pro užívání bezpečnostního systému areálu Minisklady, jež je nájemce povinen dodržovat.<br>
+                    Dále <strong>dle VOP</strong> jsou podrobně uvedeny povinnosti nájemce, včetně uvedení věcí, jež nesmí být nájemcem do předmětu nájmu ukládány.<br>
+                    Jsou zde uvedeny způsoby ukončení nájmu a řádný postup předání kontejneru pronajímateli při ukončení nájmu, včetně práva pronajímatele vlastními silami otevřít kontejner, nebude-li mu řádně předán.<br>
+                    Nájemce níže podpisem na této smlouvě potvrzuje, že byl pronajímatelem na předmětná ujednání VOP výslovně upozorněn, byl podrobně seznámen s jejich obsahem, byly mu vysvětleny veškeré důsledky a dopady předmětných ustanovení na práva a povinnosti nájemce, přičemž nájemce podpisem na této smlouvě předmětná ustanovení VOP výslovně přijímá.</li>
+                    <li>Smluvní strany výslovně sjednávají, že místně příslušným soudem prvního stupně pro řešení sporů vyplývajících z této Smlouvy je obecný soud Pronajímatele.</li>
+                </ol>
+                <div class="contract-page-num">Strana 1 / 2</div>
+            </section>
+
+            <!-- STRANA 2 -->
+            <section class="contract-page" id="contractPage2">
+                <div class="contract-sec-title" style="margin-top:0;">4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE</div>
+                <ol class="contract-list">
+                    <li>Smluvní strany sjednávají, že pronajímatel má zadržovací právo k věcem uloženým v pronajatém kontejneru dle této smlouvy, přičemž předmětné věci je pronajímatel oprávněn ze své vůle zadržet k zajištění jakéhokoliv splatného dluhu nájemce z titulu této smlouvy a VOP. Zadržovací právo pronajímatel vykoná tak, že nevydá uložené věci nájemci, ať již v průběhu trvání nájemního vztahu a/nebo při ukončení trvání nájemního vztahu při vyklízení kontejneru a/nebo po ukončení trvání nájemního vztahu, kdy nevydá uložené věci nájemci, má-li nájemce splatný dluh vůči pronajímateli i po ukončení trvání nájmu. Způsob a forma doručení oznámení o uplatnění zadržovacího práva a dalších písemností týkajících se uplatnění a výkonu zadržovacích práv dle tohoto ustanovení smlouvy jsou stanoveny v ust. čl. 8 odst. 6 VOP, přičemž nájemce toto ustanovení VOP výslovně přijímá, což stvrzuje níže podpisem na této smlouvě.</li>
+                    <li>Smluvní strany tímto sjednávají, že pronajímatel může uspokojit svůj splatný dluh z výtěžku zpeněžení zadržených věcí, přičemž smluvní strany výslovně sjednávají možnost pronajímatele zpeněžit zadržené věci dle uvážení pronajímatele formou jejich přímého prodeje (zejména přímý prodej případným zájemcům, prodej na inzerát či prodej do bazaru apod.), pronajímatel se též může rozhodnout prodat věci formou soukromé dražby či aukce, a to i elektronické, či jakýmkoliv jiným vhodným způsobem dle uvážení pronajímatele. Smluvní strany výslovně sjednávají, že nebude-li mít o koupi předmětných věcí nikdo zájem za jejich obvyklou cenu, a to i přes jejich opakovanou nabídku (např. formou inzerátu na internetu opakujícího se alespoň třikrát v průběhu dvou kalendářních týdnů), pak je pronajímatel oprávněn prodat věci hromadně jak stojí a leží za symbolickou částku (nejméně však 100,- Kč), najde-li se za takovou symbolickou částku kupec. Pronajímatel může zadržené věci zpeněžit nejdříve po uplynutí 30 - ti dnů poté, co započetí výkonu zadržovacího práva nájemci oznámil v souladu s VOP. Bude-li výtěžek zpeněžení zadržených věcí převyšovat uspokojené splatné dluhy pronajímatele, je pronajímatel povinen zbývající část výtěžku vydat nájemci.</li>
+                </ol>
+
+                <div class="contract-sec-title">5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ</div>
+                <ol class="contract-list">
+                    <li>Nájemce níže podpisem na této smlouvě uděluje pronajímateli výslovný souhlas, aby pronajímatel shromažďoval, zpracovával, případně předával osobní údaje nájemce (a to jak v listinné, tak i elektronické formě), v následujícím rozsahu: titul, jméno, příjmení, adresa trvalého bydliště, datum narození, telefonní číslo, e-mailová adresa, IP adresa, k následujícímu účelu: evidence pronajímatele v souvislosti s plněním smluvních stran dle této smlouvy, dále pak účetní a daňová evidence, případně evidence za účelem dokazování při vymáhání nároků z této smlouvy, a to po následující dobu: vždy zásadně po celou dobu trvání tohoto nájemního vztahu a dále pak po dobu 3 let ode dne ukončení nájemního vztahu dle této smlouvy.</li>
+                    <li>Nájemce dále níže svým podpisem na této smlouvě uděluje pronajímateli výslovný souhlas s pořizováním obrazového a zvukově-obrazového záznamu pořizovaného pronajímatelem pomocí kamerového systému umístěného v prostoru areálu MiniSklady a to za účelem zajištění bezpečnosti nájemců a kontroly a ochrany majetku nájemců a pronajímatele v areálu Minisklady, dále též za účelem případného použití záznamů z takového kamerového systému v případě řešení případných přestupků či trestné činnosti ze strany správních či policejních orgánů ČR, a to na následující dobu: pořizování záznamů ve vztahu k nájemci po celou dobu trvání nájemního vztahu, použití záznamů z kamerového systému k výše uvedeným účelům po celou dobu jejich uchování, tj. po dobu nejméně 15 dnů ode dne jejich pořízení.</li>
+                    <li>Nájemce potvrzuje, že byl poučen o svých právech a povinnostech vztahujících se k ochraně osobních údajů v souladu s právními předpisy účinnými ke dni uzavření této smlouvy, zejména pak byl poučen o svém právu tento souhlas kdykoli odvolat, a to i bez udání důvodů – a to doručením takového sdělení o odvolání souhlasu prostřednictvím listinné podoby na adresu pronajímatele či elektronicky formou na e-mail pronajímatele uvedené v záhlaví této smlouvy.</li>
+                </ol>
+
+                <div class="contract-sec-title">6. ZÁVĚREČNÁ USTANOVENÍ</div>
+                <ol class="contract-list">
+                    <li>Není-li ujednáno jinak, řídí se tento závazkový vztah VOP a příslušnými ustanoveními zákona 89/2012 Sb., občanského zákoníku.</li>
+                    <li>Smluvní strany jednaly o obsahu smlouvy, přičemž nájemce potvrzuje, že tato smlouva není tzv. formulářovou smlouvou a nájemci byla dána možnost k jednáním o úpravě jejího znění, včetně možnosti vyloučení, resp. modifikace některých ustanovení VOP, přičemž výsledné znění této smlouvy je vyjádřením svobodné vůle obou smluvních stran, což strany stvrzují níže svými podpisy.</li>
+                    <li>Nájemci s bydlištěm na obecním úřadě jsou z možnosti pronájmu vyloučení 100 % - bez výjimek.</li>
+                    <li>Nájemce je povinen v pronajaté kóji pravidelně větrat. Vznik plísní z titulu špatné cirkulace vzduchu v uzavřeném prostoru není považován za pojistnou událost.</li>
+                </ol>
+
+                <div class="contract-signs">
+                    <div class="contract-sign-col">
+                        <div>V Ostravě dne: <span id="cntDatum1"></span></div>
+                        <div class="contract-sign-pad-wrap">
+                            <canvas id="sigPad" width="210" height="58"></canvas>
+                            <button type="button" class="btn btn-out btn-sm no-print" style="margin-top:4px;" onclick="clearSig()">Vymazat podpis</button>
+                        </div>
+                        <div>Nájemce: …………………………………………….</div>
+                    </div>
+                    <div class="contract-sign-col">
+                        <div style="margin-bottom:46px;">V Ostravě dne: <span id="cntDatum2"></span></div>
+                        <div>Pronajímatel: ………………………………..……</div>
+                        <div style="padding-left:68px;">mini SKLADY, s.r.o.</div>
+                    </div>
+                </div>
+                <div class="contract-page-num">Strana 2 / 2</div>
+            </section>
         </div>
     </div>
 
@@ -2308,7 +2593,11 @@ tbody tr:hover td { background: #f8e8ed; }
             </div>
             <div class="form-grp"><label>Poznámka</label><textarea id="fRezZprava" rows="3" placeholder="Možné prodloužení..."></textarea></div>
         </div>
-        <div class="m-foot"><button class="btn btn-out" onclick="closeModal('modalRezervace')">Zrušit</button><button class="btn btn-p" onclick="saveRezervace()">Uložit zákazníka</button></div>
+        <div class="m-foot">
+            <button type="button" class="btn btn-out" onclick="openContractForCurrentModalCustomer()">📄 Nájemní smlouva</button>
+            <button class="btn btn-out" onclick="closeModal('modalRezervace')">Zrušit</button>
+            <button class="btn btn-p" onclick="saveRezervace()">Uložit zákazníka</button>
+        </div>
     </div>
 </div>
 
@@ -2418,9 +2707,9 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.33";
-const APP_VERSION_CODE = 34;
-const APP_VERSION_DATE = "19.12.2026";
+const APP_VERSION = "v2.34";
+const APP_VERSION_CODE = 35;
+const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
     repo: "mini-Sklady-2027",
@@ -4935,7 +5224,9 @@ window.addEventListener('DOMContentLoaded', () => {
     initPwaSupport();
     setSync('', APP_VERSION + ' • Připojování...');
     initFirebaseWeb();
-    document.getElementById('cntDatum').textContent = new Date().toLocaleDateString('cs-CZ');
+    const datEl = document.getElementById('smlouvaDatum');
+    if (datEl && !datEl.value) datEl.value = formatTodayCz();
+    updateContract();
 });
 
 function countMissingArealUnits(list) {
@@ -6595,6 +6886,14 @@ function populateSelects() {
         smS.innerHTML = appData.koje.map(k => `<option value="${escapeHtml(k.id)}">${escapeHtml(k.znaceni)} (${escapeHtml(k.stav)}) - ${escapeHtml(k.najemceJmeno || 'Volná')}</option>`).join('');
         if (prevSm) smS.value = prevSm;
     }
+    const smRez = document.getElementById('smlouvaZakaznikSel');
+    if (smRez) {
+        const prevRez = smRez.value;
+        const sortedRez = [...(appData.rezervace || [])].sort((a, b) => String(a.jmeno || '').localeCompare(String(b.jmeno || ''), 'cs'));
+        smRez.innerHTML = `<option value="">— Automaticky dle kóje / prázdné —</option>` +
+            sortedRez.map(r => `<option value="${escapeHtml(r.id)}">${escapeHtml(r.jmeno || '(bez jména)')}${r.ico ? ' • IČO ' + escapeHtml(r.ico) : ''}</option>`).join('');
+        if (prevRez && sortedRez.some(r => r.id === prevRez)) smRez.value = prevRez;
+    }
     populateNajemceZakaznikSelect();
 }
 
@@ -6628,8 +6927,21 @@ function openContractForKoje(kojeId, autoPrint) {
     switchView('smlouva');
     const sel = document.getElementById('smlouvaKojeSel');
     if (sel) sel.value = kojeId;
-    updateContract();
+    onContractKojeChange();
     if (autoPrint) setTimeout(() => window.print(), 250);
+}
+
+function openContractForCurrentModalCustomer() {
+    const rezId = (document.getElementById('fRezId')?.value || '').trim();
+    const name = (document.getElementById('fRezJmeno')?.value || '').trim();
+    closeModal('modalRezervace');
+    switchView('smlouva');
+    const assigned = findAssignedKojeForCustomer(name);
+    const kSel = document.getElementById('smlouvaKojeSel');
+    const zSel = document.getElementById('smlouvaZakaznikSel');
+    if (kSel && assigned.length) kSel.value = assigned[0].id;
+    if (zSel && rezId) zSel.value = rezId;
+    if (rezId) onContractZakaznikChange(); else onContractKojeChange();
 }
 
 /* ===== CRUD ACTIONS ===== */
@@ -7426,18 +7738,91 @@ function resetTabOrder() {
 }
 
 /* ===== CONTRACT & SIGNATURE ===== */
+function applyCustomerFieldsToContractInputs(k, r) {
+    const dobaEl = document.getElementById('smlouvaDoba');
+    const cenaEl = document.getElementById('smlouvaCena');
+    const cipEl = document.getElementById('smlouvaCip');
+    const datEl = document.getElementById('smlouvaDatum');
+    if (r) {
+        const od = formatMillisCz(r.datumZahajeni);
+        const doo = formatMillisCz(r.ukonceniPronajmu);
+        if (dobaEl) {
+            dobaEl.value = (od && doo) ? `${od} – ${doo}` : (od ? `${od} – neurčito` : (r.delkaNajmu || ''));
+        }
+        if (cenaEl && r.cena) cenaEl.value = r.cena;
+    } else if (dobaEl && k && Array.isArray(k.najemci) && k.najemci.length) {
+        const active = verifyActiveTenant(k.najemci, k.najemceJmeno, k.stav).activeTenant;
+        if (active?.predano) dobaEl.value = active.vraceno ? `${active.predano} – ${active.vraceno}` : `${active.predano} – neurčito`;
+    }
+    if (cipEl && k && k.kod) cipEl.value = k.kod;
+    if (datEl && !datEl.value.trim()) datEl.value = formatTodayCz();
+}
+
+function onContractKojeChange() {
+    const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+    const k = appData.koje.find(x => x.id === kId) || null;
+    const zSel = document.getElementById('smlouvaZakaznikSel');
+    let matchedRez = null;
+    if (k && zSel) {
+        const activeName = normalizePersonKey(resolveActiveTenantForKoje(k));
+        if (activeName) {
+            matchedRez = (appData.rezervace || []).find(r => normalizePersonKey(r.jmeno) === activeName) || null;
+        }
+        zSel.value = matchedRez ? matchedRez.id : '';
+    }
+    applyCustomerFieldsToContractInputs(k, matchedRez);
+    updateContract();
+}
+
+function onContractZakaznikChange() {
+    const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+    const k = appData.koje.find(x => x.id === kId) || null;
+    const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
+    const r = zId ? (appData.rezervace || []).find(x => x.id === zId) : null;
+    applyCustomerFieldsToContractInputs(k, r);
+    updateContract();
+}
+
 function updateContract() {
-    const kId = document.getElementById('smlouvaKojeSel').value;
-    const k = appData.koje.find(x => x.id === kId);
-    const s = k ? appData.sklady.find(x => x.id === k.skladId) : null;
-    const c = document.getElementById('smlouvaCena').value || 0;
-    document.getElementById('cntKoje').textContent = k ? k.znaceni : 'A01';
-    document.getElementById('cntTyp').textContent = k ? `Typ ${k.typ}` : 'Typ M';
-    document.getElementById('cntKod').textContent = (k && k.kod) ? k.kod : '-';
-    document.getElementById('cntSklad').textContent = s ? s.oznaceni : 'Centrální sklad';
-    document.getElementById('cntJmeno').textContent = (k && k.najemceJmeno) ? k.najemceJmeno : 'Jan Novák';
-    document.getElementById('cntTel').textContent = (k && k.najemceKontakt) ? k.najemceKontakt : '+420 777 111 222';
-    document.getElementById('cntCastka').textContent = parseInt(c, 10).toLocaleString('cs-CZ') + ' Kč';
+    const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+    const k = appData.koje.find(x => x.id === kId) || null;
+    const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
+    let r = zId ? (appData.rezervace || []).find(x => x.id === zId) : null;
+    if (!r && k) {
+        const activeKey = normalizePersonKey(resolveActiveTenantForKoje(k));
+        if (activeKey) {
+            r = (appData.rezervace || []).find(x => normalizePersonKey(x.jmeno) === activeKey) || null;
+        }
+    }
+
+    const jmeno = (r?.jmeno || k?.najemceJmeno || '').trim();
+    const adresa = (r?.adresa || '').trim();
+    const ico = (r?.ico || '').trim();
+    const tel = (r?.telefon || k?.najemceKontakt || '').trim();
+    const mail = (r?.email || '').trim();
+    const cip = (document.getElementById('smlouvaCip')?.value || k?.kod || '').trim();
+    const cipKs = (document.getElementById('smlouvaCipKs')?.value || '1').trim() || '…';
+    const doba = (document.getElementById('smlouvaDoba')?.value || '').trim() || '–';
+    const cenaRaw = (document.getElementById('smlouvaCena')?.value || '').trim();
+    const cenaFormatted = /^\d+$/.test(cenaRaw) ? (parseInt(cenaRaw, 10).toLocaleString('cs-CZ') + ',- Kč') : (cenaRaw || '');
+    const kauce = (document.getElementById('smlouvaKauce')?.value || '5.000,- Kč').trim();
+    const datum = (document.getElementById('smlouvaDatum')?.value || '').trim() || formatTodayCz();
+
+    const setEl = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setEl('cntJmeno', jmeno);
+    setEl('cntAdresa', adresa);
+    setEl('cntIco', ico);
+    setEl('cntTel', tel);
+    setEl('cntMail', mail);
+    setEl('cntCip', cip || '……………………………………………………');
+    setEl('cntCipKs', cipKs);
+    setEl('cntTyp', k ? (k.typ || 'M') : (r?.pozadovanyTyp || 'M'));
+    setEl('cntDoba', doba);
+    setEl('cntKoje', k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : '-');
+    setEl('cntCastka', cenaFormatted);
+    setEl('cntKauce', kauce);
+    setEl('cntDatum1', datum);
+    setEl('cntDatum2', datum);
 }
 
 function initSigPad() {

@@ -368,7 +368,13 @@ fun RezervaceDetailScreen(
                         Icon(Icons.Default.ContentPaste, contentDescription = "Načíst z objednávky webu")
                     }
                     IconButton(
-                        onClick = { PdfGenerator.generatePdf(context, buildUpdatedRezervace()) },
+                        onClick = {
+                            PdfGenerator.generatePdf(
+                                context = context,
+                                rezervace = buildUpdatedRezervace(),
+                                assignedKoje = assignedKoje.firstOrNull()
+                            )
+                        },
                         modifier = Modifier.testTag("export_customer_pdf_button")
                     ) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = "Exportovat PDF")
@@ -520,6 +526,25 @@ fun RezervaceDetailScreen(
                             if (assignedKoje.isEmpty()) "Přiřadit volnou kóji (${freeKojeList.size})"
                             else "Přiřadit další volnou kóji (${freeKojeList.size})"
                         )
+                    }
+
+                    OutlinedButton(
+                        onClick = {
+                            PdfGenerator.generatePdf(
+                                context = context,
+                                rezervace = buildUpdatedRezervace(),
+                                assignedKoje = assignedKoje.firstOrNull()
+                            )
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("customer_contract_pdf_button"),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Nájemní smlouva PDF (2 strany)")
                     }
                 }
             }
