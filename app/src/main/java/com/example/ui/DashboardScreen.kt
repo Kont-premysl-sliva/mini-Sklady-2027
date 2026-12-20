@@ -290,6 +290,26 @@ fun DashboardScreen(
 
                     OutlinedButton(
                         onClick = {
+                            viewModel.priraditZakaznikyDoKojiDlePrilohy { ok, count, err ->
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (ok) "Přiřazeno $count kójí a zákazníků dle přílohy"
+                                    else "Chyba: ${err ?: "selhalo"}",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("apply_koje_assignments_button")
+                    ) {
+                        Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Přiřadit zákazníky do kójí dle přílohy (${com.example.data.KOJE_ASSIGNMENT_BATCH_V239.size})")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
                             showFirebaseConfigDialog = false
                             showConfirmAllCustomersNewDialog = true
                         },

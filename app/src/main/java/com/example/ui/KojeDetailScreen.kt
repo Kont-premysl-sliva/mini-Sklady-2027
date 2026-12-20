@@ -1294,7 +1294,7 @@ fun KojeDetailScreen(
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = "Typ $typ",
+                        value = if (typ.startsWith("Skladový", ignoreCase = true)) typ else "Typ $typ",
                         onValueChange = {},
                         readOnly = true,
                         modifier = Modifier
@@ -1311,9 +1311,12 @@ fun KojeDetailScreen(
                         onDismissRequest = { typExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        listOf("XS", "S", "M", "L", "L+", "XL").forEach { typOption ->
+                        listOf(
+                            "Skladový XS", "Skladový S", "Skladový M", "Skladový L", "Skladový L+", "Skladový XL",
+                            "XS", "S", "M", "L", "L+", "XL"
+                        ).forEach { typOption ->
                             DropdownMenuItem(
-                                text = { Text("Typ $typOption") },
+                                text = { Text(if (typOption.startsWith("Skladový")) typOption else "Typ $typOption") },
                                 onClick = {
                                     typ = typOption
                                     typExpanded = false

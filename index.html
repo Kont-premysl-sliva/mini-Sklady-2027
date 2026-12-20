@@ -3253,6 +3253,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-p" onclick="syncFetchCloud()">Načíst z Firebase</button>
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
+                <button class="btn btn-out" onclick="applyKojeAssignmentsV239(false, true)">Přiřadit zákazníky do kójí dle přílohy (36)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
@@ -3309,7 +3310,7 @@ tbody tr:hover td { background: #f8e8ed; }
             </div>
             <div class="form-row">
                 <div class="form-grp"><label>Označení (např. SKLAD. KON994051-4, M17005)*</label><input type="text" id="fKojeZnaceni" placeholder="M17005"></div>
-                <div class="form-grp"><label>Typ</label><select id="fKojeTyp"><option value="XS">Typ XS (mini)</option><option value="S">Typ S (1-2 m²)</option><option value="M" selected>Typ M (3-5 m²)</option><option value="L">Typ L (6-9 m²)</option><option value="L+">Typ L+ (zvětšená)</option><option value="XL">Typ XL (10+ m²)</option></select></div>
+                <div class="form-grp"><label>Typ</label><select id="fKojeTyp"><option value="Skladový XS">Skladový XS</option><option value="Skladový S">Skladový S</option><option value="Skladový M">Skladový M</option><option value="Skladový L">Skladový L</option><option value="Skladový L+">Skladový L+</option><option value="Skladový XL">Skladový XL</option><option value="XS">Typ XS (mini)</option><option value="S">Typ S (1-2 m²)</option><option value="M" selected>Typ M (3-5 m²)</option><option value="L">Typ L (6-9 m²)</option><option value="L+">Typ L+ (zvětšená)</option><option value="XL">Typ XL (10+ m²)</option></select></div>
             </div>
             <div class="form-grp">
                 <label>Stav kóje</label>
@@ -3776,8 +3777,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.38";
-const APP_VERSION_CODE = 39;
+const APP_VERSION = "v2.39";
+const APP_VERSION_CODE = 40;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -6348,6 +6349,7 @@ async function initFirebaseWeb() {
                     await seedArealKojeToFirestore(false, false);
                     await markAllOccupiedKojeAsFree(true, false);
                     await markAllCustomersAsNew(true, false);
+                    await applyKojeAssignmentsV239(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -7151,6 +7153,313 @@ async function markAllCustomersAsNew(onlyIfNotMigratedV223 = false, showAlerts =
         isMarkCustomersNewBusy = false;
     }
 }
+
+const KOJE_ASSIGNMENT_BATCH_V239 = [
+    { typ: "Skladový S", oznaceni: "18019", najemce: "Kontejnery Ostrava, s.r.o.", vlastnik: "Kontejnery", popis: "8m kontejner u brány", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18018", najemce: "Sisley Kosmetika s.r.o.", vlastnik: "Kontejnery", popis: "8m kontejner u brány", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18017", najemce: "SIMPLY UNIVERSE s.r.o.", vlastnik: "Kontejnery", popis: "8m kontejner u brány", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "17001", najemce: "Hierschová Zuzana", vlastnik: "Kontejnery", popis: "12m kontejner M 3x", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "17002", najemce: "Pavel Lampart", vlastnik: "Kontejnery", popis: "12m kontejner M 3x", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "17003", najemce: "Brady Martina", vlastnik: "Kontejnery", popis: "12m kontejner M 3x", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "17004", najemce: "Lukáš Brabec", vlastnik: "Kontejnery", popis: "Vysoký kontejner 1ks", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "17005", najemce: "Perun nářadí, s.r.o.", vlastnik: "Kontejnery", popis: "12m bez zateplení", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "17006", najemce: "Mgr.Bc.Matějíčková-Šťastná", vlastnik: "Kontejnery", popis: "12m bez zateplení", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "17007", najemce: "Nora Švec Markovičová", vlastnik: "Kontejnery", popis: "12m bez zateplení", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "15105", najemce: "Martin Bláha", vlastnik: "Kontejnery", popis: "12m bez zateplení", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18013", najemce: "Wilím Martin", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18014", najemce: "", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: false },
+    { typ: "Skladový S", oznaceni: "18015", najemce: "Pastušková Martina", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "19024", najemce: "", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: false },
+    { typ: "Skladový S", oznaceni: "19025", najemce: "Radek Cmíral", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "19032", najemce: "Zysek Zbygněv", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "19033", najemce: "", vlastnik: "Kontejnery", popis: "T-mobile", obsazeno: false },
+    { typ: "Skladový L", oznaceni: "1201766", najemce: "Blanka Juraskova", vlastnik: "caru Praha", popis: "L+ Skladový 6m", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "8957679", najemce: "", vlastnik: "CARU Praha", popis: "", obsazeno: false },
+    { typ: "Skladový L", oznaceni: "155108", najemce: "", vlastnik: "CARU Praha", popis: "", obsazeno: false },
+    { typ: "Skladový S", oznaceni: "18020", najemce: "Petr Kokeš", vlastnik: "Kontejnery", popis: "12m kontejner No-Kon", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18021", najemce: "Ladislav Suchý", vlastnik: "Kontejnery", popis: "12m kontejner No-Kon", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18022", najemce: "Veronika Sedláčková", vlastnik: "Kontejnery", popis: "12m kontejner No-Kon", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "18023", najemce: "Spice Box s.r.o.", vlastnik: "Kontejnery", popis: "12m kontejner No-Kon", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24092", najemce: "Dalibor Stepek", vlastnik: "Kontejnery Ostrava - koupený od caru 5.8.2024", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24091", najemce: "Vladimír Janoušek", vlastnik: "Kontejnery Ostrava - koupený od caru 5.8.2024", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24090", najemce: "Tomáš Urban", vlastnik: "Kontejnery Ostrava - koupený od caru 1.7.2024", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24089", najemce: "Schneiderová Markéta", vlastnik: "Kontejnery Ostrava - koupený od caru 1.7.2024", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24088", najemce: "Stefanová Karla", vlastnik: "Roman Hájek", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "24087", najemce: "Martin Obrátil", vlastnik: "Roman Hájek", popis: "CARU PRAHA po repasi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "19026", najemce: "Tietz & Kabelka Stavby s.r.o.", vlastnik: "Kontejnery", popis: "Radim Janda Alobal", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "19027", najemce: "Jupa Petr", vlastnik: "Kontejnery", popis: "Radim Janda Alobal", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "19028", najemce: "FRAMA CZ s.r.o.", vlastnik: "Kontejnery", popis: "Radim Janda Alobal", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "19029", najemce: "Takenaka Europe GmbH", vlastnik: "Kontejnery", popis: "Radim Janda Alobal", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "19030", najemce: "Dalibor Stepek", vlastnik: "Kontejnery", popis: "Radim Janda Alobal", obsazeno: true }
+];
+
+function kojeMatchesOznaceniCode(k, code) {
+    const target = String(code || '').trim();
+    if (!target || !k) return false;
+    const raw = String(k.znaceni || '').trim();
+    if (!raw) return false;
+    if (raw.toLowerCase() === target.toLowerCase()) return true;
+    if (raw.toLowerCase() === ('koje ' + target).toLowerCase()) return true;
+    if (raw.toLowerCase() === ('kóje ' + target).toLowerCase()) return true;
+    const folded = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    const esc = target.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`^(?:sklad(?:ov[ya]?)?\\s*)?(?:xs|xl|l\\+|s|m|l|koje|sk)?\\s*${esc}$`).test(folded);
+}
+
+function buildImportRezDocId(name) {
+    const folded = String(name || '').trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 80);
+    return 'rez_imp_' + (folded || 'zakaznik');
+}
+
+function buildAssignmentKojeRecord(existing, entry, todayCz, fallbackKod, matchedContact) {
+    const kojeZnaceni = 'Koje ' + entry.oznaceni;
+    const popisKoje = (entry.vlastnik && entry.popis)
+        ? `${entry.vlastnik} – ${entry.popis}`
+        : (entry.vlastnik || entry.popis || '');
+    const base = existing ? { ...existing } : {
+        id: 'koje_imp_' + entry.oznaceni.replace(/[^a-zA-Z0-9_-]/g, ''),
+        kod: fallbackKod,
+        skladId: DEFAULT_SKLAD_ID,
+        fotografie: [],
+        obrazekUri: '',
+        najemci: [],
+        mapaX: null,
+        mapaY: null,
+        mapaSirka: defaultMapaSirka(entry.typ),
+        mapaVyska: defaultMapaVyska(entry.typ)
+    };
+    const resolvedKontakt = !entry.obsazeno
+        ? ''
+        : (matchedContact || base.najemceKontakt || '');
+
+    const prevNajemci = Array.isArray(base.najemci) ? base.najemci : [];
+    let updatedNajemci = [];
+    if (entry.obsazeno && entry.najemce) {
+        const targetKey = normalizePersonKey(entry.najemce);
+        const alreadyActive = [...prevNajemci].reverse().find(r => !String(r.vraceno || '').trim() && normalizePersonKey(r.nazev) === targetKey);
+        const closedOthers = prevNajemci.map(r => {
+            if (!String(r.vraceno || '').trim()) {
+                if (normalizePersonKey(r.nazev) === targetKey) return null;
+                return String(r.predano || '').trim() ? { ...r, vraceno: todayCz } : null;
+            }
+            return r;
+        }).filter(Boolean);
+        updatedNajemci = sortNajemciWithActiveLast([
+            ...closedOthers,
+            {
+                nazev: entry.najemce,
+                predano: (alreadyActive && String(alreadyActive.predano || '').trim()) || todayCz,
+                vraceno: '',
+                kontejner: kojeZnaceni
+            }
+        ]);
+    } else {
+        updatedNajemci = prevNajemci.map(r => {
+            if (!String(r.vraceno || '').trim()) {
+                return String(r.predano || '').trim() ? { ...r, vraceno: todayCz } : null;
+            }
+            return r;
+        }).filter(Boolean);
+    }
+
+    return {
+        ...base,
+        znaceni: kojeZnaceni,
+        typ: entry.typ,
+        popis: popisKoje,
+        stav: entry.obsazeno ? 'Obsazeno' : 'Volná',
+        obsazeno: Boolean(entry.obsazeno),
+        najemceJmeno: entry.obsazeno ? entry.najemce : '',
+        najemceKontakt: resolvedKontakt,
+        najemci: updatedNajemci
+    };
+}
+
+let isAssignKojeV239Busy = false;
+async function applyKojeAssignmentsV239(onlyIfNotMigratedV239 = false, showAlerts = true) {
+    if (isAssignKojeV239Busy) {
+        if (showAlerts) alert('Přiřazování zákazníků do kójí již probíhá...');
+        return 0;
+    }
+    if (!onlyIfNotMigratedV239 && showAlerts) {
+        if (!confirm(`Přiřadit zákazníky a aktualizovat ${KOJE_ASSIGNMENT_BATCH_V239.length} kójí dle přílohy?\n\nExistující kóje si zachovají polohu na mapě i fotky a odpovídající zákazníci se přesunou do Realizované.`)) {
+            return 0;
+        }
+    }
+    isAssignKojeV239Busy = true;
+    try {
+        const todayCz = formatTodayCzDate();
+        const nowMs = Date.now();
+        if (!fbCurrentUser || !fbSdk || !fbDb) {
+            if (onlyIfNotMigratedV239 && localStorage.getItem('minisklady_koje_prirazeni_v239_local') === '1') return 0;
+            let nextKodNum = (appData.koje || []).reduce((m, k) => {
+                const n = parseInt(String(k.kod || '').trim(), 10);
+                return (!isNaN(n) && n >= 1 && n <= 9999 && n > m) ? n : m;
+            }, 0);
+            const createdKeys = new Set();
+            let count = 0;
+            KOJE_ASSIGNMENT_BATCH_V239.forEach(entry => {
+                const idx = (appData.koje || []).findIndex(k => kojeMatchesOznaceniCode(k, entry.oznaceni));
+                const pKey = normalizePersonKey(entry.najemce);
+                const matchedRezs = (entry.obsazeno && pKey) ? (appData.rezervace || []).filter(r => normalizePersonKey(r.jmeno) === pKey) : [];
+                const primaryRez = matchedRezs[0] || null;
+                const contact = [primaryRez?.telefon, primaryRez?.email].map(s => String(s || '').trim()).filter(Boolean).join(' • ');
+                const fallbackKod = idx >= 0 ? appData.koje[idx].kod : String(++nextKodNum).padStart(3, '0');
+                const updatedK = buildAssignmentKojeRecord(idx >= 0 ? appData.koje[idx] : null, entry, todayCz, fallbackKod, contact);
+                if (idx >= 0) appData.koje[idx] = updatedK; else appData.koje.push(updatedK);
+                count++;
+                if (entry.obsazeno && pKey) {
+                    if (matchedRezs.length) {
+                        matchedRezs.forEach(r => { r.stav = STAV_REZ_REALIZOVANE; if (!r.pozadovanyTyp) r.pozadovanyTyp = entry.typ; });
+                    } else if (!createdKeys.has(pKey)) {
+                        createdKeys.add(pKey);
+                        appData.rezervace.unshift({
+                            id: buildImportRezDocId(entry.najemce),
+                            jmeno: entry.najemce,
+                            adresa: '', ico: '', dic: '', email: '', telefon: '',
+                            pozadovanyTyp: entry.typ, delkaNajmu: '', cena: '', zprava: '',
+                            op: '', platceDph: /\b(s\.?\s*r\.?\s*o\.?|a\.?\s*s\.?|gmbh)\b/i.test(entry.najemce),
+                            smlouvaOdeslana: false, stav: STAV_REZ_REALIZOVANE, datumVytvoreni: nowMs
+                        });
+                    }
+                }
+            });
+            localStorage.setItem('minisklady_koje_prirazeni_v239_local', '1');
+            saveLocal();
+            render();
+            if (showAlerts) alert(`Lokálně přiřazeno ${count} kójí dle přílohy.`);
+            return count;
+        }
+
+        const uid = fbCurrentUser.uid;
+        const localFlag = 'minisklady_koje_prirazeni_v239_' + uid;
+        const markerRef = fbSdk.doc(fbDb, 'users', uid, 'udalosti', 'ud_v239_prirazeni_koji');
+
+        if (onlyIfNotMigratedV239) {
+            if (localStorage.getItem(localFlag) === '1') return 0;
+            const markerSnap = await fbSdk.getDoc(markerRef);
+            if (markerSnap.exists()) {
+                localStorage.setItem(localFlag, '1');
+                localStorage.setItem('minisklady_koje_prirazeni_v239_local', '1');
+                return 0;
+            }
+        }
+
+        const [kSnap, rSnap] = await Promise.all([
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'koje')),
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'rezervace'))
+        ]);
+        const cloudKoje = [];
+        kSnap.forEach(d => cloudKoje.push({ ref: d.ref, id: d.id, data: { ...(d.data() || {}), id: d.id } }));
+        const cloudRez = [];
+        rSnap.forEach(d => cloudRez.push({ ref: d.ref, id: d.id, data: { ...(d.data() || {}), id: d.id } }));
+
+        let nextKodNum = cloudKoje.reduce((m, item) => {
+            const n = parseInt(String(item.data.kod || '').trim(), 10);
+            return (!isNaN(n) && n >= 1 && n <= 9999 && n > m) ? n : m;
+        }, 0);
+
+        const rezByKey = new Map();
+        cloudRez.forEach(item => {
+            const key = normalizePersonKey(item.data.jmeno);
+            if (!key) return;
+            if (!rezByKey.has(key)) rezByKey.set(key, []);
+            rezByKey.get(key).push(item);
+        });
+
+        const ops = [];
+        const promotedRezIds = new Set();
+        const createdRezKeys = new Set();
+        let count = 0;
+
+        KOJE_ASSIGNMENT_BATCH_V239.forEach(entry => {
+            const matchedK = cloudKoje.find(item => kojeMatchesOznaceniCode(item.data, entry.oznaceni)) || null;
+            const pKey = normalizePersonKey(entry.najemce);
+            const matchedRezs = (entry.obsazeno && pKey) ? (rezByKey.get(pKey) || []) : [];
+            const primaryRez = matchedRezs[0]?.data || null;
+            const contact = [primaryRez?.telefon, primaryRez?.email].map(s => String(s || '').trim()).filter(Boolean).join(' • ');
+            const fallbackKod = matchedK ? matchedK.data.kod : String(++nextKodNum).padStart(3, '0');
+            const updatedK = buildAssignmentKojeRecord(matchedK ? matchedK.data : null, entry, todayCz, fallbackKod, contact);
+
+            if (matchedK) {
+                ops.push(batch => batch.update(matchedK.ref, buildKojePayload(updatedK, false)));
+            } else {
+                const docId = sanitizeFsId(updatedK.id, 'koje_imp');
+                const kRef = fbSdk.doc(fbDb, 'users', uid, 'koje', docId);
+                ops.push(batch => batch.set(kRef, buildKojePayload({ ...updatedK, id: docId }, true)));
+            }
+            count++;
+
+            if (entry.obsazeno && pKey) {
+                if (matchedRezs.length) {
+                    matchedRezs.forEach(rItem => {
+                        if (!promotedRezIds.has(rItem.id) && !isRealizovaneStav(rItem.data.stav)) {
+                            promotedRezIds.add(rItem.id);
+                            const updR = {
+                                ...rItem.data,
+                                stav: STAV_REZ_REALIZOVANE,
+                                pozadovanyTyp: rItem.data.pozadovanyTyp || entry.typ
+                            };
+                            ops.push(batch => batch.update(rItem.ref, buildRezervacePayload(updR, false)));
+                        }
+                    });
+                } else if (!createdRezKeys.has(pKey)) {
+                    createdRezKeys.add(pKey);
+                    const newRezId = sanitizeFsId(buildImportRezDocId(entry.najemce), 'rez_imp');
+                    const rRef = fbSdk.doc(fbDb, 'users', uid, 'rezervace', newRezId);
+                    const newRez = {
+                        id: newRezId,
+                        jmeno: entry.najemce,
+                        adresa: '', ico: '', dic: '', email: '', telefon: '',
+                        pozadovanyTyp: entry.typ, delkaNajmu: '', cena: '', zprava: '',
+                        op: '', platceDph: /\b(s\.?\s*r\.?\s*o\.?|a\.?\s*s\.?|gmbh)\b/i.test(entry.najemce),
+                        smlouvaOdeslana: false, stav: STAV_REZ_REALIZOVANE, datumVytvoreni: nowMs
+                    };
+                    ops.push(batch => batch.set(rRef, buildRezervacePayload(newRez, true)));
+                }
+            }
+        });
+
+        const CHUNK_SIZE = 350;
+        for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+            const batch = fbSdk.writeBatch(fbDb);
+            ops.slice(i, i + CHUNK_SIZE).forEach(fn => fn(batch));
+            await batch.commit();
+        }
+
+        if (onlyIfNotMigratedV239) {
+            try {
+                await fbSdk.setDoc(markerRef, {
+                    uzivatel: String(currentPcActor() || 'Správce').trim().slice(0, 200),
+                    typZmeny: 'Hromadná změna',
+                    popis: `Přiřazeno ${count} kójí a zákazníků dle přílohy (v2.39)`,
+                    datumCas: Date.now(),
+                    createdAt: fbSdk.serverTimestamp()
+                });
+            } catch (_) {
+                // Marker may already exist concurrently
+            }
+            localStorage.setItem(localFlag, '1');
+            localStorage.setItem('minisklady_koje_prirazeni_v239_local', '1');
+        } else if (count > 0) {
+            await logAction('Hromadná změna', `Přiřazeno ${count} kójí a zákazníků dle přílohy`, currentPcActor());
+        }
+
+        lastSyncError = '';
+        if (showAlerts) alert(`Přiřazeno ${count} kójí a zákazníků dle přílohy a uloženo do Firebase.`);
+        return count;
+    } catch (e) {
+        console.error('Apply koje assignments v239 error:', e);
+        const msg = e?.message || String(e);
+        lastSyncError = msg;
+        if (showAlerts) alert('Chyba při přiřazování kójí dle přílohy: ' + msg);
+        return 0;
+    } finally {
+        isAssignKojeV239Busy = false;
+    }
+}
 function saveLocal() {
     try {
         const str = JSON.stringify(appData);
@@ -7429,7 +7738,12 @@ function renderStats() {
 const STAV_REZ_REALIZOVANE = 'Realizované';
 
 function normalizePersonKey(raw) {
-    return String(raw || '').trim().replace(/\s+/g, ' ').toLowerCase();
+    const folded = String(raw || '').trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!folded) return '';
+    const tokens = folded.split(' ').filter(Boolean);
+    return tokens.length === 2 ? tokens.sort().join(' ') : tokens.join(' ');
 }
 
 function isRealizovaneStav(raw) {
@@ -7614,7 +7928,9 @@ function renderKoje() {
             ? activeTenant
             : (k.stav === 'Oprava' ? 'Kóje v údržbě / opravě' : (k.obsazeno ? 'Obsazeno' : 'Volná kóje'));
         const line2 = k.kod ? `${k.znaceni} • #${k.kod}` : (k.znaceni || 'Kóje');
-        const line3 = k.popis ? `Kóje ${k.typ || 'M'} – ${k.popis}` : `Skladový kontejner typ ${k.typ || 'M'}`;
+        const rawTypStr = String(k.typ || 'M').trim();
+        const typDisplay = /^skladov[ýy]/i.test(rawTypStr) ? rawTypStr : `Kóje ${rawTypStr}`;
+        const line3 = k.popis ? `${typDisplay} – ${k.popis}` : ( /^skladov[ýy]/i.test(rawTypStr) ? rawTypStr : `Skladový kontejner typ ${rawTypStr}` );
         const phone = extractKojePhone(k, matchedRez);
         const email = extractKojeEmail(k, matchedRez);
         const contactParts = [phone, email].filter(Boolean);
@@ -7628,7 +7944,7 @@ function renderKoje() {
         return `
             <div class="koje-card">
                 <div class="koje-card-hdr">
-                    <span class="koje-type-sq" title="Velikost kóje">${escapeHtml(k.typ || 'M')}</span>
+                    <span class="koje-type-sq" title="${escapeHtml(rawTypStr)}">${escapeHtml(shortKojeSizeCode(rawTypStr))}</span>
                     <span class="koje-mark-pill" title="${escapeHtml(k.znaceni)}">${escapeHtml(k.znaceni)}</span>
                     <span class="koje-hdr-date" title="${escapeHtml(hdrDate)}">${escapeHtml(hdrDate)}</span>
                     <select class="koje-hdr-status ${getStavClass(k.stav)}" onchange="inlineChangeKojeStav('${safeId}', this.value)" onclick="event.stopPropagation()" title="Změnit stav">
@@ -7684,7 +8000,7 @@ function renderKoje() {
             <tr>
                 <td><strong>#${escapeHtml(k.kod || '-')}</strong></td>
                 <td><strong style="color:var(--wine-800);">${escapeHtml(k.znaceni)}</strong></td>
-                <td>Typ ${escapeHtml(k.typ || 'M')}</td>
+                <td>${/^skladov[ýy]/i.test(String(k.typ || '')) ? escapeHtml(k.typ) : ('Typ ' + escapeHtml(k.typ || 'M'))}</td>
                 <td><span class="badge badge-${cls}">${escapeHtml(k.stav)}</span></td>
                 <td>${k.obsazeno ? `<strong>${escapeHtml(k.najemceJmeno || '-')}</strong><br><small style="color:var(--muted);">${escapeHtml(k.najemceKontakt || '')}</small>` : '<span style="color:var(--muted);">-</span>'}</td>
                 <td style="max-width:260px;">${escapeHtml(k.popis || '-')}</td>
@@ -7774,15 +8090,26 @@ let areaMapSnap = true;
 let areaMapSelectedId = null;
 let areaMapPlacingId = null;
 
+function shortKojeSizeCode(typ) {
+    const raw = String(typ || 'M').trim().toUpperCase();
+    const stripped = raw.replace(/^(?:SKLADOV[ÝY]\s+|SKLAD\s+|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
+    if (stripped.startsWith('XL')) return 'XL';
+    if (stripped.startsWith('XS')) return 'XS';
+    if (stripped.startsWith('L+')) return 'L+';
+    if (stripped.startsWith('L')) return 'L';
+    if (stripped.startsWith('M')) return 'M';
+    if (stripped.startsWith('S')) return 'S';
+    return stripped.slice(0, 4) || 'M';
+}
 function defaultMapaSirka(typ) {
-    const t = String(typ || 'M').trim().toUpperCase();
+    const t = shortKojeSizeCode(typ);
     if (t === 'XL') return 200;
     if (t === 'L' || t === 'L+') return 600;
     if (t === 'M') return 400;
     return 200;
 }
 function defaultMapaVyska(typ) {
-    const t = String(typ || 'M').trim().toUpperCase();
+    const t = shortKojeSizeCode(typ);
     return t === 'XL' ? 600 : 200;
 }
 function effectiveMapaSirka(k) {
@@ -10590,7 +10917,7 @@ function parseDefaultUnitPriceForTyp(typ, rawCena) {
         if (n > 0) return /bez\s*dph/i.test(txt) ? n : Math.round((n / 1.21) * 100) / 100;
     }
     const map = { S: 1990, M: 2388.43, L: 2990, 'L+': 3290, XL: 3990 };
-    return map[String(typ || 'M').toUpperCase()] || 2388.43;
+    return map[shortKojeSizeCode(typ)] || 2388.43;
 }
 
 function renderZakazky() {
@@ -10697,7 +11024,7 @@ function createNewZakazka(kojeId, rezervaceId) {
     const unitPrice = parseDefaultUnitPriceForTyp(k?.typ || r?.pozadovanyTyp || 'M', r?.cena || '');
     const items = k ? [{
         kojeId: k.id,
-        popis: `Skladový ${k.typ || 'M'} ${k.znaceni || ''}`.trim(),
+        popis: (/^skladov[ýy]/i.test(String(k.typ || '')) ? `${k.typ} ${k.znaceni || ''}` : `Skladový ${k.typ || 'M'} ${k.znaceni || ''}`).trim(),
         pocet: 1,
         jednotka: 'ks',
         jednotkovaCena: unitPrice,

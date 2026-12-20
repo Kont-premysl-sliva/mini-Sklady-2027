@@ -142,7 +142,8 @@ fun KojeCard(
         if (koje.kod.isNotBlank()) append(" • #${koje.kod}")
     }
     val line3TypeDesc = buildString {
-        append("Typ ${koje.typ.ifBlank { "-" }}")
+        val rawTyp = koje.typ.trim()
+        append(if (rawTyp.startsWith("Skladový", ignoreCase = true)) rawTyp else "Typ ${rawTyp.ifBlank { "-" }}")
         if (koje.popis.isNotBlank()) append(" • ${koje.popis.trim()}")
     }
     val line4Contact = when {
@@ -199,7 +200,7 @@ fun KojeCard(
                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
                         ) {
                             Text(
-                                text = koje.typ.trim().ifBlank { "K" }.uppercase(),
+                                text = com.example.data.shortKojeSizeCode(koje.typ),
                                 color = KojeBurgundy,
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Black,

@@ -672,6 +672,73 @@ class ExampleUnitTest {
         assertEquals("01.12.2026 - 31.12.2026", schedule.first().obdobi)
         assertEquals("01.07.2026 - 31.07.2026", schedule.last().obdobi)
     }
+
+    @Test
+    fun kojeAssignmentsV239_mapsAll36RowsAndMatchesExistingUnitsAndCustomers() {
+        assertEquals(36, com.example.data.KOJE_ASSIGNMENT_BATCH_V239.size)
+        val first = com.example.data.KOJE_ASSIGNMENT_BATCH_V239.first()
+        assertEquals("Skladový S", first.typ)
+        assertEquals("Koje 18019", first.kojeZnaceni)
+        assertEquals("Kontejnery Ostrava, s.r.o.", first.najemce)
+        assertEquals("Kontejnery – 8m kontejner u brány", first.popisKoje)
+        assertEquals("Obsazeno", first.stav)
+
+        val existingUnit = com.example.data.Koje(
+            id = "koje_025",
+            kod = "025",
+            znaceni = "S18019",
+            typ = "S",
+            stav = "Volná",
+            mapaX = 200,
+            mapaY = 2000
+        )
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(existingUnit, "18019"))
+        assertFalse(com.example.data.kojeMatchesOznaceniCode(existingUnit, "18018"))
+
+        val updated = com.example.data.applyAssignmentEntryToKoje(
+            existing = existingUnit,
+            entry = first,
+            todayCz = "20.12.2026",
+            fallbackKod = "025",
+            matchedContact = "+420 608 813 484"
+        )
+        assertEquals("koje_025", updated.id)
+        assertEquals("025", updated.kod)
+        assertEquals(200, updated.mapaX)
+        assertEquals(2000, updated.mapaY)
+        assertEquals("Skladový S", updated.typ)
+        assertEquals("Koje 18019", updated.znaceni)
+        assertEquals("Kontejnery Ostrava, s.r.o.", updated.najemceJmeno)
+        assertEquals("Kontejnery – 8m kontejner u brány", updated.popis)
+        assertEquals("Obsazeno", updated.stav)
+        assertTrue(updated.obsazeno)
+        assertEquals(1, updated.najemci.size)
+
+        // Verify shortKojeSizeCode & map dimensions for Skladový types
+        assertEquals("S", com.example.data.shortKojeSizeCode("Skladový S"))
+        assertEquals("M", com.example.data.shortKojeSizeCode("Skladový M"))
+        assertEquals("L", com.example.data.shortKojeSizeCode("Skladový L"))
+        assertEquals(200, com.example.data.defaultMapaSirka("Skladový S"))
+        assertEquals(400, com.example.data.defaultMapaSirka("Skladový M"))
+        assertEquals(600, com.example.data.defaultMapaSirka("Skladový L"))
+
+        // Verify accent & word-order agnostic customer matching
+        assertEquals(
+            com.example.data.canonicalPersonMatchKey("Hierschová Zuzana"),
+            com.example.data.canonicalPersonMatchKey("Zuzana Hierschova")
+        )
+        assertEquals(
+            com.example.data.canonicalPersonMatchKey("Dalibor Stepek"),
+            com.example.data.canonicalPersonMatchKey("Štěpek Dalibor")
+        )
+
+        // Verify free unit row (18014) stays Volná with empty tenant
+        val freeEntry = com.example.data.KOJE_ASSIGNMENT_BATCH_V239.first { it.oznaceniCislo == "18014" }
+        assertFalse(freeEntry.obsazeno)
+        assertEquals("Volná", freeEntry.stav)
+        assertEquals("Kontejnery – T-mobile", freeEntry.popisKoje)
+    }
 }
+
 
 

@@ -1486,6 +1486,172 @@ class MiniskladyRepository(
         }
     }
 
+    /**
+     * Přiřadí zákazníky a parametry kójí (Typ, Označení "Koje <číslo>", Nájemce, Popis, Stav)
+     * podle tabulky z přílohy (36 řádků) a odpovídající zákazníky přesune do stavu Realizované.
+     * Při `onlyIfNotMigratedV239 = true` se provede maximálně jednou napříč zařízeními
+     * (hlídáno cloudovým dokumentem `udalosti/ud_v239_prirazeni_koji`).
+     */
+    suspend fun priraditZakaznikyDoKojiDlePrilohy(
+        onlyIfNotMigratedV239: Boolean = false,
+        uzivatel: String = "Správce"
+    ): Result<Int> {
+        var path = "users/unauthenticated/koje"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/koje"
+            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+            val localFlag = "koje_prirazeni_v239_$uid"
+            val markerRef = userCollection(uid, "udalosti").document("ud_v239_prirazeni_koji")
+
+            if (onlyIfNotMigratedV239) {
+                if (prefs.getBoolean(localFlag, false)) {
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+                val markerExists = markerRef.get().await().exists()
+                if (markerExists) {
+                    prefs.edit().putBoolean(localFlag, true).apply()
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+            }
+
+            val existingKojeSnap = userCollection(uid, "koje").get().await()
+            val existingRezSnap = userCollection(uid, "rezervace").get().await()
+
+            val existingKojePairs = existingKojeSnap.documents.map { doc -> doc to parseKojeFromDoc(doc) }.toMutableList()
+            val existingRezPairs = existingRezSnap.documents.map { doc -> doc to parseRezervaceFromDoc(doc) }
+
+            val todayCz = java.text.SimpleDateFormat("dd.MM.yyyy", java.util.Locale.getDefault()).format(java.util.Date())
+            val nowMs = System.currentTimeMillis()
+            var nextKodNum = existingKojePairs.mapNotNull { it.second.kod.trim().toIntOrNull() }.filter { it in 1..9999 }.maxOrNull() ?: 0
+
+            val rezByKey = linkedMapOf<String, MutableList<Pair<DocumentSnapshot, Rezervace>>>()
+            for (pair in existingRezPairs) {
+                val key = canonicalPersonMatchKey(pair.second.jmeno)
+                if (key.isNotEmpty()) {
+                    rezByKey.getOrPut(key) { mutableListOf() }.add(pair)
+                }
+            }
+
+            val operations = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+            val promotedRezIds = mutableSetOf<String>()
+            val createdRezKeys = mutableSetOf<String>()
+            var updatedOrCreatedKoje = 0
+
+            for (entry in KOJE_ASSIGNMENT_BATCH_V239) {
+                val matchedKojePair = existingKojePairs.firstOrNull { (_, k) ->
+                    kojeMatchesOznaceniCode(k, entry.oznaceniCislo)
+                }
+                val personKey = canonicalPersonMatchKey(entry.najemce)
+                val matchingRezervace = if (entry.obsazeno && personKey.isNotEmpty()) {
+                    rezByKey[personKey].orEmpty()
+                } else {
+                    emptyList()
+                }
+                val primaryRez = matchingRezervace.firstOrNull()?.second
+                val contactFromRez = listOfNotNull(
+                    primaryRez?.telefon?.trim()?.takeIf { it.isNotBlank() },
+                    primaryRez?.email?.trim()?.takeIf { it.isNotBlank() }
+                ).joinToString(" • ").ifBlank { null }
+
+                val fallbackKod = if (matchedKojePair == null) {
+                    nextKodNum++
+                    nextKodNum.toString().padStart(3, '0')
+                } else {
+                    matchedKojePair.second.kod
+                }
+
+                val updatedKoje = applyAssignmentEntryToKoje(
+                    existing = matchedKojePair?.second,
+                    entry = entry,
+                    todayCz = todayCz,
+                    fallbackKod = fallbackKod,
+                    matchedContact = contactFromRez
+                )
+
+                if (matchedKojePair != null) {
+                    val docRef = matchedKojePair.first.reference
+                    val payload = kojeUpdatePayload(updatedKoje)
+                    operations.add { batch -> batch.update(docRef, payload) }
+                } else {
+                    val newDocId = sanitizeDocId(updatedKoje.id, "koje_imp")
+                    val docRef = userCollection(uid, "koje").document(newDocId)
+                    val payload = kojeCreatePayload(updatedKoje.copy(id = newDocId))
+                    operations.add { batch -> batch.set(docRef, payload) }
+                }
+                updatedOrCreatedKoje++
+
+                if (entry.obsazeno && personKey.isNotEmpty()) {
+                    if (matchingRezervace.isNotEmpty()) {
+                        for ((rDoc, r) in matchingRezervace) {
+                            if (promotedRezIds.add(r.id) && !isRealizovaneRezervaceStatus(r.stav)) {
+                                val updatedRez = r.copy(
+                                    stav = STAV_REZERVACE_REALIZOVANE,
+                                    pozadovanyTyp = r.pozadovanyTyp.ifBlank { entry.typ }
+                                )
+                                val rPayload = rezervaceUpdatePayload(updatedRez)
+                                operations.add { batch -> batch.update(rDoc.reference, rPayload) }
+                            }
+                        }
+                    } else if (createdRezKeys.add(personKey)) {
+                        val newRezId = sanitizeDocId(buildImportRezervaceDocId(entry.najemce), "rez_imp")
+                        val newRez = Rezervace(
+                            id = newRezId,
+                            jmeno = entry.najemce,
+                            pozadovanyTyp = entry.typ,
+                            stav = STAV_REZERVACE_REALIZOVANE,
+                            platceDph = Rezervace(jmeno = entry.najemce).looksLikeCompany(),
+                            datumVytvoreni = nowMs
+                        )
+                        val rRef = userCollection(uid, "rezervace").document(newRezId)
+                        val rPayload = rezervaceCreatePayload(newRez)
+                        operations.add { batch -> batch.set(rRef, rPayload) }
+                    }
+                }
+            }
+
+            for (chunk in operations.chunked(350)) {
+                val batch = db.batch()
+                chunk.forEach { op -> op(batch) }
+                batch.commit().await()
+            }
+
+            val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
+            if (onlyIfNotMigratedV239) {
+                val markerPayload = mapOf(
+                    "uzivatel" to actor,
+                    "typZmeny" to "Hromadná změna",
+                    "popis" to "Přiřazeno $updatedOrCreatedKoje kójí a zákazníků dle přílohy (v2.39)",
+                    "datumCas" to System.currentTimeMillis(),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                try {
+                    markerRef.set(markerPayload).await()
+                } catch (_: Exception) {
+                    // Marker could already be created concurrently by another device
+                }
+                prefs.edit().putBoolean(localFlag, true).apply()
+            } else if (updatedOrCreatedKoje > 0) {
+                zaznamenejUdalost(
+                    "Hromadná změna",
+                    "Přiřazeno $updatedOrCreatedKoje kójí a zákazníků dle přílohy",
+                    actor
+                )
+            }
+
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(updatedOrCreatedKoje)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
     // --- Safe Snapshot Parsers ---
 
     private fun parseSkladFromDoc(doc: DocumentSnapshot): Sklad {

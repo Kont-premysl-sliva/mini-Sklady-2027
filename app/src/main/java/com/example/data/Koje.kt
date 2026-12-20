@@ -43,14 +43,31 @@ const val MAPA_GRID_STEP = 200
 const val MAPA_DEFAULT_WIDTH = 11600
 const val MAPA_DEFAULT_HEIGHT = 2600
 
-fun defaultMapaSirka(typ: String): Int = when (typ.trim().uppercase()) {
+fun shortKojeSizeCode(typ: String): String {
+    val raw = typ.trim().uppercase()
+    if (raw.isEmpty()) return "K"
+    val stripped = raw
+        .replace(Regex("""^(?:SKLADOV[ÝY]\s+|SKLAD\s+|TYP\s+|K[OÓ]JE\s+)+"""), "")
+        .trim()
+    return when {
+        stripped.startsWith("XL") -> "XL"
+        stripped.startsWith("XS") -> "XS"
+        stripped.startsWith("L+") -> "L+"
+        stripped.startsWith("L") -> "L"
+        stripped.startsWith("M") -> "M"
+        stripped.startsWith("S") -> "S"
+        else -> stripped.take(4).ifBlank { "K" }
+    }
+}
+
+fun defaultMapaSirka(typ: String): Int = when (shortKojeSizeCode(typ)) {
     "XL" -> 200
     "L", "L+" -> 600
     "M" -> 400
     else -> 200
 }
 
-fun defaultMapaVyska(typ: String): Int = when (typ.trim().uppercase()) {
+fun defaultMapaVyska(typ: String): Int = when (shortKojeSizeCode(typ)) {
     "XL" -> 600
     else -> 200
 }

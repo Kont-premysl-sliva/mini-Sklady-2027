@@ -177,6 +177,17 @@ class AppViewModel(
                         uzivatel = aktualniUzivatel
                     )
                 }
+                val firstAssignTry = repository.priraditZakaznikyDoKojiDlePrilohy(
+                    onlyIfNotMigratedV239 = true,
+                    uzivatel = aktualniUzivatel
+                )
+                if (firstAssignTry.isFailure) {
+                    delay(2000L)
+                    repository.priraditZakaznikyDoKojiDlePrilohy(
+                        onlyIfNotMigratedV239 = true,
+                        uzivatel = aktualniUzivatel
+                    )
+                }
             }
         }
     }
@@ -661,6 +672,20 @@ class AppViewModel(
         viewModelScope.launch {
             val res = repository.oznacitVsechnyZakaznikyJakoNove(
                 onlyIfNotMigratedV223 = false,
+                uzivatel = aktualniUzivatel
+            )
+            if (res.isSuccess) {
+                onResult(true, res.getOrDefault(0), null)
+            } else {
+                onResult(false, 0, res.exceptionOrNull()?.localizedMessage)
+            }
+        }
+    }
+
+    fun priraditZakaznikyDoKojiDlePrilohy(onResult: (Boolean, Int, String?) -> Unit) {
+        viewModelScope.launch {
+            val res = repository.priraditZakaznikyDoKojiDlePrilohy(
+                onlyIfNotMigratedV239 = false,
                 uzivatel = aktualniUzivatel
             )
             if (res.isSuccess) {

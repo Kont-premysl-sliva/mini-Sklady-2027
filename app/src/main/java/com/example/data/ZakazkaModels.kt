@@ -221,7 +221,7 @@ data class Zakazka(
                     else ((n / 1.21) * 100.0).roundToLong() / 100.0
                 }
             }
-            return when (typ.trim().uppercase()) {
+            return when (shortKojeSizeCode(typ)) {
                 "S" -> 1990.0
                 "M" -> 2388.43
                 "L" -> 2990.0
@@ -298,7 +298,11 @@ data class Zakazka(
                 listOf(
                     ZakazkaPolozka(
                         kojeId = koje.id,
-                        popis = "Skladový ${koje.typ} ${koje.znaceni}".trim(),
+                        popis = if (koje.typ.startsWith("Skladový", ignoreCase = true)) {
+                            "${koje.typ} ${koje.znaceni}".trim()
+                        } else {
+                            "Skladový ${koje.typ} ${koje.znaceni}".trim()
+                        },
                         pocet = 1.0,
                         jednotka = "ks",
                         jednotkovaCena = unitPrice,

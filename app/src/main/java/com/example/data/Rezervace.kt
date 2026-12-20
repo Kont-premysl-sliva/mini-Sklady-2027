@@ -79,11 +79,15 @@ fun formatRezervaceStatusLabel(raw: String): String {
     }
 }
 
-private fun normalizePersonKey(raw: String?): String {
-    return raw.orEmpty()
+fun canonicalPersonMatchKey(raw: String?): String {
+    val folded = Normalizer.normalize(raw.orEmpty().trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(Regex("""\p{Mn}+"""), "")
+        .replace(Regex("""[^a-z0-9]+"""), " ")
         .trim()
-        .replace(Regex("\\s+"), " ")
-        .lowercase(Locale.ROOT)
+    if (folded.isEmpty()) return ""
+    val tokens = folded.split(" ").filter { it.isNotBlank() }
+    // For 2-word person names (e.g. "Hierschová Zuzana" vs "Zuzana Hierschová"), sort tokens
+    return if (tokens.size == 2) tokens.sorted().joinToString(" ") else tokens.joinToString(" ")
 }
 
 fun resolveActiveTenantNameForKoje(koje: Koje): String {
@@ -103,10 +107,10 @@ fun resolveActiveTenantNameForKoje(koje: Koje): String {
 }
 
 fun findAssignedKojeForCustomer(customerName: String, kojeList: List<Koje>): List<Koje> {
-    val targetKey = normalizePersonKey(customerName)
+    val targetKey = canonicalPersonMatchKey(customerName)
     if (targetKey.isEmpty()) return emptyList()
     return kojeList.filter { k ->
-        val activeKey = normalizePersonKey(resolveActiveTenantNameForKoje(k))
+        val activeKey = canonicalPersonMatchKey(resolveActiveTenantNameForKoje(k))
         activeKey.isNotEmpty() && activeKey == targetKey
     }.sortedWith(
         compareBy<Koje>({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni })
@@ -114,10 +118,10 @@ fun findAssignedKojeForCustomer(customerName: String, kojeList: List<Koje>): Lis
 }
 
 fun findCustomersToPromoteForKoje(koje: Koje, rezervaceList: List<Rezervace>): List<Rezervace> {
-    val activeKey = normalizePersonKey(resolveActiveTenantNameForKoje(koje))
+    val activeKey = canonicalPersonMatchKey(resolveActiveTenantNameForKoje(koje))
     if (activeKey.isEmpty()) return emptyList()
     return rezervaceList.filter { r ->
-        normalizePersonKey(r.jmeno) == activeKey && !isRealizovaneRezervaceStatus(r.stav)
+        canonicalPersonMatchKey(r.jmeno) == activeKey && !isRealizovaneRezervaceStatus(r.stav)
     }
 }
 

@@ -1,5 +1,12 @@
 # Přehled změn – Minisklady
 
+## v2.39 (20. 12. 2026)
+
+- **Přiřazení zákazníků do jednotlivých kójí dle tabulky z přílohy (36 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**
+  - Automatické jednorázové spárování a zápis všech 36 kójí podle přílohy (`Typ`: `Skladový S` / `Skladový M` / `Skladový L`, označení ve formátu `Koje <číslo>`, `Zákazník`, `Popis kóje` z `Vlastník – Popis` a `Stav`: `Obsazeno` / `Volná`; bez použití sloupců `SČ`, `Rozměry` a `Poznámka`).
+  - Stávající kóje na mapě si zachovávají své souřadnice `X, Y`, rozměry i fotografie; nově evidované kóje (`Koje 8957679`, `Koje 155108`) se automaticky založí a přiřazení zákazníci se automaticky přesunou do **Zákazníci → REALIZOVANÉ** s vazbou na přidělenou kóji (včetně podpory shody bez diakritiky a opačného pořadí jména/příjmení).
+  - Rozšířena podpora typu **`Skladový S/M/L/XL`** v detailu kóje, kartách kójí, mapě areálu i v zakázkách a přidáno tlačítko pro případné ruční zopakování přiřazení v nastavení Firebase.
+
 ## v2.38 (20. 12. 2026)
 
 - **Nová sekce ZAKÁZKY (Android i PC/webová PWA, živě synchronizováno přes Firestore `/users/{uid}/zakazky`):**
