@@ -3253,7 +3253,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-p" onclick="syncFetchCloud()">Načíst z Firebase</button>
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
-                <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (104)</button>
+                <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (135)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
@@ -3777,8 +3777,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.41";
-const APP_VERSION_CODE = 42;
+const APP_VERSION = "v2.42";
+const APP_VERSION_CODE = 43;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -6352,6 +6352,7 @@ async function initFirebaseWeb() {
                     await applyKojeAssignmentsV239(true, false);
                     await applyKojeAssignmentsV240(true, false);
                     await applyKojeAssignmentsV241(true, false);
+                    await applyKojeAssignmentsV242(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -7269,7 +7270,41 @@ const KOJE_ASSIGNMENT_BATCH_V241 = [
     { typ: "Skladový S", oznaceni: "24082", najemce: "Rollerová Světlana", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true }
 ];
 
-const KOJE_ASSIGNMENT_ALL = [...KOJE_ASSIGNMENT_BATCH_V239, ...KOJE_ASSIGNMENT_BATCH_V240, ...KOJE_ASSIGNMENT_BATCH_V241];
+const KOJE_ASSIGNMENT_BATCH_V242 = [
+    { typ: "Skladový S", oznaceni: "24084", najemce: "Štok Pavel", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "24085", najemce: "Bachratý Jiří", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový XS", oznaceni: "867", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Materiálový 1 X 2,5", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002231-1", najemce: "Šíma Lubomír", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002241-4", najemce: "Fabau Construct s.r.o.", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002258-5", najemce: "Špinková Zuzana", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002233-2", najemce: "Jakub Hlavinka", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "02268-8", najemce: "Pospíchal Marcel", vlastnik: "CARU Praha", popis: "Lodní ISO kontejner", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "02269-3", najemce: "Kocurková Lenka", vlastnik: "CARU Praha", popis: "Lodní ISO kontejner", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002266-7", najemce: "Pažický René", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový", oznaceni: "002238-0", najemce: "Blahut Lukáš", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "25093", najemce: "Čapková Silvie", vlastnik: "Kontejnery Ostrava", popis: "Flexi kontejner", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25095", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25097", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25096", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25098", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "344670", najemce: "Walltron, s.r.o.", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "381159", najemce: "Jirková SINGH Petra", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "205935", najemce: "HANSANET s.r.o.", vlastnik: "CARU Praha", popis: "", obsazeno: true },
+    { typ: "Sklad. kon", oznaceni: "994051-4", najemce: "Eco Vehicle s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25094", najemce: "Drážní revize s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25099", najemce: "p.Blanariková Yveta", vlastnik: "Kontejnery Ostrava - koupený od caru", popis: "Lodní ISO kontejner", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25127", najemce: "Jordanov Jordan Dimitrov", vlastnik: "Kontejnery Ostrava - koupený od caru", popis: "Lodní ISO kontejner", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25100", najemce: "Janča Aleš", vlastnik: "Kontejnery Ostrava", popis: "Původně 522335-8", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25102", najemce: "Daňková Gabriela", vlastnik: "Kontejnery Ostrava", popis: "Původně 307189-4", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "XHCU 272804-8 pronájem plochy", najemce: "Škuta Matěj", vlastnik: "Škuta", popis: "Antracit Nový", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "26106", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "2x6m HC Lodní kontej", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "26104", najemce: "Voltík elektro s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "2x6m HC Lodní kontej", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "220622", najemce: "Cygal Dominik", vlastnik: "Kontejnery Ostrava", popis: "12m HC Lodní kontejn", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "25101", najemce: "Sýkorová Eva", vlastnik: "Kontejnery Ostrava", popis: "12m HC Lodní kontejn", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "26105", najemce: "Voltík elektro s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "2x6m HC Lodní kontej", obsazeno: true }
+];
+
+const KOJE_ASSIGNMENT_ALL = [...KOJE_ASSIGNMENT_BATCH_V239, ...KOJE_ASSIGNMENT_BATCH_V240, ...KOJE_ASSIGNMENT_BATCH_V241, ...KOJE_ASSIGNMENT_BATCH_V242];
 
 function kojeMatchesOznaceniCode(k, code) {
     const target = String(code || '').trim();
@@ -7280,8 +7315,16 @@ function kojeMatchesOznaceniCode(k, code) {
     if (raw.toLowerCase() === ('koje ' + target).toLowerCase()) return true;
     if (raw.toLowerCase() === ('kóje ' + target).toLowerCase()) return true;
     const folded = raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
-    const esc = target.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    return new RegExp(`^(?:sklad(?:ov[ya]?)?\\s*)?(?:xs|xl|l\\+|s|m|l|koje|sk)?\\s*${esc}$`).test(folded);
+    const foldedTarget = target.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
+    const esc = foldedTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (new RegExp(`^(?:sklad(?:\\.\\s*kon|ov[ya]?)?\\s*)?(?:xs|xl|l\\+|s|m|l|koje|sk)?\\s*${esc}$`).test(folded)) return true;
+    const compactRaw = folded.replace(/\s+/g, '');
+    const coreTarget = foldedTarget.replace(/\s+pronajem\s+plochy$/, '').replace(/\s+/g, '');
+    if (coreTarget.length >= 6) {
+        const compactEsc = coreTarget.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        if (new RegExp(`^(?:sklad(?:\\.kon|ov[ya]?)?)?(?:xs|xl|l\\+|s|m|l|koje|sk)?${compactEsc}$`).test(compactRaw)) return true;
+    }
+    return false;
 }
 
 function buildImportRezDocId(name) {
@@ -7386,12 +7429,22 @@ async function applyKojeAssignmentsV241(onlyIfNotMigrated = true, showAlerts = f
         showAlerts
     });
 }
+async function applyKojeAssignmentsV242(onlyIfNotMigrated = true, showAlerts = false) {
+    return applyKojeAssignmentsBatch({
+        entries: KOJE_ASSIGNMENT_BATCH_V242,
+        markerId: 'ud_v242_prirazeni_koji_4',
+        localKeyPrefix: 'minisklady_koje_prirazeni_v242_',
+        versionLabel: 'v2.42',
+        onlyIfNotMigrated,
+        showAlerts
+    });
+}
 async function applyKojeAssignmentsAll(showAlerts = true) {
     return applyKojeAssignmentsBatch({
         entries: KOJE_ASSIGNMENT_ALL,
-        markerId: 'ud_v241_prirazeni_koji_3',
-        localKeyPrefix: 'minisklady_koje_prirazeni_v241_',
-        versionLabel: 'v2.41',
+        markerId: 'ud_v242_prirazeni_koji_4',
+        localKeyPrefix: 'minisklady_koje_prirazeni_v242_',
+        versionLabel: 'v2.42',
         onlyIfNotMigrated: false,
         showAlerts
     });
@@ -8211,7 +8264,7 @@ let areaMapPlacingId = null;
 
 function shortKojeSizeCode(typ) {
     const raw = String(typ || 'M').trim().toUpperCase();
-    const stripped = raw.replace(/^(?:SKLAD(?:OV[ÝY]?)?\s*|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
+    const stripped = raw.replace(/^(?:SKLAD(?:\.\s*KON|OV[ÝY]?)?\s*|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
     if (stripped === 'SK') return 'SK';
     if (stripped.startsWith('XL')) return 'XL';
     if (stripped.startsWith('XS')) return 'XS';
@@ -8219,7 +8272,7 @@ function shortKojeSizeCode(typ) {
     if (stripped.startsWith('L')) return 'L';
     if (stripped.startsWith('M')) return 'M';
     if (stripped.startsWith('S')) return 'S';
-    return stripped.slice(0, 4) || 'M';
+    return stripped.slice(0, 4) || 'K';
 }
 function defaultMapaSirka(typ) {
     const t = shortKojeSizeCode(typ);

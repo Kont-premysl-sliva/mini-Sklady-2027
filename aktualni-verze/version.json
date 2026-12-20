@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.41",
-  "versionName": "2.41",
-  "versionCode": 42,
+  "version": "v2.42",
+  "versionName": "2.42",
+  "versionCode": 43,
   "releaseDate": "2026-12-20",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Doplnění dalších 24 obsazených (červených) řádků dle třetí přílohy (celkem 104 přiřazených kójí: Typ, Koje <číslo>, Nájemce, Popis kóje z Vlastník + Popis, Stav Obsazeno) s automatickým přesunem zákazníků do Realizované na Androidu i PC."
+  "notes": "Doplnění dalších 31 obsazených (červených) řádků ze čtvrté přílohy (celkem 135 přiřazených kójí: Typ, Koje <označení>, Nájemce, Popis kóje z Vlastník + Popis, Stav Obsazeno) s automatickým přesunem zákazníků do Realizované na Androidu i PC."
 }

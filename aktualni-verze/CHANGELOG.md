@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.42 (20. 12. 2026)
+
+- **Doplnění dalších 31 obsazených (červených) řádků ze čtvrté přílohy (celkem 135 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**
+  - Z přiložené tabulky byly zaevidovány výhradně červené (obsazené) řádky (bílé volné řádky byly vynechány) pod samostatným cloudovým markerem (`ud_v242_prirazeni_koji_4`) podle stejných 5 pravidel (`Typ`, označení `Koje <označení>`, `Zákazník`, `Popis kóje` z `Vlastník – Popis` a `Stav: Obsazeno`).
+  - Stávající kóje na mapě (`24084`, `24085`, `867`, `002231-1`, `002241-4`, `002233-2`, `02269-3`, `002266-7`, `002238-0`, `25093`–`25102`, `25127`, `344670`, `381159`, `205935`, `994051-4`, `XHCU 272804-8`, `26104`–`26106`, `220622`) si zachovávají souřadnice `X, Y`, rozměry i fotky; nově evidované kóje (`Koje 002258-5`, `Koje 02268-8`) se automaticky založí a všichni přiřazení zákazníci se přesunou do **Zákazníci → REALIZOVANÉ**.
+
 ## v2.41 (20. 12. 2026)
 
 - **Doplnění dalších 24 obsazených (červených) řádků ze třetí přílohy (celkem 104 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**

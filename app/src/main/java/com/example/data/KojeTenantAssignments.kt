@@ -146,8 +146,42 @@ val KOJE_ASSIGNMENT_BATCH_V241: List<KojeAssignmentEntry> = listOf(
     KojeAssignmentEntry("Skladový S", "24082", "Rollerová Světlana", "Kontejnery Ostrava", "Vyrobený z lodního 1", true)
 )
 
+val KOJE_ASSIGNMENT_BATCH_V242: List<KojeAssignmentEntry> = listOf(
+    KojeAssignmentEntry("Skladový S", "24084", "Štok Pavel", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový M", "24085", "Bachratý Jiří", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový XS", "867", "Jirková SINGH Petra", "Kontejnery Ostrava", "Materiálový 1 X 2,5", true),
+    KojeAssignmentEntry("Skladový", "002231-1", "Šíma Lubomír", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový", "002241-4", "Fabau Construct s.r.o.", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový", "002258-5", "Špinková Zuzana", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový", "002233-2", "Jakub Hlavinka", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový L", "02268-8", "Pospíchal Marcel", "CARU Praha", "Lodní ISO kontejner", true),
+    KojeAssignmentEntry("Skladový L", "02269-3", "Kocurková Lenka", "CARU Praha", "Lodní ISO kontejner", true),
+    KojeAssignmentEntry("Skladový", "002266-7", "Pažický René", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový", "002238-0", "Blahut Lukáš", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový S", "25093", "Čapková Silvie", "Kontejnery Ostrava", "Flexi kontejner", true),
+    KojeAssignmentEntry("Skladový L", "25095", "Jirková SINGH Petra", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový L", "25097", "Jirková SINGH Petra", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový L", "25096", "Jirková SINGH Petra", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový L", "25098", "Jirková SINGH Petra", "Kontejnery Ostrava", "Vyrobený z lodního 1", true),
+    KojeAssignmentEntry("Skladový L", "344670", "Walltron, s.r.o.", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový L", "381159", "Jirková SINGH Petra", "CARU Praha", "", true),
+    KojeAssignmentEntry("Skladový L", "205935", "HANSANET s.r.o.", "CARU Praha", "", true),
+    KojeAssignmentEntry("Sklad. kon", "994051-4", "Eco Vehicle s.r.o.", "Kontejnery Ostrava", "", true),
+    KojeAssignmentEntry("Skladový L", "25094", "Drážní revize s.r.o.", "Kontejnery Ostrava", "", true),
+    KojeAssignmentEntry("Skladový L", "25099", "p.Blanariková Yveta", "Kontejnery Ostrava - koupený od caru", "Lodní ISO kontejner", true),
+    KojeAssignmentEntry("Skladový L", "25127", "Jordanov Jordan Dimitrov", "Kontejnery Ostrava - koupený od caru", "Lodní ISO kontejner", true),
+    KojeAssignmentEntry("Skladový L", "25100", "Janča Aleš", "Kontejnery Ostrava", "Původně 522335-8", true),
+    KojeAssignmentEntry("Skladový L", "25102", "Daňková Gabriela", "Kontejnery Ostrava", "Původně 307189-4", true),
+    KojeAssignmentEntry("Skladový L", "XHCU 272804-8 pronájem plochy", "Škuta Matěj", "Škuta", "Antracit Nový", true),
+    KojeAssignmentEntry("Skladový L", "26106", "Jirková SINGH Petra", "Kontejnery Ostrava", "2x6m HC Lodní kontej", true),
+    KojeAssignmentEntry("Skladový L", "26104", "Voltík elektro s.r.o.", "Kontejnery Ostrava", "2x6m HC Lodní kontej", true),
+    KojeAssignmentEntry("Skladový L", "220622", "Cygal Dominik", "Kontejnery Ostrava", "12m HC Lodní kontejn", true),
+    KojeAssignmentEntry("Skladový L", "25101", "Sýkorová Eva", "Kontejnery Ostrava", "12m HC Lodní kontejn", true),
+    KojeAssignmentEntry("Skladový L", "26105", "Voltík elektro s.r.o.", "Kontejnery Ostrava", "2x6m HC Lodní kontej", true)
+)
+
 val KOJE_ASSIGNMENT_ALL: List<KojeAssignmentEntry> =
-    KOJE_ASSIGNMENT_BATCH_V239 + KOJE_ASSIGNMENT_BATCH_V240 + KOJE_ASSIGNMENT_BATCH_V241
+    KOJE_ASSIGNMENT_BATCH_V239 + KOJE_ASSIGNMENT_BATCH_V240 + KOJE_ASSIGNMENT_BATCH_V241 + KOJE_ASSIGNMENT_BATCH_V242
 
 
 /**
@@ -166,9 +200,23 @@ fun kojeMatchesOznaceniCode(koje: Koje, oznaceniCislo: String): Boolean {
         .replace(Regex("""\p{Mn}+"""), "")
         .replace(Regex("""\s+"""), " ")
         .trim()
-    val escaped = Regex.escape(target.lowercase(Locale.ROOT))
-    val pattern = Regex("""^(?:sklad(?:ov[ya]?)?\s*)?(?:xs|xl|l\+|s|m|l|koje|sk)?\s*$escaped$""")
-    return pattern.matches(folded)
+    val foldedTarget = Normalizer.normalize(target.lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(Regex("""\p{Mn}+"""), "")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+    val escaped = Regex.escape(foldedTarget)
+    val pattern = Regex("""^(?:sklad(?:\.\s*kon|ov[ya]?)?\s*)?(?:xs|xl|l\+|s|m|l|koje|sk)?\s*$escaped$""")
+    if (pattern.matches(folded)) return true
+
+    // Fallback pro označení s poznámkou nebo mezerou v kódu kontejneru (např. "XHCU 272804-8 pronájem plochy" <-> "LXHCU272804-8")
+    val compactRaw = folded.replace(" ", "")
+    val coreTarget = foldedTarget.replace(Regex("""\s+pronajem\s+plochy$"""), "").replace(" ", "")
+    if (coreTarget.length >= 6) {
+        val compactEsc = Regex.escape(coreTarget)
+        val compactPattern = Regex("""^(?:sklad(?:\.kon|ov[ya]?)?)?(?:xs|xl|l\+|s|m|l|koje|sk)?$compactEsc$""")
+        if (compactPattern.matches(compactRaw)) return true
+    }
+    return false
 }
 
 fun buildImportRezervaceDocId(name: String): String {
