@@ -22,6 +22,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.GitHubVersionChecker
 import com.example.data.Koje
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
 
@@ -34,7 +36,7 @@ fun DashboardScreen(
     onNavigateToRezervace: () -> Unit,
     onNavigateToSklady: () -> Unit,
     onNavigateToFloorPlan: () -> Unit = {},
-    onNavigateToSmlouvy: () -> Unit = {},
+    onNavigateToSmlouvy: (String?) -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
@@ -56,6 +58,7 @@ fun DashboardScreen(
     var showProfileDialog by remember { mutableStateOf(false) }
     var showConfirmFreeAllDialog by remember { mutableStateOf(false) }
     var showConfirmAllCustomersNewDialog by remember { mutableStateOf(false) }
+    var kojeToDelete by remember { mutableStateOf<Koje?>(null) }
     val occupiedCount = remember(kojeList) {
         kojeList.count { it.stav.equals("Obsazeno", ignoreCase = true) || it.obsazeno }
     }
@@ -67,18 +70,57 @@ fun DashboardScreen(
     val isConnected by viewModel.isFirebaseConnected.collectAsStateWithLifecycle()
     val firestoreError by viewModel.firestoreError.collectAsStateWithLifecycle()
     val githubUpdate by viewModel.githubUpdateState.collectAsStateWithLifecycle()
+    val latestGithubUpdate by rememberUpdatedState(githubUpdate)
     val lifecycleOwner = LocalLifecycleOwner.current
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.checkGitHubLatestVersion(manual = false)
+                if (latestGithubUpdate.needsInstallPermission && GitHubVersionChecker.canInstallPackages(context)) {
+                    viewModel.retryPendingApkInstall(context)
+                } else {
+                    viewModel.checkGitHubLatestVersion(manual = false)
+                }
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
         }
+    }
+
+    kojeToDelete?.let { targetKoje ->
+        AlertDialog(
+            onDismissRequest = { kojeToDelete = null },
+            title = { Text("Smazat kóji ${targetKoje.znaceni}?") },
+            text = {
+                Text("Opravdu chcete trvale odstranit kóji ${targetKoje.znaceni} (${targetKoje.typ}) včetně její historie a fotek z Firebase Firestore?")
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        kojeToDelete = null
+                        viewModel.deleteKoje(targetKoje) { ok, err ->
+                            android.widget.Toast.makeText(
+                                context,
+                                if (ok) "Kóje ${targetKoje.znaceni} byla smazána"
+                                else "Chyba při mazání: ${err ?: "selhalo"}",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.testTag("confirm_delete_koje_button")
+                ) {
+                    Text("Smazat")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { kojeToDelete = null }) {
+                    Text("Zrušit")
+                }
+            }
+        )
     }
 
     if (showConfirmFreeAllDialog) {
@@ -160,7 +202,11 @@ fun DashboardScreen(
             onDismissRequest = { showFirebaseConfigDialog = false },
             title = { Text("Firebase Synchronizace") },
             text = {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                ) {
                     Surface(
                         color = if (isConnected) Color(0xFFE8F5E9) else MaterialTheme.colorScheme.errorContainer,
                         shape = RoundedCornerShape(8.dp),
@@ -280,7 +326,7 @@ fun DashboardScreen(
 
                     OutlinedButton(
                         onClick = { viewModel.checkGitHubLatestVersion(manual = true) },
-                        enabled = !githubUpdate.isChecking,
+                        enabled = !githubUpdate.isChecking && !githubUpdate.isDownloadingApk,
                         modifier = Modifier.fillMaxWidth().testTag("check_github_version_button")
                     ) {
                         Icon(Icons.Default.SystemUpdate, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -294,20 +340,76 @@ fun DashboardScreen(
                             }
                         )
                     }
+
+                    if (!githubUpdate.statusMessage.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = githubUpdate.statusMessage!!,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+
+                    if (!githubUpdate.errorMessage.isNullOrBlank()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Surface(
+                            color = MaterialTheme.colorScheme.errorContainer,
+                            shape = RoundedCornerShape(8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = githubUpdate.errorMessage!!,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                modifier = Modifier.padding(8.dp)
+                            )
+                        }
+                    }
+
+                    if (githubUpdate.isDownloadingApk) {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        LinearProgressIndicator(
+                            progress = { (githubUpdate.downloadProgress.coerceIn(0, 100)) / 100f },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            text = "Stahování APK: ${githubUpdate.downloadProgress} %",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
                     if (githubUpdate.isUpdateAvailable && githubUpdate.latestInfo != null) {
                         val latest = githubUpdate.latestInfo!!
-                        Spacer(modifier = Modifier.height(6.dp))
+                        Spacer(modifier = Modifier.height(8.dp))
                         Button(
                             onClick = {
-                                showFirebaseConfigDialog = false
-                                uriHandler.openUri(latest.preferredUpdateUrl)
+                                when {
+                                    githubUpdate.needsInstallPermission -> viewModel.retryPendingApkInstall(context)
+                                    latest.apkReady -> viewModel.downloadAndInstallGitHubUpdate(context)
+                                    else -> uriHandler.openUri(latest.preferredUpdateUrl)
+                                }
                             },
+                            enabled = !githubUpdate.isDownloadingApk,
                             modifier = Modifier.fillMaxWidth().testTag("open_github_update_from_dialog_button")
                         ) {
                             Text(
-                                if (latest.apkReady) "Stáhnout a nainstalovat ${latest.version} (APK)"
-                                else "Otevřít nejnovější verzi (${latest.version})"
+                                when {
+                                    githubUpdate.isDownloadingApk -> "Stahuji ${latest.version} (${githubUpdate.downloadProgress} %)..."
+                                    githubUpdate.needsInstallPermission -> "Dokončit instalaci ${latest.version} (APK)"
+                                    latest.apkReady -> "Stáhnout a nainstalovat ${latest.version} (APK)"
+                                    else -> "Otevřít nejnovější verzi (${latest.version})"
+                                }
                             )
+                        }
+                        Spacer(modifier = Modifier.height(4.dp))
+                        TextButton(
+                            onClick = { uriHandler.openUri(GitHubVersionChecker.GITHUB_RELEASES_URL) },
+                            modifier = Modifier.fillMaxWidth().testTag("open_github_releases_fallback_dialog")
+                        ) {
+                            Text("Otevřít GitHub Releases v prohlížeči")
                         }
                     }
                 }
@@ -597,7 +699,7 @@ fun DashboardScreen(
                                 text = { Text("SMLOUVY & VOP") },
                                 onClick = {
                                     menuExpanded = false
-                                    onNavigateToSmlouvy()
+                                    onNavigateToSmlouvy(null)
                                 }
                             )
                             DropdownMenuItem(
@@ -643,7 +745,7 @@ fun DashboardScreen(
                             onClick = {
                                 when {
                                     isMapaTab -> onNavigateToFloorPlan()
-                                    isSmlouvyTab -> onNavigateToSmlouvy()
+                                    isSmlouvyTab -> onNavigateToSmlouvy(null)
                                     else -> selectedTabIndex = index
                                 }
                             },
@@ -682,8 +784,8 @@ fun DashboardScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                .padding(horizontal = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { Spacer(modifier = Modifier.height(4.dp)) }
 
@@ -713,12 +815,21 @@ fun DashboardScreen(
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer
                                     )
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Text(
-                                        text = "Nová verze na GitHubu: ${info.version}",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
+                                    Column {
+                                        Text(
+                                            text = "Nová verze na GitHubu: ${info.version}",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        if (info.sourceLabel.isNotBlank()) {
+                                            Text(
+                                                text = "Zdroj: ${info.sourceLabel}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f)
+                                            )
+                                        }
+                                    }
                                 }
                                 IconButton(
                                     onClick = { viewModel.dismissGitHubUpdateBanner() },
@@ -732,24 +843,83 @@ fun DashboardScreen(
                                 }
                             }
                             if (info.notes.isNotBlank()) {
+                                Spacer(modifier = Modifier.height(4.dp))
                                 Text(
                                     text = info.notes,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                     maxLines = 2
                                 )
-                                Spacer(modifier = Modifier.height(8.dp))
                             }
+                            if (!githubUpdate.statusMessage.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Text(
+                                    text = githubUpdate.statusMessage!!,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            if (!githubUpdate.errorMessage.isNullOrBlank()) {
+                                Spacer(modifier = Modifier.height(6.dp))
+                                Surface(
+                                    color = MaterialTheme.colorScheme.errorContainer,
+                                    shape = RoundedCornerShape(8.dp),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = githubUpdate.errorMessage!!,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onErrorContainer,
+                                        modifier = Modifier.padding(8.dp)
+                                    )
+                                }
+                            }
+                            if (githubUpdate.isDownloadingApk) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                LinearProgressIndicator(
+                                    progress = { (githubUpdate.downloadProgress.coerceIn(0, 100)) / 100f },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Text(
+                                    text = "Stahuji APK balíček: ${githubUpdate.downloadProgress} %",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
                             Button(
-                                onClick = { uriHandler.openUri(info.preferredUpdateUrl) },
+                                onClick = {
+                                    when {
+                                        githubUpdate.needsInstallPermission -> viewModel.retryPendingApkInstall(context)
+                                        info.apkReady -> viewModel.downloadAndInstallGitHubUpdate(context)
+                                        else -> uriHandler.openUri(info.preferredUpdateUrl)
+                                    }
+                                },
+                                enabled = !githubUpdate.isDownloadingApk,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("open_github_update_button")
                             ) {
                                 Text(
-                                    if (info.apkReady) "Stáhnout nejnovější APK (${info.version}) z GitHubu"
-                                    else "Načíst nejnovější verzi z GitHubu"
+                                    when {
+                                        githubUpdate.isDownloadingApk -> "Stahuji ${info.version} (${githubUpdate.downloadProgress} %)..."
+                                        githubUpdate.needsInstallPermission -> "Dokončit instalaci APK (${info.version})"
+                                        info.apkReady -> "Stáhnout a nainstalovat ${info.version} (APK)"
+                                        else -> "Otevřít nejnovější verzi z GitHubu"
+                                    }
                                 )
+                            }
+                            if (!githubUpdate.errorMessage.isNullOrBlank() || !info.apkReady) {
+                                TextButton(
+                                    onClick = { uriHandler.openUri(GitHubVersionChecker.GITHUB_RELEASES_URL) },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .testTag("open_github_releases_fallback_banner")
+                                ) {
+                                    Text("Otevřít GitHub Releases v prohlížeči")
+                                }
                             }
                         }
                     }
@@ -771,145 +941,91 @@ fun DashboardScreen(
                 }
             }
 
-            items(filteredList) { koje ->
-                KojeKartaZkracena(koje = koje, onClick = { onNavigateToDetail(koje.id) })
+            items(
+                items = filteredList,
+                key = { it.id.ifBlank { "${it.znaceni}_${it.kod}" } }
+            ) { koje ->
+                val matchedRez = remember(koje, rezervaceList) {
+                    findMatchingRezervaceForKoje(koje, rezervaceList)
+                }
+                KojeCard(
+                    koje = koje,
+                    matchedRezervace = matchedRez,
+                    onClick = { onNavigateToDetail(koje.id) },
+                    onStatusChange = { newStatus ->
+                        viewModel.updateKoje(
+                            koje.copy(
+                                stav = newStatus,
+                                obsazeno = newStatus.equals("Obsazeno", ignoreCase = true)
+                            )
+                        ) { ok, err ->
+                            android.widget.Toast.makeText(
+                                context,
+                                if (ok) "Kóje ${koje.znaceni}: stav změněn na $newStatus"
+                                else "Chyba změny stavu: ${err ?: "selhalo"}",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onOpenMap = onNavigateToFloorPlan,
+                    onOpenContract = { onNavigateToSmlouvy(koje.id) },
+                    onWhatsApp = {
+                        val rawPhone = extractPhoneForKoje(koje, matchedRez)
+                        val waDigits = rawPhone?.let { formatWhatsAppDigits(it) }
+                        if (waDigits != null) {
+                            try {
+                                val intent = android.content.Intent(
+                                    android.content.Intent.ACTION_VIEW,
+                                    android.net.Uri.parse("https://wa.me/$waDigits")
+                                )
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Nelze otevřít WhatsApp: ${e.localizedMessage ?: "chyba"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        } else {
+                            android.widget.Toast.makeText(
+                                context,
+                                "U kóje ${koje.znaceni} není vyplněno telefonní číslo nájemce.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onEmail = {
+                        val email = extractEmailForKoje(koje, matchedRez)
+                        if (!email.isNullOrBlank()) {
+                            try {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_SENDTO).apply {
+                                    data = android.net.Uri.parse("mailto:$email")
+                                    putExtra(
+                                        android.content.Intent.EXTRA_SUBJECT,
+                                        "MiniSklady Ostrava – Kóje ${koje.znaceni}"
+                                    )
+                                }
+                                context.startActivity(intent)
+                            } catch (e: Exception) {
+                                android.widget.Toast.makeText(
+                                    context,
+                                    "Nelze otevřít e-mail: ${e.localizedMessage ?: "chyba"}",
+                                    android.widget.Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        } else {
+                            android.widget.Toast.makeText(
+                                context,
+                                "U kóje ${koje.znaceni} není vyplněn e-mail nájemce.",
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    },
+                    onDelete = { kojeToDelete = koje }
+                )
             }
             item { Spacer(modifier = Modifier.height(80.dp)) }
         }
     }
 }
 
-@Composable
-fun KojeKartaZkracena(koje: Koje, onClick: () -> Unit) {
-    val stavColor = when (koje.stav) {
-        "Volná" -> Color(0xFF4CAF50)
-        "Obsazeno" -> Color(0xFFF44336)
-        "Oprava" -> Color(0xFFFF9800)
-        else -> Color.Gray
-    }
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(140.dp)
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (!koje.obrazekUri.isNullOrBlank()) {
-                AppAsyncImage(
-                    model = koje.obrazekUri,
-                    contentDescription = "Foto kóje",
-                    modifier = Modifier
-                        .width(80.dp)
-                        .height(108.dp)
-                        .clip(RoundedCornerShape(8.dp)),
-                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
-                )
-            } else {
-                Surface(
-                    modifier = Modifier
-                        .width(80.dp)
-                        .height(108.dp),
-                    color = MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                    shape = RoundedCornerShape(8.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Icon(
-                                Icons.Default.Image,
-                                contentDescription = null,
-                                modifier = Modifier.size(24.dp),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
-                            )
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Foto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight(),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "${koje.znaceni} (${koje.typ})",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Surface(
-                        color = stavColor.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(4.dp)
-                    ) {
-                        Text(
-                            text = koje.stav,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            color = stavColor,
-                            style = MaterialTheme.typography.labelSmall
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(4.dp))
-                if (koje.kod.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            imageVector = Icons.Default.Tag,
-                            contentDescription = null,
-                            modifier = Modifier.size(14.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(4.dp))
-                        Text(
-                            text = "Systémové č. ${koje.kod}",
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(2.dp))
-                }
-                if (koje.popis.isNotBlank()) {
-                    Text(
-                        text = "Popis: ${koje.popis}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                    )
-                }
-                if (koje.stav == "Obsazeno") {
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "Nájemce: ${koje.najemceJmeno ?: "-"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1
-                    )
-                    Text(
-                        text = "Kontakt: ${koje.najemceKontakt ?: "-"}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}

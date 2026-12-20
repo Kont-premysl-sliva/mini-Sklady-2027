@@ -261,6 +261,13 @@ jobs:
           if [ -f github-config.json ]; then
             cp github-config.json /tmp/pages-dist/github-config.json
           fi
+          if [ -f MiniSklady_VOP_2026.pdf ]; then
+            cp MiniSklady_VOP_2026.pdf /tmp/pages-dist/MiniSklady_VOP_2026.pdf
+            cp MiniSklady_VOP_2026.pdf /tmp/pages-dist/aktualni-verze/MiniSklady_VOP_2026.pdf
+          elif [ -f app/src/main/assets/MiniSklady_VOP_2026.pdf ]; then
+            cp app/src/main/assets/MiniSklady_VOP_2026.pdf /tmp/pages-dist/MiniSklady_VOP_2026.pdf
+            cp app/src/main/assets/MiniSklady_VOP_2026.pdf /tmp/pages-dist/aktualni-verze/MiniSklady_VOP_2026.pdf
+          fi
           cp aktualni-verze/download.html /tmp/pages-dist/download.html
           cp aktualni-verze/download.html /tmp/pages-dist/aktualni-verze/download.html
           cp aktualni-verze/CHANGELOG.md /tmp/pages-dist/CHANGELOG.md

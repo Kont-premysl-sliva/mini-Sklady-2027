@@ -1,5 +1,17 @@
 # Přehled změn – Minisklady
 
+## v2.37 (20. 12. 2026)
+
+- **Editovatelný vzor nájemní smlouvy i VOP (Android i PC/webová PWA, synchronizováno přes Firestore):**
+  - V sekci **Smlouvy** lze nyní upravovat kompletní text vzoru **Smlouvy o pronájmu** (záhlaví, údaje pronajímatele, čl. 1–6 včetně zástupných znaků `{CIP_KS}` a `{KAUCE}`) i kompletní text **VOP** (nadpisy, účinnost, přidávání/úpravy/mazání článků i odstavců) s možností jednoklikového obnovení oficiálního výchozího znění.
+  - Upravené šablony se ukládají do Cloud Firestore (`/users/{uid}/dokumenty`) a okamžitě se promítají do živého náhledu, tisku i PDF exportu na Androidu i na PC.
+- **Samostatná sekce „Uložené smlouvy“ (Android i PC/webová PWA):**
+  - Vytvořené a podepsané smlouvy se ukládají do samostatné záložky **ULOŽENÉ** / **ULOŽENÉ SMLOUVY** (synchronizované přes Firestore `/users/{uid}/smlouvy`) s možností vyhledávání, opětovného otevření/náhledu, tisku či PDF exportu (včetně přiložených VOP), odeslání e-mailem a smazání.
+- **Nová grafika karty KÓJE (Android i PC/webová PWA):**
+  - Přepracovaná karta kóje s vínovou hlavičkou, bílým odznakem velikosti (`S/M/L/XL`), označením, datem/kódem a rychlým přepínačem stavu (`VOLNÁ`, `OBSAZENO`, `OPRAVA`), růžovo-krémovým tělem s náhledem fotografie a přehledem klíčových údajů a spodní lištou s 5 tlačítky (**MAPA**, **SMLOUVA**, **WhatsApp**, **EMAIL**, **Smazat**).
+- **Oprava automatické aktualizace Android aplikace z GitHubu:**
+  - Kontrola aktualizací nyní přímo čte GitHub Releases API (`/releases/latest` a `/releases/tags/aktualni-verze`) spolu s `version.json`, stahuje APK přímo v aplikaci s ukazatelem průběhu a kontrolou platnosti souboru a po stažení automaticky spustí instalátor přes `FileProvider` (včetně vyžádání oprávnění pro instalaci z neznámých zdrojů a automatického dokončení po návratu z Nastavení).
+
 ## v2.36 (20. 12. 2026)
 
 - **Všeobecné obchodní podmínky (VOP, 9 stran) v kategorii Smlouvy s možností připojit při odesílání (Android i PC/webová PWA):**

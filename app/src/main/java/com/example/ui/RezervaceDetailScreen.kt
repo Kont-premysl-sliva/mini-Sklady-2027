@@ -371,12 +371,25 @@ fun RezervaceDetailScreen(
                     }
                     IconButton(
                         onClick = {
-                            PdfGenerator.generatePdf(
-                                context = context,
-                                rezervace = buildUpdatedRezervace(),
-                                assignedKoje = assignedKoje.firstOrNull(),
+                            val updatedRez = buildUpdatedRezervace()
+                            val firstKoje = assignedKoje.firstOrNull()
+                            val cData = com.example.utils.RentalContractData.from(koje = firstKoje, rezervace = updatedRez)
+                            viewModel.saveContractSnapshotFromData(
+                                data = cData,
+                                koje = firstKoje,
+                                rezervace = updatedRez,
                                 includeLetterhead = includeLetterheadBg,
-                                attachVop = attachVopToContract
+                                attachVop = attachVopToContract,
+                                stav = "Odeslána"
+                            )
+                            PdfGenerator.generateRentalContractPdf(
+                                context = context,
+                                data = cData,
+                                signatureBitmap = null,
+                                includeLetterhead = includeLetterheadBg,
+                                attachVop = attachVopToContract,
+                                contractTemplate = viewModel.contractTemplate.value,
+                                vopTemplate = viewModel.vopTemplate.value
                             )
                         },
                         modifier = Modifier.testTag("export_customer_pdf_button")
@@ -590,12 +603,25 @@ fun RezervaceDetailScreen(
 
                     OutlinedButton(
                         onClick = {
-                            PdfGenerator.generatePdf(
-                                context = context,
-                                rezervace = buildUpdatedRezervace(),
-                                assignedKoje = assignedKoje.firstOrNull(),
+                            val updatedRez = buildUpdatedRezervace()
+                            val firstKoje = assignedKoje.firstOrNull()
+                            val cData = com.example.utils.RentalContractData.from(koje = firstKoje, rezervace = updatedRez)
+                            viewModel.saveContractSnapshotFromData(
+                                data = cData,
+                                koje = firstKoje,
+                                rezervace = updatedRez,
                                 includeLetterhead = includeLetterheadBg,
-                                attachVop = attachVopToContract
+                                attachVop = attachVopToContract,
+                                stav = "Odeslána"
+                            )
+                            PdfGenerator.generateRentalContractPdf(
+                                context = context,
+                                data = cData,
+                                signatureBitmap = null,
+                                includeLetterhead = includeLetterheadBg,
+                                attachVop = attachVopToContract,
+                                contractTemplate = viewModel.contractTemplate.value,
+                                vopTemplate = viewModel.vopTemplate.value
                             )
                         },
                         modifier = Modifier

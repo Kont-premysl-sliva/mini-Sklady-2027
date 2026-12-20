@@ -244,6 +244,56 @@
         }
       },
       "required": ["uzivatel", "typZmeny", "popis", "datumCas", "createdAt"]
+    },
+    "DokumentSablona": {
+      "title": "DokumentSablona",
+      "description": "Editovatelný vzor nájemní smlouvy nebo VOP synchronizovaný mezi Androidem a PC.",
+      "type": "object",
+      "properties": {
+        "typ": { "type": "string", "description": "Typ šablony (vzor_smlouvy nebo vzor_vop)." },
+        "nazev": { "type": "string", "description": "Lidsky čitelný název šablony." },
+        "obsahJson": { "type": "string", "description": "JSON reprezentace editovatelného textu vzoru." },
+        "upraveno": { "type": "boolean", "description": "Zda byla šablona uživatelem upravena oproti výchozímu oficiálnímu znění." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["typ", "nazev", "obsahJson", "upraveno", "createdAt", "updatedAt"]
+    },
+    "UlozenaSmlouva": {
+      "title": "UlozenaSmlouva",
+      "description": "Vytvořená a uložená nájemní smlouva v samostatné sekci Uložené smlouvy.",
+      "type": "object",
+      "properties": {
+        "cisloSmlouvy": { "type": "string" },
+        "kojeId": { "type": "string" },
+        "kojeOznaceni": { "type": "string" },
+        "kojeTyp": { "type": "string" },
+        "rezervaceId": { "type": "string" },
+        "najemceJmeno": { "type": "string" },
+        "najemceAdresa": { "type": "string" },
+        "najemceIco": { "type": "string" },
+        "najemceTelefon": { "type": "string" },
+        "najemceEmail": { "type": "string" },
+        "cipCislo": { "type": "string" },
+        "cipPocetKs": { "type": "string" },
+        "dobaNajmu": { "type": "string" },
+        "cenaNajmu": { "type": "string" },
+        "kauce": { "type": "string" },
+        "datumPodpisu": { "type": "string" },
+        "smsCode": { "type": "string" },
+        "includeLetterhead": { "type": "boolean" },
+        "attachVop": { "type": "boolean" },
+        "podepsano": { "type": "boolean" },
+        "podpisBase64": { "type": "string" },
+        "stav": { "type": "string" },
+        "poznamka": { "type": "string" },
+        "vzorSmlouvyJson": { "type": "string" },
+        "vzorVopJson": { "type": "string" },
+        "datumVytvoreni": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cisloSmlouvy", "kojeOznaceni", "kojeTyp", "najemceJmeno", "dobaNajmu", "cenaNajmu", "kauce", "datumPodpisu", "includeLetterhead", "attachVop", "podepsano", "stav", "datumVytvoreni", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -262,6 +312,14 @@
     "/users/{userId}/udalosti/{udalostId}": {
       "schema": { "$ref": "#/entities/Udalost" },
       "description": "Historie provozních událostí přihlášeného uživatele."
+    },
+    "/users/{userId}/dokumenty/{docId}": {
+      "schema": { "$ref": "#/entities/DokumentSablona" },
+      "description": "Editovatelné vzory smlouvy a VOP synchronizované mezi Androidem a PC."
+    },
+    "/users/{userId}/smlouvy/{smlouvaId}": {
+      "schema": { "$ref": "#/entities/UlozenaSmlouva" },
+      "description": "Vytvořené a uložené nájemní smlouvy v samostatné sekci."
     }
   }
 }

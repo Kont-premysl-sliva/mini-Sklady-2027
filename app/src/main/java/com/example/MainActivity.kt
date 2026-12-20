@@ -123,8 +123,12 @@ private fun AuthenticatedAppNavigation(
                 onNavigateToFloorPlan = {
                     navController.navigate("floor_plan")
                 },
-                onNavigateToSmlouvy = {
-                    navController.navigate("smlouvy")
+                onNavigateToSmlouvy = { kojeId ->
+                    if (kojeId.isNullOrBlank()) {
+                        navController.navigate("smlouvy")
+                    } else {
+                        navController.navigate("smlouvy/$kojeId")
+                    }
                 },
                 onLogout = onSignOut
             )
@@ -197,6 +201,19 @@ private fun AuthenticatedAppNavigation(
         composable("smlouvy") {
             SmlouvyScreen(
                 viewModel = viewModel,
+                initialKojeId = null,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "smlouvy/{kojeId}",
+            arguments = listOf(navArgument("kojeId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val kId = backStackEntry.arguments?.getString("kojeId")
+            SmlouvyScreen(
+                viewModel = viewModel,
+                initialKojeId = kId,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

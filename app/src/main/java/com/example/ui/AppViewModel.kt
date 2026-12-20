@@ -6,9 +6,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
+import com.example.data.ApkInstallResult
 import com.example.data.AresClient
 import com.example.data.AresSubject
 import com.example.data.AuthManager
+import com.example.data.DOC_ID_VZOR_SMLOUVY
+import com.example.data.DOC_ID_VZOR_VOP
+import com.example.data.DokumentSablona
+import com.example.data.EditableContractTemplate
+import com.example.data.EditableVopTemplate
 import com.example.data.FirebaseManager
 import com.example.data.GitHubVersionChecker
 import com.example.data.GitHubVersionInfo
@@ -17,6 +23,9 @@ import com.example.data.MiniskladyRepository
 import com.example.data.Rezervace
 import com.example.data.Sklad
 import com.example.data.Udalost
+import com.example.data.UlozenaSmlouva
+import com.example.utils.PdfGenerator
+import com.example.utils.RentalContractData
 import com.google.firebase.firestore.FirebaseFirestoreException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -31,13 +40,19 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.retryWhen
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class GitHubUpdateUiState(
     val latestInfo: GitHubVersionInfo? = null,
     val isUpdateAvailable: Boolean = false,
     val isChecking: Boolean = false,
     val isDismissed: Boolean = false,
-    val errorMessage: String? = null
+    val errorMessage: String? = null,
+    val isDownloadingApk: Boolean = false,
+    val downloadProgress: Int = 0,
+    val downloadedApkPath: String? = null,
+    val needsInstallPermission: Boolean = false,
+    val statusMessage: String? = null
 )
 
 class AppViewModel(
@@ -103,6 +118,22 @@ class AppViewModel(
     val vsechnyUdalosti: StateFlow<List<Udalost>> = repository.vsechnyUdalosti.toSafeListState()
     val vsechnyRezervace: StateFlow<List<Rezervace>> = repository.vsechnyRezervace.toSafeListState()
     val vsechnySklady: StateFlow<List<Sklad>> = repository.vsechnySklady.toSafeListState()
+    val vsechnyDokumenty: StateFlow<List<DokumentSablona>> = repository.vsechnyDokumenty.toSafeListState()
+    val ulozeneSmlouvy: StateFlow<List<UlozenaSmlouva>> = repository.vsechnyUlozeneSmlouvy.toSafeListState()
+
+    val contractTemplate: StateFlow<EditableContractTemplate> = vsechnyDokumenty
+        .map { docs ->
+            val doc = docs.firstOrNull { it.id == DOC_ID_VZOR_SMLOUVY || it.typ == DOC_ID_VZOR_SMLOUVY }
+            EditableContractTemplate.fromJson(doc?.obsahJson)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, EditableContractTemplate.default())
+
+    val vopTemplate: StateFlow<EditableVopTemplate> = vsechnyDokumenty
+        .map { docs ->
+            val doc = docs.firstOrNull { it.id == DOC_ID_VZOR_VOP || it.typ == DOC_ID_VZOR_VOP }
+            EditableVopTemplate.fromJson(doc?.obsahJson)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, EditableVopTemplate.default())
 
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -150,12 +181,13 @@ class AppViewModel(
 
     fun checkGitHubLatestVersion(manual: Boolean = false) {
         val now = System.currentTimeMillis()
-        if (!manual && (now - lastGitHubCheckAtMs) < 60_000L) return
+        if (!manual && (now - lastGitHubCheckAtMs) < 30_000L) return
         lastGitHubCheckAtMs = now
         viewModelScope.launch {
             _githubUpdateState.value = _githubUpdateState.value.copy(
                 isChecking = true,
                 errorMessage = null,
+                statusMessage = if (manual) "Kontroluji GitHub Releases a version.json..." else _githubUpdateState.value.statusMessage,
                 isDismissed = if (manual) false else _githubUpdateState.value.isDismissed
             )
             val result = GitHubVersionChecker.fetchLatestVersion()
@@ -167,21 +199,122 @@ class AppViewModel(
                     localCode = BuildConfig.VERSION_CODE,
                     localVersionName = BuildConfig.VERSION_NAME
                 )
-                _githubUpdateState.value = GitHubUpdateUiState(
+                _githubUpdateState.value = _githubUpdateState.value.copy(
                     latestInfo = info,
                     isUpdateAvailable = newer,
                     isChecking = false,
                     isDismissed = if (manual) false else _githubUpdateState.value.isDismissed,
-                    errorMessage = null
+                    errorMessage = null,
+                    statusMessage = if (newer) {
+                        "Nalezena nová verze ${info.version} (${info.sourceLabel})"
+                    } else if (manual) {
+                        "Máte nejnovější verzi (v${BuildConfig.VERSION_NAME}, build ${BuildConfig.VERSION_CODE})"
+                    } else {
+                        null
+                    }
                 )
             } else {
                 _githubUpdateState.value = _githubUpdateState.value.copy(
                     isChecking = false,
-                    errorMessage = if (manual) {
-                        result.exceptionOrNull()?.localizedMessage ?: "Nepodařilo se zkontrolovat verzi na GitHubu"
-                    } else {
-                        null
+                    errorMessage = result.exceptionOrNull()?.localizedMessage ?: "Nepodařilo se zkontrolovat verzi na GitHubu",
+                    statusMessage = null
+                )
+            }
+        }
+    }
+
+    fun downloadAndInstallGitHubUpdate(context: android.content.Context) {
+        val info = _githubUpdateState.value.latestInfo ?: return
+        val apkUrl = info.apkDownloadUrl?.takeIf { it.isNotBlank() }
+        if (apkUrl == null) {
+            _githubUpdateState.value = _githubUpdateState.value.copy(
+                errorMessage = "APK balíček pro ${info.version} ještě není připravený na GitHub Releases."
+            )
+            return
+        }
+        if (_githubUpdateState.value.isDownloadingApk) return
+
+        viewModelScope.launch {
+            _githubUpdateState.value = _githubUpdateState.value.copy(
+                isDownloadingApk = true,
+                downloadProgress = 0,
+                errorMessage = null,
+                needsInstallPermission = false,
+                statusMessage = "Stahuji aktualizaci ${info.version} z GitHubu..."
+            )
+            val res = GitHubVersionChecker.downloadApkToCache(
+                context = context.applicationContext,
+                apkUrl = apkUrl,
+                onProgress = { pct ->
+                    _githubUpdateState.value = _githubUpdateState.value.copy(downloadProgress = pct)
+                }
+            )
+            if (res.isSuccess) {
+                val apkFile = res.getOrNull()!!
+                val installResult = GitHubVersionChecker.installDownloadedApk(context, apkFile)
+                when (installResult) {
+                    ApkInstallResult.LAUNCHED -> {
+                        _githubUpdateState.value = _githubUpdateState.value.copy(
+                            isDownloadingApk = false,
+                            downloadProgress = 100,
+                            downloadedApkPath = apkFile.absolutePath,
+                            needsInstallPermission = false,
+                            statusMessage = "Instalační okno Androidu bylo otevřeno."
+                        )
                     }
+                    ApkInstallResult.NEEDS_PERMISSION -> {
+                        _githubUpdateState.value = _githubUpdateState.value.copy(
+                            isDownloadingApk = false,
+                            downloadProgress = 100,
+                            downloadedApkPath = apkFile.absolutePath,
+                            needsInstallPermission = true,
+                            statusMessage = "Povolte instalaci aktualizací z této aplikace v Nastavení Androidu a poté klepněte na Dokončit instalaci."
+                        )
+                        GitHubVersionChecker.openInstallUnknownAppsSettings(context)
+                    }
+                    ApkInstallResult.FAILED -> {
+                        _githubUpdateState.value = _githubUpdateState.value.copy(
+                            isDownloadingApk = false,
+                            downloadedApkPath = apkFile.absolutePath,
+                            errorMessage = "Nepodařilo se spustit instalátor APK. Zkuste otevřít GitHub Releases v prohlížeči."
+                        )
+                    }
+                }
+            } else {
+                _githubUpdateState.value = _githubUpdateState.value.copy(
+                    isDownloadingApk = false,
+                    errorMessage = res.exceptionOrNull()?.localizedMessage ?: "Stažení APK selhalo.",
+                    statusMessage = null
+                )
+            }
+        }
+    }
+
+    fun retryPendingApkInstall(context: android.content.Context) {
+        val path = _githubUpdateState.value.downloadedApkPath ?: return
+        val file = File(path)
+        if (!file.exists()) {
+            downloadAndInstallGitHubUpdate(context)
+            return
+        }
+        when (GitHubVersionChecker.installDownloadedApk(context, file)) {
+            ApkInstallResult.LAUNCHED -> {
+                _githubUpdateState.value = _githubUpdateState.value.copy(
+                    needsInstallPermission = false,
+                    errorMessage = null,
+                    statusMessage = "Instalační okno Androidu bylo otevřeno."
+                )
+            }
+            ApkInstallResult.NEEDS_PERMISSION -> {
+                _githubUpdateState.value = _githubUpdateState.value.copy(
+                    needsInstallPermission = true,
+                    statusMessage = "Oprávnění k instalaci aplikací stále není povoleno."
+                )
+                GitHubVersionChecker.openInstallUnknownAppsSettings(context)
+            }
+            ApkInstallResult.FAILED -> {
+                _githubUpdateState.value = _githubUpdateState.value.copy(
+                    errorMessage = "Instalaci APK se nepodařilo spustit."
                 )
             }
         }
@@ -189,6 +322,122 @@ class AppViewModel(
 
     fun dismissGitHubUpdateBanner() {
         _githubUpdateState.value = _githubUpdateState.value.copy(isDismissed = true)
+    }
+
+    // --- Editable Contract & VOP Templates + Saved Contracts Archive ---
+
+    fun saveContractTemplate(
+        template: EditableContractTemplate,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.saveDokumentSablona(
+            docId = DOC_ID_VZOR_SMLOUVY,
+            nazev = "Vzor nájemní smlouvy MiniSklady Ostrava",
+            obsahJson = template.toJson(),
+            upraveno = template.isCustomized(),
+            uzivatel = aktualniUzivatel
+        )
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun resetContractTemplate(onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
+        val res = repository.deleteDokumentSablona(
+            docId = DOC_ID_VZOR_SMLOUVY,
+            nazev = "Vzor nájemní smlouvy MiniSklady Ostrava",
+            uzivatel = aktualniUzivatel
+        )
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun saveVopTemplate(
+        template: EditableVopTemplate,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.saveDokumentSablona(
+            docId = DOC_ID_VZOR_VOP,
+            nazev = "Všeobecné obchodní podmínky MiniSklady Ostrava",
+            obsahJson = template.toJson(),
+            upraveno = template.isCustomized(),
+            uzivatel = aktualniUzivatel
+        )
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun resetVopTemplate(onResult: (Boolean, String?) -> Unit = { _, _ -> }) = viewModelScope.launch {
+        val res = repository.deleteDokumentSablona(
+            docId = DOC_ID_VZOR_VOP,
+            nazev = "Všeobecné obchodní podmínky MiniSklady Ostrava",
+            uzivatel = aktualniUzivatel
+        )
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun saveUlozenaSmlouva(
+        smlouva: UlozenaSmlouva,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.saveUlozenaSmlouva(smlouva, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun saveContractSnapshotFromData(
+        data: RentalContractData,
+        koje: Koje?,
+        rezervace: Rezervace?,
+        includeLetterhead: Boolean,
+        attachVop: Boolean,
+        signatureBitmap: android.graphics.Bitmap? = null,
+        stav: String = if (signatureBitmap != null) "Podepsána" else "Uložena",
+        poznamka: String = "",
+        existingId: String = "",
+        existingCislo: String = "",
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val cislo = existingCislo.trim().ifBlank {
+            UlozenaSmlouva.generateContractNumber(koje?.kod.orEmpty().ifBlank { data.oznaceniKontejneru }, now)
+        }
+        val cTpl = contractTemplate.value
+        val vTpl = vopTemplate.value
+        val record = UlozenaSmlouva(
+            id = existingId,
+            cisloSmlouvy = cislo,
+            kojeId = koje?.id?.takeIf { it.isNotBlank() },
+            kojeOznaceni = data.oznaceniKontejneru.ifBlank { koje?.znaceni.orEmpty() },
+            kojeTyp = data.velikostKontejneru.ifBlank { koje?.typ.orEmpty() },
+            rezervaceId = rezervace?.id?.takeIf { it.isNotBlank() },
+            najemceJmeno = data.najemceJmeno.ifBlank { "Nájemce" },
+            najemceAdresa = data.najemceAdresa.takeIf { it.isNotBlank() },
+            najemceIco = data.najemceIco.takeIf { it.isNotBlank() },
+            najemceTelefon = data.najemceTelefon.takeIf { it.isNotBlank() },
+            najemceEmail = data.najemceEmail.takeIf { it.isNotBlank() },
+            cipCislo = data.cipCislo.takeIf { it.isNotBlank() },
+            cipPocetKs = data.cipPocetKs.takeIf { it.isNotBlank() },
+            dobaNajmu = data.dobaNajmu,
+            cenaNajmu = data.cenaNajmu,
+            kauce = data.kauce,
+            datumPodpisu = data.datumPodpisu,
+            smsCode = data.smsCode.takeIf { it.isNotBlank() },
+            includeLetterhead = includeLetterhead,
+            attachVop = attachVop,
+            podepsano = signatureBitmap != null,
+            podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap),
+            stav = stav,
+            poznamka = poznamka.trim().takeIf { it.isNotBlank() },
+            vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else null,
+            vzorVopJson = if (attachVop && vTpl.isCustomized()) vTpl.toJson() else null,
+            datumVytvoreni = now
+        )
+        val res = repository.saveUlozenaSmlouva(record, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun deleteUlozenaSmlouva(
+        smlouva: UlozenaSmlouva,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.deleteUlozenaSmlouva(smlouva, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
     }
 
     fun setBiometricEnabled(enabled: Boolean) {

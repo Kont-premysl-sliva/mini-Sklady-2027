@@ -964,16 +964,30 @@ fun KojeDetailScreen(
                 val matchedRez = rezervaceList.find {
                     it.jmeno.trim().equals(najemceJmeno.trim(), ignoreCase = true)
                 }
-                com.example.utils.PdfGenerator.generateContractMap(
-                    context = context,
+                val cData = com.example.utils.RentalContractData.from(
                     koje = tempKoje,
-                    jmeno = najemceJmeno,
-                    telefon = najemceKontakt,
-                    signatureBitmap = signatureBitmap,
-                    smsCode = smsCode,
+                    rezervace = matchedRez,
+                    overrideJmeno = najemceJmeno,
+                    overrideTelefon = najemceKontakt,
+                    smsCode = smsCode
+                )
+                viewModel.saveContractSnapshotFromData(
+                    data = cData,
+                    koje = tempKoje,
                     rezervace = matchedRez,
                     includeLetterhead = includeLetterheadBg,
-                    attachVop = attachVopToContract
+                    attachVop = attachVopToContract,
+                    signatureBitmap = signatureBitmap,
+                    stav = "Podepsána"
+                )
+                com.example.utils.PdfGenerator.generateRentalContractPdf(
+                    context = context,
+                    data = cData,
+                    signatureBitmap = signatureBitmap,
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = attachVopToContract,
+                    contractTemplate = viewModel.contractTemplate.value,
+                    vopTemplate = viewModel.vopTemplate.value
                 )
             }
         )
@@ -1800,16 +1814,28 @@ fun KojeDetailScreen(
                                 val matchedRez = rezervaceList.find {
                                     it.jmeno.trim().equals(najemceJmeno.trim(), ignoreCase = true)
                                 }
-                                com.example.utils.PdfGenerator.generateContractMap(
-                                    context = context,
+                                val cData = com.example.utils.RentalContractData.from(
                                     koje = tempKoje,
-                                    jmeno = najemceJmeno,
-                                    telefon = najemceKontakt,
-                                    signatureBitmap = null,
-                                    smsCode = "",
+                                    rezervace = matchedRez,
+                                    overrideJmeno = najemceJmeno,
+                                    overrideTelefon = najemceKontakt
+                                )
+                                viewModel.saveContractSnapshotFromData(
+                                    data = cData,
+                                    koje = tempKoje,
                                     rezervace = matchedRez,
                                     includeLetterhead = includeLetterheadBg,
-                                    attachVop = attachVopToContract
+                                    attachVop = attachVopToContract,
+                                    stav = "Odeslána"
+                                )
+                                com.example.utils.PdfGenerator.generateRentalContractPdf(
+                                    context = context,
+                                    data = cData,
+                                    signatureBitmap = null,
+                                    includeLetterhead = includeLetterheadBg,
+                                    attachVop = attachVopToContract,
+                                    contractTemplate = viewModel.contractTemplate.value,
+                                    vopTemplate = viewModel.vopTemplate.value
                                 )
                             },
                             modifier = Modifier

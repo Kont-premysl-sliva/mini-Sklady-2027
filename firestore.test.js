@@ -422,3 +422,129 @@ test("Owner can batch-create and layout-update real AREAL_KOJE_CATALOG units (00
     })
   );
 });
+
+// --- 7. Dokumenty (editable contract & VOP templates) ---
+test("Owner can manage editable contract and VOP templates; unauth and cross-user denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceDocs = aliceDb.collection("users").doc(ALICE_UID).collection("dokumenty");
+  const bobView = bobDb.collection("users").doc(ALICE_UID).collection("dokumenty");
+  const created = nowPast(10000);
+
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("dokumenty").get());
+  await assertSucceeds(aliceDocs.get());
+
+  await assertSucceeds(
+    aliceDocs.doc("vzor_smlouvy").set({
+      typ: "vzor_smlouvy",
+      nazev: "Vzor nájemní smlouvy MiniSklady Ostrava",
+      obsahJson: JSON.stringify({ headerTitle: "SMLOUVA O PRONÁJMU" }),
+      upraveno: true,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertSucceeds(
+    aliceDocs.doc("vzor_smlouvy").update({
+      obsahJson: JSON.stringify({ headerTitle: "SMLOUVA O PRONÁJMU – UPRAVENÁ" }),
+      upraveno: true,
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Reject mutating createdAt or injecting unexpected key
+  await assertFails(
+    aliceDocs.doc("vzor_smlouvy").update({
+      createdAt: nowPast(500),
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    aliceDocs.doc("vzor_vop").set({
+      id: "vzor_vop",
+      typ: "vzor_vop",
+      nazev: "VOP",
+      obsahJson: "{}",
+      upraveno: false,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertFails(bobView.get());
+  await assertFails(bobView.doc("vzor_smlouvy").delete());
+  await assertSucceeds(aliceDocs.doc("vzor_smlouvy").delete());
+});
+
+// --- 8. Smlouvy (saved rental contracts archive) ---
+test("Owner can create, list, update, and delete saved contracts; guards reject bad payloads and cross-user access", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceSmlouvy = aliceDb.collection("users").doc(ALICE_UID).collection("smlouvy");
+  const bobView = bobDb.collection("users").doc(ALICE_UID).collection("smlouvy");
+  const created = nowPast(10000);
+
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("smlouvy").get());
+  await assertSucceeds(aliceSmlouvy.get());
+
+  await assertSucceeds(
+    aliceSmlouvy.doc("sml_1700000001").set({
+      cisloSmlouvy: "SML-2026-001",
+      kojeId: "koje_001",
+      kojeOznaceni: "M24085",
+      kojeTyp: "M",
+      rezervaceId: "rez_1",
+      najemceJmeno: "Jan Novák",
+      najemceAdresa: "Nádražní 10, Ostrava",
+      najemceIco: "27082440",
+      najemceTelefon: "+420 777 000 000",
+      najemceEmail: "jan.novak@example.cz",
+      cipCislo: "4821",
+      cipPocetKs: "1",
+      dobaNajmu: "01.01.2027 – 30.06.2027",
+      cenaNajmu: "2 490 Kč za měsíc",
+      kauce: "5.000,- Kč",
+      datumPodpisu: "20.12.2026",
+      smsCode: "8421",
+      includeLetterhead: true,
+      attachVop: true,
+      podepsano: true,
+      podpisBase64: "data:image/png;base64,AAAA",
+      stav: "Podepsána",
+      poznamka: "Včetně VOP",
+      datumVytvoreni: Date.now() - 2000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  await assertSucceeds(
+    aliceSmlouvy.doc("sml_1700000001").update({
+      stav: "Odeslána",
+      poznamka: "Odesláno e-mailem",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Reject empty najemceJmeno or non-boolean attachVop
+  await assertFails(
+    aliceSmlouvy.doc("sml_1700000001").update({
+      najemceJmeno: "",
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(
+    aliceSmlouvy.doc("sml_1700000001").update({
+      attachVop: "ano",
+      updatedAt: nowPast(500),
+    })
+  );
+
+  await assertFails(bobView.get());
+  await assertFails(bobView.doc("sml_1700000001").get());
+  await assertFails(bobView.doc("sml_1700000001").delete());
+  await assertSucceeds(aliceSmlouvy.doc("sml_1700000001").delete());
+});

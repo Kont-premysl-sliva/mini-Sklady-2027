@@ -1,5 +1,6 @@
 package com.example.ui
 
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,13 +24,19 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.BookmarkAdded
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,13 +66,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.EditableContractTemplate
+import com.example.data.EditableVopTemplate
 import com.example.data.Koje
 import com.example.data.Rezervace
+import com.example.data.UlozenaSmlouva
 import com.example.utils.PdfGenerator
 import com.example.utils.RentalContractData
 import com.example.utils.VopDocument
@@ -74,45 +85,185 @@ import com.example.utils.VopDocument
 @Composable
 fun SmlouvyScreen(
     viewModel: AppViewModel,
+    initialKojeId: String? = null,
     onNavigateBack: () -> Unit
 ) {
     val context = LocalContext.current
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
+    val contractTemplate by viewModel.contractTemplate.collectAsStateWithLifecycle()
+    val vopTemplate by viewModel.vopTemplate.collectAsStateWithLifecycle()
+    val savedContracts by viewModel.ulozeneSmlouvy.collectAsStateWithLifecycle()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedKoje by remember { mutableStateOf<Koje?>(null) }
     var selectedRezervace by remember { mutableStateOf<Rezervace?>(null) }
+    var loadedContractId by remember { mutableStateOf("") }
+    var loadedContractCislo by remember { mutableStateOf("") }
 
     var includeLetterheadBg by remember { mutableStateOf(true) }
     var attachVop by remember { mutableStateOf(false) }
+
+    // Editable inline fields populated from selected Koje/Rezervace or loaded saved contract
+    var najemceJmeno by remember { mutableStateOf("") }
+    var najemceAdresa by remember { mutableStateOf("") }
+    var najemceIco by remember { mutableStateOf("") }
+    var najemceTelefon by remember { mutableStateOf("") }
+    var najemceEmail by remember { mutableStateOf("") }
+    var cipCislo by remember { mutableStateOf("") }
+    var cipPocetKs by remember { mutableStateOf("1") }
+    var dobaNajmu by remember { mutableStateOf("–") }
+    var cenaNajmu by remember { mutableStateOf("dle ceníku") }
+    var kauce by remember { mutableStateOf("5.000,- Kč") }
+    var poznamka by remember { mutableStateOf("") }
 
     var showKojePicker by remember { mutableStateOf(false) }
     var kojeSearch by remember { mutableStateOf("") }
     var showCustomerPicker by remember { mutableStateOf(false) }
     var customerSearch by remember { mutableStateOf("") }
     var showSignatureDialog by remember { mutableStateOf(false) }
+    var showContractTemplateEditor by remember { mutableStateOf(false) }
+    var showVopTemplateEditor by remember { mutableStateOf(false) }
+    var contractToDelete by remember { mutableStateOf<UlozenaSmlouva?>(null) }
+
     var vopSearch by remember { mutableStateOf("") }
+    var savedSearch by remember { mutableStateOf("") }
 
-    LaunchedEffect(kojeList) {
+    fun populateFieldsFromSelection(koje: Koje?, rez: Rezervace?) {
+        val d = RentalContractData.from(koje = koje, rezervace = rez)
+        najemceJmeno = d.najemceJmeno
+        najemceAdresa = d.najemceAdresa
+        najemceIco = d.najemceIco
+        najemceTelefon = d.najemceTelefon
+        najemceEmail = d.najemceEmail
+        cipCislo = d.cipCislo
+        cipPocetKs = d.cipPocetKs
+        dobaNajmu = d.dobaNajmu
+        cenaNajmu = d.cenaNajmu
+        kauce = d.kauce
+    }
+
+    LaunchedEffect(kojeList, initialKojeId) {
         if (selectedKoje == null && kojeList.isNotEmpty()) {
-            selectedKoje = kojeList.firstOrNull { it.obsazeno || it.stav.equals("Obsazeno", ignoreCase = true) }
+            val picked = if (!initialKojeId.isNullOrBlank()) {
+                kojeList.firstOrNull { it.id == initialKojeId }
+            } else {
+                null
+            } ?: kojeList.firstOrNull { it.obsazeno || it.stav.equals("Obsazeno", ignoreCase = true) }
                 ?: kojeList.firstOrNull()
-        }
-    }
-
-    LaunchedEffect(selectedKoje, rezervaceList) {
-        val k = selectedKoje ?: return@LaunchedEffect
-        val tenantName = k.najemceJmeno.orEmpty().trim()
-        if (selectedRezervace == null && tenantName.isNotEmpty()) {
-            selectedRezervace = rezervaceList.firstOrNull {
-                it.jmeno.trim().equals(tenantName, ignoreCase = true)
+            selectedKoje = picked
+            val tenantName = picked?.najemceJmeno.orEmpty().trim()
+            val matchedRez = if (tenantName.isNotEmpty()) {
+                rezervaceList.firstOrNull { it.jmeno.trim().equals(tenantName, ignoreCase = true) }
+            } else {
+                null
             }
+            selectedRezervace = matchedRez
+            populateFieldsFromSelection(picked, matchedRez)
         }
     }
 
-    val contractData = remember(selectedKoje, selectedRezervace) {
-        RentalContractData.from(koje = selectedKoje, rezervace = selectedRezervace)
+    val currentContractData = remember(
+        selectedKoje, selectedRezervace, najemceJmeno, najemceAdresa, najemceIco,
+        najemceTelefon, najemceEmail, cipCislo, cipPocetKs, dobaNajmu, cenaNajmu, kauce
+    ) {
+        val base = RentalContractData.from(koje = selectedKoje, rezervace = selectedRezervace)
+        base.copy(
+            najemceJmeno = najemceJmeno.trim(),
+            najemceAdresa = najemceAdresa.trim(),
+            najemceIco = najemceIco.trim(),
+            najemceTelefon = najemceTelefon.trim(),
+            najemceEmail = najemceEmail.trim(),
+            cipCislo = cipCislo.trim(),
+            cipPocetKs = cipPocetKs.trim().ifBlank { "1" },
+            dobaNajmu = dobaNajmu.trim().ifBlank { "–" },
+            cenaNajmu = cenaNajmu.trim().ifBlank { "dle ceníku" },
+            kauce = kauce.trim().ifBlank { "5.000,- Kč" }
+        )
+    }
+
+    // --- Dialogs ---
+    if (showContractTemplateEditor) {
+        ContractTemplateEditorDialog(
+            initialTemplate = contractTemplate,
+            onDismiss = { showContractTemplateEditor = false },
+            onSave = { updated ->
+                showContractTemplateEditor = false
+                viewModel.saveContractTemplate(updated) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Vzor smlouvy uložen a synchronizován" else "Chyba uložení vzoru: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onResetDefault = {
+                showContractTemplateEditor = false
+                viewModel.resetContractTemplate { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Obnoven oficiální výchozí vzor smlouvy" else "Chyba: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
+
+    if (showVopTemplateEditor) {
+        VopTemplateEditorDialog(
+            initialTemplate = vopTemplate,
+            onDismiss = { showVopTemplateEditor = false },
+            onSave = { updated ->
+                showVopTemplateEditor = false
+                viewModel.saveVopTemplate(updated) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Upravené VOP uloženy a synchronizovány" else "Chyba uložení VOP: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onResetDefault = {
+                showVopTemplateEditor = false
+                viewModel.resetVopTemplate { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Obnoveny oficiální výchozí VOP" else "Chyba: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        )
+    }
+
+    contractToDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { contractToDelete = null },
+            title = { Text("Smazat uloženou smlouvu?") },
+            text = { Text("Opravdu chcete odstranit smlouvu ${item.cisloSmlouvy} (${item.najemceJmeno} • ${item.kojeOznaceni})?") },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    onClick = {
+                        val target = item
+                        contractToDelete = null
+                        viewModel.deleteUlozenaSmlouva(target) { ok, err ->
+                            Toast.makeText(
+                                context,
+                                if (ok) "Smlouva smazána" else "Chyba mazání: ${err ?: ""}",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                ) {
+                    Text("Smazat")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { contractToDelete = null }) { Text("Zrušit") }
+            }
+        )
     }
 
     if (showKojePicker) {
@@ -152,15 +303,14 @@ fun SmlouvyScreen(
                                 },
                                 modifier = Modifier.clickable {
                                     selectedKoje = k
+                                    loadedContractId = ""
+                                    loadedContractCislo = ""
                                     val tenantName = k.najemceJmeno.orEmpty().trim()
                                     val matched = if (tenantName.isNotEmpty()) {
-                                        rezervaceList.firstOrNull {
-                                            it.jmeno.trim().equals(tenantName, ignoreCase = true)
-                                        }
-                                    } else {
-                                        null
-                                    }
+                                        rezervaceList.firstOrNull { it.jmeno.trim().equals(tenantName, ignoreCase = true) }
+                                    } else null
                                     if (matched != null) selectedRezervace = matched
+                                    populateFieldsFromSelection(k, matched ?: selectedRezervace)
                                     showKojePicker = false
                                 }
                             )
@@ -201,11 +351,12 @@ fun SmlouvyScreen(
                         items(filtered, key = { it.id }) { r ->
                             ListItem(
                                 headlineContent = { Text(r.jmeno, fontWeight = FontWeight.SemiBold) },
-                                supportingContent = {
-                                    Text("${r.telefon} • ${r.email.ifBlank { r.stav }}")
-                                },
+                                supportingContent = { Text("${r.telefon} • ${r.email.ifBlank { r.stav }}") },
                                 modifier = Modifier.clickable {
                                     selectedRezervace = r
+                                    loadedContractId = ""
+                                    loadedContractCislo = ""
+                                    populateFieldsFromSelection(selectedKoje, r)
                                     showCustomerPicker = false
                                 }
                             )
@@ -222,16 +373,35 @@ fun SmlouvyScreen(
 
     if (showSignatureDialog) {
         SignatureDialog(
-            telefon = contractData.najemceTelefon,
+            telefon = currentContractData.najemceTelefon,
             onDismiss = { showSignatureDialog = false },
             onConfirm = { sigBitmap, smsCode ->
                 showSignatureDialog = false
+                val signedData = currentContractData.copy(smsCode = smsCode.trim())
+                viewModel.saveContractSnapshotFromData(
+                    data = signedData,
+                    koje = selectedKoje,
+                    rezervace = selectedRezervace,
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = attachVop,
+                    signatureBitmap = sigBitmap,
+                    stav = "Podepsána",
+                    poznamka = poznamka,
+                    existingId = loadedContractId,
+                    existingCislo = loadedContractCislo
+                ) { ok, _ ->
+                    if (ok) {
+                        Toast.makeText(context, "Podepsaná smlouva uložena do sekce Uložené", Toast.LENGTH_SHORT).show()
+                    }
+                }
                 PdfGenerator.generateRentalContractPdf(
                     context = context,
-                    data = contractData.copy(smsCode = smsCode.trim()),
+                    data = signedData,
                     signatureBitmap = sigBitmap,
                     includeLetterhead = includeLetterheadBg,
-                    attachVop = attachVop
+                    attachVop = attachVop,
+                    contractTemplate = contractTemplate,
+                    vopTemplate = vopTemplate
                 )
             }
         )
@@ -262,340 +432,75 @@ fun SmlouvyScreen(
                         selected = selectedTabIndex == 0,
                         onClick = { selectedTabIndex = 0 },
                         modifier = Modifier.testTag("smlouvy_tab_contract"),
-                        text = { Text("NÁJEMNÍ SMLOUVA") }
+                        text = { Text("SMLOUVA", maxLines = 1) }
                     )
                     Tab(
                         selected = selectedTabIndex == 1,
                         onClick = { selectedTabIndex = 1 },
                         modifier = Modifier.testTag("smlouvy_tab_vop"),
-                        text = { Text("VOP (${VopDocument.PAGE_COUNT} STRAN)") }
+                        text = { Text("VOP", maxLines = 1) }
+                    )
+                    Tab(
+                        selected = selectedTabIndex == 2,
+                        onClick = { selectedTabIndex = 2 },
+                        modifier = Modifier.testTag("smlouvy_tab_saved"),
+                        text = { Text("ULOŽENÉ (${savedContracts.size})", maxLines = 1) }
                     )
                 }
             }
         }
     ) { paddingValues ->
-        if (selectedTabIndex == 0) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues)
-                    .verticalScroll(rememberScrollState())
-                    .padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        when (selectedTabIndex) {
+            0 -> {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Parametry nájemní smlouvy",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { kojeSearch = ""; showKojePicker = true },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .testTag("smlouvy_pick_koje_button"),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = selectedKoje?.let { "Kóje: ${it.znaceni}" } ?: "Vybrat kóji",
-                                    maxLines = 1
-                                )
-                            }
-                            OutlinedButton(
-                                onClick = { customerSearch = ""; showCustomerPicker = true },
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .defaultMinSize(minHeight = 48.dp)
-                                    .testTag("smlouvy_pick_customer_button"),
-                                shape = RoundedCornerShape(10.dp)
-                            ) {
-                                Text(
-                                    text = selectedRezervace?.jmeno?.ifBlank { "Zákazník" } ?: "Vybrat zákazníka",
-                                    maxLines = 1
-                                )
-                            }
-                        }
-
-                        Surface(
-                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                            shape = RoundedCornerShape(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier.padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Text(
-                                    text = "SMLOUVA O PRONÁJMU (MiniSklady Ostrava)",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    text = "Nájemce: ${contractData.najemceJmeno.ifBlank { "— nevybrán —" }}",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                                if (contractData.najemceTelefon.isNotBlank() || contractData.najemceEmail.isNotBlank()) {
-                                    Text(
-                                        text = listOf(contractData.najemceTelefon, contractData.najemceEmail)
-                                            .filter { it.isNotBlank() }
-                                            .joinToString(" • "),
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Text(
-                                    text = "Kontejner: ${contractData.oznaceniKontejneru} (${contractData.velikostKontejneru}) • Doba: ${contractData.dobaNajmu}",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                                Text(
-                                    text = "Nájemné: ${contractData.cenaNajmu} • Kauce: ${contractData.kauce} (ČSOB QR)",
-                                    style = MaterialTheme.typography.bodySmall
-                                )
-                            }
-                        }
-                    }
-                }
-
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
-                ) {
-                    Column(
-                        modifier = Modifier.padding(14.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = "Nastavení exportu a odeslání smlouvy",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSecondaryContainer
-                        )
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clickable { includeLetterheadBg = !includeLetterheadBg }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(
-                                    text = "Grafika hlavičkového papíru",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "Vypněte při tisku na fyzický hlavičkový papír",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
-                                )
-                            }
-                            Switch(
-                                checked = includeLetterheadBg,
-                                onCheckedChange = { includeLetterheadBg = it },
-                                modifier = Modifier.testTag("smlouvy_letterhead_switch")
-                            )
-                        }
-
-                        HorizontalDivider(color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.14f))
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clickable { attachVop = !attachVop }
-                                .padding(vertical = 2.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
-                                Text(
-                                    text = "Připojit VOP při odesílání (+${VopDocument.PAGE_COUNT} stran)",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "Přidá oficiální Všeobecné obchodní podmínky za 2stránkovou smlouvu",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
-                                )
-                            }
-                            Switch(
-                                checked = attachVop,
-                                onCheckedChange = { attachVop = it },
-                                modifier = Modifier.testTag("smlouvy_attach_vop_switch")
-                            )
-                        }
-
-                        Button(
-                            onClick = { showSignatureDialog = true },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("smlouvy_sign_send_button"),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(Icons.Default.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (attachVop) "Podepsat a odeslat smlouvu + VOP" else "Vytvořit a podepsat smlouvu")
-                        }
-
-                        OutlinedButton(
-                            onClick = {
-                                PdfGenerator.generateRentalContractPdf(
-                                    context = context,
-                                    data = contractData,
-                                    signatureBitmap = null,
-                                    includeLetterhead = includeLetterheadBg,
-                                    attachVop = attachVop
-                                )
-                            },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .defaultMinSize(minHeight = 48.dp)
-                                .testTag("smlouvy_send_pdf_button"),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (attachVop) "Odeslat smlouvu + VOP (11 stran PDF)" else "Odeslat nájemní smlouvu (2 strany PDF)")
-                        }
-                    }
-                }
-            }
-        } else {
-            val filteredSections = remember(vopSearch) {
-                val q = vopSearch.trim().lowercase()
-                if (q.isBlank()) {
-                    VopDocument.SECTIONS
-                } else {
-                    VopDocument.SECTIONS.filter { sec ->
-                        sec.title.lowercase().contains(q) || sec.paragraphs.any { it.lowercase().contains(q) }
-                    }
-                }
-            }
-
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(paddingValues),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                item {
+                    // Template customization card
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
                     ) {
-                        Column(
-                            modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Default.Description,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = if (contractTemplate.isCustomized()) "Vzor smlouvy: Upravený" else "Vzor smlouvy: Oficiální (2 strany)",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        text = "${VopDocument.TITLE} (${VopDocument.PAGE_COUNT} stran)",
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                                    )
-                                    Text(
-                                        text = "${VopDocument.SUBTITLE} • účinné od ${VopDocument.EFFECTIVE_DATE} • ${VopDocument.WEBSITE}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
-                                    )
-                                }
+                                Text(
+                                    text = "Text všech článků a údajů pronajímatele lze kdykoliv upravit",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                )
                             }
-
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                FilledTonalButton(
-                                    onClick = { VopDocument.openStandaloneVopPdf(context) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .testTag("vop_open_pdf_button"),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Otevřít PDF")
-                                }
-                                OutlinedButton(
-                                    onClick = { VopDocument.shareStandaloneVopPdf(context) },
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .testTag("vop_share_pdf_button"),
-                                    shape = RoundedCornerShape(10.dp)
-                                ) {
-                                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
-                                    Spacer(modifier = Modifier.width(6.dp))
-                                    Text("Odeslat VOP")
-                                }
-                            }
-
-                            Button(
-                                onClick = {
-                                    attachVop = true
-                                    selectedTabIndex = 0
-                                },
+                            FilledTonalButton(
+                                onClick = { showContractTemplateEditor = true },
                                 modifier = Modifier
-                                    .fillMaxWidth()
                                     .defaultMinSize(minHeight = 48.dp)
-                                    .testTag("vop_attach_and_return_button"),
+                                    .testTag("smlouvy_edit_contract_template_button"),
                                 shape = RoundedCornerShape(10.dp)
                             ) {
-                                Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(6.dp))
-                                Text("Připojit VOP ke smlouvě a přejít na odeslání")
+                                Text("Upravit vzor")
                             }
                         }
                     }
-                }
 
-                item {
-                    OutlinedTextField(
-                        value = vopSearch,
-                        onValueChange = { vopSearch = it },
-                        label = { Text("Hledat v textu VOP (kauce, čip, výpověď, pokuta...)") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                }
-
-                items(filteredSections, key = { it.id }) { section ->
+                    // Parameters & inline fields
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(12.dp),
@@ -606,24 +511,697 @@ fun SmlouvyScreen(
                             modifier = Modifier.padding(14.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Text(
-                                text = section.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                            section.paragraphs.forEach { p ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
                                 Text(
-                                    text = p,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurface
+                                    text = if (loadedContractCislo.isNotBlank()) "Smlouva $loadedContractCislo" else "Nová nájemní smlouva",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
                                 )
+                                if (loadedContractId.isNotBlank()) {
+                                    TextButton(onClick = {
+                                        loadedContractId = ""
+                                        loadedContractCislo = ""
+                                        poznamka = ""
+                                    }) {
+                                        Text("Nový návrh")
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = { kojeSearch = ""; showKojePicker = true },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("smlouvy_pick_koje_button"),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = selectedKoje?.let { "Kóje: ${it.znaceni}" } ?: "Vybrat kóji",
+                                        maxLines = 1
+                                    )
+                                }
+                                OutlinedButton(
+                                    onClick = { customerSearch = ""; showCustomerPicker = true },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("smlouvy_pick_customer_button"),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Text(
+                                        text = selectedRezervace?.jmeno?.ifBlank { "Zákazník" } ?: "Vybrat zákazníka",
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+
+                            OutlinedTextField(
+                                value = najemceJmeno,
+                                onValueChange = { najemceJmeno = it },
+                                label = { Text("Nájemce (jméno / firma)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = najemceAdresa,
+                                onValueChange = { najemceAdresa = it },
+                                label = { Text("Adresa nájemce") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = najemceTelefon,
+                                    onValueChange = { najemceTelefon = it },
+                                    label = { Text("Mobil") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = najemceIco,
+                                    onValueChange = { najemceIco = it },
+                                    label = { Text("IČO") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = najemceEmail,
+                                onValueChange = { najemceEmail = it },
+                                label = { Text("E-mail") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = dobaNajmu,
+                                    onValueChange = { dobaNajmu = it },
+                                    label = { Text("Doba nájmu") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1.2f)
+                                )
+                                OutlinedTextField(
+                                    value = cenaNajmu,
+                                    onValueChange = { cenaNajmu = it },
+                                    label = { Text("Nájemné") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedTextField(
+                                    value = cipCislo,
+                                    onValueChange = { cipCislo = it },
+                                    label = { Text("ČIP číslo") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                OutlinedTextField(
+                                    value = cipPocetKs,
+                                    onValueChange = { cipPocetKs = it },
+                                    label = { Text("Čip ks") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(0.6f)
+                                )
+                                OutlinedTextField(
+                                    value = kauce,
+                                    onValueChange = { kauce = it },
+                                    label = { Text("Kauce") },
+                                    singleLine = true,
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                            OutlinedTextField(
+                                value = poznamka,
+                                onValueChange = { poznamka = it },
+                                label = { Text("Interní poznámka ke smlouvě (volitelná)") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+
+                    // Export & Save actions
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer)
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(14.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            Text(
+                                text = "Uložení, podpis a export PDF",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                            )
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable { includeLetterheadBg = !includeLetterheadBg }
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = "Grafika hlavičkového papíru",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        text = "Vypněte při tisku na fyzický hlavičkový papír",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                                    )
+                                }
+                                Switch(
+                                    checked = includeLetterheadBg,
+                                    onCheckedChange = { includeLetterheadBg = it },
+                                    modifier = Modifier.testTag("smlouvy_letterhead_switch")
+                                )
+                            }
+
+                            HorizontalDivider(color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.14f))
+
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .clickable { attachVop = !attachVop }
+                                    .padding(vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                    Text(
+                                        text = if (vopTemplate.isCustomized()) "Připojit upravené VOP" else "Připojit VOP při odesílání (+${VopDocument.PAGE_COUNT} stran)",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer
+                                    )
+                                    Text(
+                                        text = "Přidá Všeobecné obchodní podmínky za 2stránkovou smlouvu",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                                    )
+                                }
+                                Switch(
+                                    checked = attachVop,
+                                    onCheckedChange = { attachVop = it },
+                                    modifier = Modifier.testTag("smlouvy_attach_vop_switch")
+                                )
+                            }
+
+                            FilledTonalButton(
+                                onClick = {
+                                    if (currentContractData.najemceJmeno.isBlank()) {
+                                        Toast.makeText(context, "Vyplňte jméno nájemce před uložením smlouvy.", Toast.LENGTH_SHORT).show()
+                                        return@FilledTonalButton
+                                    }
+                                    viewModel.saveContractSnapshotFromData(
+                                        data = currentContractData,
+                                        koje = selectedKoje,
+                                        rezervace = selectedRezervace,
+                                        includeLetterhead = includeLetterheadBg,
+                                        attachVop = attachVop,
+                                        stav = "Uložena",
+                                        poznamka = poznamka,
+                                        existingId = loadedContractId,
+                                        existingCislo = loadedContractCislo
+                                    ) { ok, err ->
+                                        Toast.makeText(
+                                            context,
+                                            if (ok) "Smlouva uložena do sekce ULOŽENÉ" else "Chyba uložení: ${err ?: ""}",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                        if (ok) selectedTabIndex = 2
+                                    }
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("smlouvy_save_only_button"),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Uložit smlouvu do sekce Uložené")
+                            }
+
+                            Button(
+                                onClick = { showSignatureDialog = true },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("smlouvy_sign_send_button"),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(if (attachVop) "Podepsat, uložit a odeslat + VOP" else "Podepsat, uložit a odeslat smlouvu")
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    if (currentContractData.najemceJmeno.isNotBlank()) {
+                                        viewModel.saveContractSnapshotFromData(
+                                            data = currentContractData,
+                                            koje = selectedKoje,
+                                            rezervace = selectedRezervace,
+                                            includeLetterhead = includeLetterheadBg,
+                                            attachVop = attachVop,
+                                            stav = "Odeslána",
+                                            poznamka = poznamka,
+                                            existingId = loadedContractId,
+                                            existingCislo = loadedContractCislo
+                                        )
+                                    }
+                                    PdfGenerator.generateRentalContractPdf(
+                                        context = context,
+                                        data = currentContractData,
+                                        signatureBitmap = null,
+                                        includeLetterhead = includeLetterheadBg,
+                                        attachVop = attachVop,
+                                        contractTemplate = contractTemplate,
+                                        vopTemplate = vopTemplate
+                                    )
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("smlouvy_send_pdf_button"),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(if (attachVop) "Uložit a odeslat smlouvu + VOP (PDF)" else "Uložit a odeslat smlouvu (2 str. PDF)")
                             }
                         }
                     }
                 }
+            }
 
-                item { Spacer(modifier = Modifier.height(16.dp)) }
+            1 -> {
+                val filteredSections = remember(vopTemplate, vopSearch) {
+                    val q = vopSearch.trim().lowercase()
+                    if (q.isBlank()) {
+                        vopTemplate.sections
+                    } else {
+                        vopTemplate.sections.filter { sec ->
+                            sec.title.lowercase().contains(q) || sec.paragraphs.any { it.lowercase().contains(q) }
+                        }
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Icon(
+                                        Icons.Default.Description,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = if (vopTemplate.isCustomized()) "${vopTemplate.title} (Upravené)" else "${vopTemplate.title} (${VopDocument.PAGE_COUNT} stran)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer
+                                        )
+                                        Text(
+                                            text = "${vopTemplate.subtitle} • účinné od ${vopTemplate.effectiveDate} • ${vopTemplate.website}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        )
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    FilledTonalButton(
+                                        onClick = { showVopTemplateEditor = true },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("vop_edit_template_button"),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Upravit VOP")
+                                    }
+                                    OutlinedButton(
+                                        onClick = { PdfGenerator.generateStandaloneVopPdf(context, vopTemplate, share = false) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("vop_open_pdf_button"),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Otevřít PDF")
+                                    }
+                                }
+
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    OutlinedButton(
+                                        onClick = { PdfGenerator.generateStandaloneVopPdf(context, vopTemplate, share = true) },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("vop_share_pdf_button"),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text("Odeslat VOP")
+                                    }
+                                    Button(
+                                        onClick = {
+                                            attachVop = true
+                                            selectedTabIndex = 0
+                                        },
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .defaultMinSize(minHeight = 48.dp)
+                                            .testTag("vop_attach_and_return_button"),
+                                        shape = RoundedCornerShape(10.dp)
+                                    ) {
+                                        Icon(Icons.Default.AttachFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Připojit", maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item {
+                        OutlinedTextField(
+                            value = vopSearch,
+                            onValueChange = { vopSearch = it },
+                            label = { Text("Hledat v textu VOP (kauce, čip, výpověď, pokuta...)") },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    items(filteredSections, key = { it.id }) { section ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Text(
+                                    text = section.title,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                                section.paragraphs.forEach { p ->
+                                    Text(
+                                        text = p,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurface
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                }
+            }
+
+            else -> {
+                val filteredSaved = remember(savedContracts, savedSearch) {
+                    val q = savedSearch.trim().lowercase()
+                    if (q.isBlank()) savedContracts
+                    else savedContracts.filter {
+                        it.cisloSmlouvy.lowercase().contains(q) ||
+                            it.najemceJmeno.lowercase().contains(q) ||
+                            it.kojeOznaceni.lowercase().contains(q) ||
+                            it.stav.lowercase().contains(q)
+                    }
+                }
+
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues),
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    item {
+                        OutlinedTextField(
+                            value = savedSearch,
+                            onValueChange = { savedSearch = it },
+                            label = { Text("Hledat uloženou smlouvu (číslo, nájemce, kóje...)") },
+                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth().testTag("saved_contracts_search_field")
+                        )
+                    }
+
+                    if (filteredSaved.isEmpty()) {
+                        item {
+                            Card(
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                            ) {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(24.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.Default.BookmarkAdded,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(36.dp),
+                                        tint = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        text = "Zatím žádné uložené smlouvy",
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Každá vytvořená, podepsaná nebo odeslaná smlouva se automaticky uloží do této sekce a synchronizuje s PC.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        items(filteredSaved, key = { it.id }) { item ->
+                            val badgeColor = when {
+                                item.podepsano || item.stav.equals("Podepsána", ignoreCase = true) -> Color(0xFF15803D)
+                                item.stav.equals("Odeslána", ignoreCase = true) -> Color(0xFF0369A1)
+                                else -> MaterialTheme.colorScheme.primary
+                            }
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("saved_contract_card_${item.id}"),
+                                shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(14.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Text(
+                                            text = item.cisloSmlouvy.ifBlank { "Smlouva" },
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            if (item.attachVop) {
+                                                Surface(
+                                                    color = MaterialTheme.colorScheme.secondaryContainer,
+                                                    shape = RoundedCornerShape(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "+ VOP",
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                    )
+                                                }
+                                            }
+                                            Surface(
+                                                color = badgeColor.copy(alpha = 0.14f),
+                                                shape = RoundedCornerShape(6.dp)
+                                            ) {
+                                                Text(
+                                                    text = item.stav,
+                                                    color = badgeColor,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    Text(
+                                        text = item.najemceJmeno,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Text(
+                                        text = "Kóje: ${item.kojeOznaceni} (${item.kojeTyp}) • Doba: ${item.dobaNajmu}",
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                    Text(
+                                        text = "Cena: ${item.cenaNajmu} • Kauce: ${item.kauce} • Datum: ${item.datumPodpisu}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    if (!item.poznamka.isNullOrBlank()) {
+                                        Text(
+                                            text = "Poznámka: ${item.poznamka}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+
+                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        OutlinedButton(
+                                            onClick = {
+                                                loadedContractId = item.id
+                                                loadedContractCislo = item.cisloSmlouvy
+                                                selectedKoje = kojeList.firstOrNull { it.id == item.kojeId } ?: selectedKoje
+                                                selectedRezervace = rezervaceList.firstOrNull { it.id == item.rezervaceId } ?: selectedRezervace
+                                                najemceJmeno = item.najemceJmeno
+                                                najemceAdresa = item.najemceAdresa.orEmpty()
+                                                najemceIco = item.najemceIco.orEmpty()
+                                                najemceTelefon = item.najemceTelefon.orEmpty()
+                                                najemceEmail = item.najemceEmail.orEmpty()
+                                                cipCislo = item.cipCislo.orEmpty()
+                                                cipPocetKs = item.cipPocetKs.orEmpty().ifBlank { "1" }
+                                                dobaNajmu = item.dobaNajmu
+                                                cenaNajmu = item.cenaNajmu
+                                                kauce = item.kauce
+                                                includeLetterheadBg = item.includeLetterhead
+                                                attachVop = item.attachVop
+                                                poznamka = item.poznamka.orEmpty()
+                                                selectedTabIndex = 0
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                        ) {
+                                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("Načíst", maxLines = 1)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                val snapContractTpl = if (!item.vzorSmlouvyJson.isNullOrBlank()) {
+                                                    EditableContractTemplate.fromJson(item.vzorSmlouvyJson)
+                                                } else contractTemplate
+                                                val snapVopTpl = if (!item.vzorVopJson.isNullOrBlank()) {
+                                                    EditableVopTemplate.fromJson(item.vzorVopJson)
+                                                } else vopTemplate
+                                                PdfGenerator.generateRentalContractPdf(
+                                                    context = context,
+                                                    data = item.toRentalContractData(),
+                                                    signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    includeLetterhead = item.includeLetterhead,
+                                                    attachVop = item.attachVop,
+                                                    contractTemplate = snapContractTpl,
+                                                    vopTemplate = snapVopTpl
+                                                )
+                                            },
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                        ) {
+                                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text("PDF", maxLines = 1)
+                                        }
+                                        IconButton(
+                                            onClick = { contractToDelete = item },
+                                            modifier = Modifier.testTag("delete_saved_contract_${item.id}")
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Delete,
+                                                contentDescription = "Smazat smlouvu",
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    item { Spacer(modifier = Modifier.height(16.dp)) }
+                }
             }
         }
     }

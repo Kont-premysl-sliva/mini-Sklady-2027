@@ -11,11 +11,15 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.graphics.pdf.PdfRenderer
 import android.os.ParcelFileDescriptor
+import android.util.Base64
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.example.R
+import com.example.data.EditableContractTemplate
+import com.example.data.EditableVopTemplate
 import com.example.data.Koje
 import com.example.data.Rezervace
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 
@@ -63,12 +67,44 @@ object PdfGenerator {
             )
         }
 
+    fun bitmapToBase64Png(bitmap: Bitmap?): String? {
+        if (bitmap == null) return null
+        return try {
+            val maxW = 480
+            val scaled = if (bitmap.width > maxW) {
+                val ratio = maxW.toFloat() / bitmap.width.toFloat()
+                Bitmap.createScaledBitmap(bitmap, maxW, (bitmap.height * ratio).toInt().coerceAtLeast(1), true)
+            } else {
+                bitmap
+            }
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.PNG, 90, out)
+            if (scaled !== bitmap) scaled.recycle()
+            "data:image/png;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun base64ToBitmap(dataUri: String?): Bitmap? {
+        if (dataUri.isNullOrBlank()) return null
+        return try {
+            val raw = dataUri.substringAfter(",", dataUri)
+            val bytes = Base64.decode(raw, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     fun generatePdf(
         context: Context,
         rezervace: Rezervace,
         assignedKoje: Koje? = null,
         includeLetterhead: Boolean = true,
-        attachVop: Boolean = false
+        attachVop: Boolean = false,
+        contractTemplate: EditableContractTemplate = EditableContractTemplate.default(),
+        vopTemplate: EditableVopTemplate? = null
     ) {
         val contractData = RentalContractData.from(koje = assignedKoje, rezervace = rezervace)
         generateRentalContractPdf(
@@ -76,7 +112,9 @@ object PdfGenerator {
             data = contractData,
             signatureBitmap = null,
             includeLetterhead = includeLetterhead,
-            attachVop = attachVop
+            attachVop = attachVop,
+            contractTemplate = contractTemplate,
+            vopTemplate = vopTemplate
         )
     }
 
@@ -89,7 +127,9 @@ object PdfGenerator {
         smsCode: String,
         rezervace: Rezervace? = null,
         includeLetterhead: Boolean = true,
-        attachVop: Boolean = false
+        attachVop: Boolean = false,
+        contractTemplate: EditableContractTemplate = EditableContractTemplate.default(),
+        vopTemplate: EditableVopTemplate? = null
     ) {
         val contractData = RentalContractData.from(
             koje = koje,
@@ -103,8 +143,29 @@ object PdfGenerator {
             data = contractData,
             signatureBitmap = signatureBitmap,
             includeLetterhead = includeLetterhead,
-            attachVop = attachVop
+            attachVop = attachVop,
+            contractTemplate = contractTemplate,
+            vopTemplate = vopTemplate
         )
+    }
+
+    fun generateStandaloneVopPdf(
+        context: Context,
+        vopTemplate: EditableVopTemplate,
+        share: Boolean
+    ) {
+        if (!vopTemplate.isCustomized()) {
+            if (share) VopDocument.shareStandaloneVopPdf(context) else VopDocument.openStandaloneVopPdf(context)
+            return
+        }
+        val doc = PdfDocument()
+        val pageCount = appendCustomVopPages(doc, vopTemplate, startPageNumber = 1)
+        val fileName = "MiniSklady_VOP_upravene_${System.currentTimeMillis()}.pdf"
+        if (share) {
+            saveAndSharePdf(context, doc, fileName, "Odeslat / sdílet upravené VOP ($pageCount stran PDF)")
+        } else {
+            saveAndOpenPdf(context, doc, fileName, "Otevřít upravené VOP ($pageCount stran PDF)")
+        }
     }
 
     fun generateRentalContractPdf(
@@ -112,7 +173,9 @@ object PdfGenerator {
         data: RentalContractData,
         signatureBitmap: Bitmap? = null,
         includeLetterhead: Boolean = true,
-        attachVop: Boolean = false
+        attachVop: Boolean = false,
+        contractTemplate: EditableContractTemplate = EditableContractTemplate.default(),
+        vopTemplate: EditableVopTemplate? = null
     ) {
         val doc = PdfDocument()
         val metrics = computeLayoutMetrics(includeLetterhead)
@@ -184,7 +247,6 @@ object PdfGenerator {
             }
         }
 
-        // QR Code top-right (below letterhead band if enabled)
         val qrSize = metrics.qrSize
         val qrLeft = (PAGE_WIDTH - MARGIN_X - qrSize).toInt()
         val qrTop = metrics.qrTop
@@ -198,21 +260,20 @@ object PdfGenerator {
         }
 
         var y1 = metrics.page1StartY
-        c1.drawText(RentalContractTemplate.HEADER_TITLE, centerX - 18f, y1, titlePaint)
+        c1.drawText(contractTemplate.headerTitle, centerX - 18f, y1, titlePaint)
         y1 += 14f
-        c1.drawText(RentalContractTemplate.HEADER_SUBTITLE, centerX - 18f, y1, subtitleBoldPaint)
+        c1.drawText(contractTemplate.headerSubtitle, centerX - 18f, y1, subtitleBoldPaint)
         y1 += 11f
-        c1.drawText(RentalContractTemplate.HEADER_LAW, centerX - 18f, y1, subtitlePaint)
+        c1.drawText(contractTemplate.headerLaw, centerX - 18f, y1, subtitlePaint)
         y1 += 20f
 
-        // Two-column party block
         val leftColX = MARGIN_X
         val rightColX = 285f
         var yLeft = y1
         var yRight = y1
 
         c1.drawText("Pronajímatel:", leftColX, yLeft, bodyPaint); yLeft += 11.5f
-        RentalContractTemplate.LANDLORD_LINES.forEachIndexed { idx, line ->
+        contractTemplate.landlordLines.forEachIndexed { idx, line ->
             if (line.isBlank()) {
                 yLeft += 4f
             } else {
@@ -247,11 +308,11 @@ object PdfGenerator {
         y1 = maxOf(yLeft, yRight) + 8f
 
         // 1. PŘEDMĚT NÁJMU
-        c1.drawText(RentalContractTemplate.ARTICLE_1_TITLE, centerX, y1, headingPaint); y1 += 12f
+        c1.drawText(contractTemplate.article1Title, centerX, y1, headingPaint); y1 += 12f
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "1.",
-            text = RentalContractTemplate.ARTICLE_1_P1,
+            text = contractTemplate.article1P1,
             startY = y1,
             lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
@@ -259,7 +320,7 @@ object PdfGenerator {
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "2.",
-            text = RentalContractTemplate.article1P2(data.cipPocetKs),
+            text = contractTemplate.renderArticle1P2(data.cipPocetKs),
             startY = y1,
             lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
@@ -267,18 +328,17 @@ object PdfGenerator {
         y1 += 5f
 
         // 2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE
-        c1.drawText(RentalContractTemplate.ARTICLE_2_TITLE, centerX, y1, headingPaint); y1 += 12f
+        c1.drawText(contractTemplate.article2Title, centerX, y1, headingPaint); y1 += 12f
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "1.",
-            text = RentalContractTemplate.ARTICLE_2_P1,
+            text = contractTemplate.article2P1,
             startY = y1,
             lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
         )
         y1 += 2f
 
-        // Table (4 columns summing to CONTENT_WIDTH = 515f)
         val colWidths = floatArrayOf(82f, 128f, 118f, 187f)
         val headerH = 25f
         val rowH = 19f
@@ -325,7 +385,7 @@ object PdfGenerator {
         y1 = drawNumberedParagraph(
             canvas = c1,
             numberPrefix = "2.",
-            text = RentalContractTemplate.article2P2(data.kauce),
+            text = contractTemplate.renderArticle2P2(data.kauce),
             startY = y1,
             lineHeight = metrics.page1LineHeight,
             bodyPaint = bodyPaint
@@ -333,12 +393,12 @@ object PdfGenerator {
         y1 += 5f
 
         // 3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN
-        c1.drawText(RentalContractTemplate.ARTICLE_3_TITLE, centerX, y1, headingPaint); y1 += 12f
-        for (p in RentalContractTemplate.ARTICLE_3_PARAGRAPHS) {
+        c1.drawText(contractTemplate.article3Title, centerX, y1, headingPaint); y1 += 12f
+        contractTemplate.article3Paragraphs.forEachIndexed { idx, pText ->
             y1 = drawNumberedParagraph(
                 canvas = c1,
-                numberPrefix = p.numberPrefix,
-                text = p.text,
+                numberPrefix = "${idx + 1}.",
+                text = pText,
                 startY = y1,
                 lineHeight = metrics.page1LineHeight,
                 bodyPaint = bodyPaint
@@ -364,12 +424,12 @@ object PdfGenerator {
         var y2 = metrics.page2StartY
 
         // 4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE
-        c2.drawText(RentalContractTemplate.ARTICLE_4_TITLE, centerX, y2, headingPaint); y2 += 12f
-        for (p in RentalContractTemplate.ARTICLE_4_PARAGRAPHS) {
+        c2.drawText(contractTemplate.article4Title, centerX, y2, headingPaint); y2 += 12f
+        contractTemplate.article4Paragraphs.forEachIndexed { idx, pText ->
             y2 = drawNumberedParagraph(
                 canvas = c2,
-                numberPrefix = p.numberPrefix,
-                text = p.text,
+                numberPrefix = "${idx + 1}.",
+                text = pText,
                 startY = y2,
                 lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
@@ -378,12 +438,12 @@ object PdfGenerator {
         y2 += 6f
 
         // 5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ
-        c2.drawText(RentalContractTemplate.ARTICLE_5_TITLE, centerX, y2, headingPaint); y2 += 12f
-        for (p in RentalContractTemplate.ARTICLE_5_PARAGRAPHS) {
+        c2.drawText(contractTemplate.article5Title, centerX, y2, headingPaint); y2 += 12f
+        contractTemplate.article5Paragraphs.forEachIndexed { idx, pText ->
             y2 = drawNumberedParagraph(
                 canvas = c2,
-                numberPrefix = p.numberPrefix,
-                text = p.text,
+                numberPrefix = "${idx + 1}.",
+                text = pText,
                 startY = y2,
                 lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
@@ -392,19 +452,18 @@ object PdfGenerator {
         y2 += 6f
 
         // 6. ZÁVĚREČNÁ USTANOVENÍ
-        c2.drawText(RentalContractTemplate.ARTICLE_6_TITLE, centerX, y2, headingPaint); y2 += 12f
-        for (p in RentalContractTemplate.ARTICLE_6_PARAGRAPHS) {
+        c2.drawText(contractTemplate.article6Title, centerX, y2, headingPaint); y2 += 12f
+        contractTemplate.article6Paragraphs.forEachIndexed { idx, pText ->
             y2 = drawNumberedParagraph(
                 canvas = c2,
-                numberPrefix = p.numberPrefix,
-                text = p.text,
+                numberPrefix = "${idx + 1}.",
+                text = pText,
                 startY = y2,
                 lineHeight = metrics.page2LineHeight,
                 bodyPaint = bodyPaint
             )
         }
 
-        // Signatures block on Page 2 (safely positioned above Page 2 navy footer bar)
         val sigSectionTop = maxOf(y2 + 18f, metrics.sigMinTop).coerceAtMost(metrics.sigMaxTop)
         val sigRightX = 330f
         c2.drawText("V Ostravě dne: ${data.datumPodpisu}", MARGIN_X, sigSectionTop, bodyPaint)
@@ -430,12 +489,21 @@ object PdfGenerator {
             )
         }
 
+        val landlordTitle = contractTemplate.landlordLines.firstOrNull()?.takeIf { it.isNotBlank() } ?: "mini SKLADY, s.r.o."
         c2.drawText("Pronajímatel: ………………………………", sigRightX, sigLineY, bodyPaint)
-        c2.drawText("mini SKLADY, s.r.o.", sigRightX + 62f, sigLineY + 11f, bodyPaint)
+        c2.drawText(landlordTitle, sigRightX + 62f, sigLineY + 11f, bodyPaint)
 
         doc.finishPage(page2)
 
-        val appendedVopCount = if (attachVop) appendVopPagesFromAsset(context, doc) else 0
+        val appendedVopCount = if (attachVop) {
+            if (vopTemplate != null && vopTemplate.isCustomized()) {
+                appendCustomVopPages(doc, vopTemplate, startPageNumber = 3)
+            } else {
+                appendVopPagesFromAsset(context, doc)
+            }
+        } else {
+            0
+        }
         val totalPages = 2 + appendedVopCount
         val safeUnit = data.oznaceniKontejneru.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "koje" }
         val fileSuffix = if (appendedVopCount > 0) "_vcetne_VOP" else ""
@@ -450,6 +518,116 @@ object PdfGenerator {
             fileName = "smlouva_${safeUnit}${fileSuffix}_${System.currentTimeMillis()}.pdf",
             chooserTitle = chooserTitle
         )
+    }
+
+    private fun appendCustomVopPages(
+        doc: PdfDocument,
+        vop: EditableVopTemplate,
+        startPageNumber: Int
+    ): Int {
+        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 13.5f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 10.5f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            textAlign = Paint.Align.CENTER
+        }
+        val secHeadingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 9.8f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = 8.6f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val footerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.DKGRAY
+            textSize = 7.6f
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        val footerRightPaint = Paint(footerPaint).apply { textAlign = Paint.Align.RIGHT }
+
+        // Pre-layout into virtual pages so we know total VOP page count
+        data class DrawLine(val text: String, val isHeading: Boolean = false, val isTitle: Boolean = false, val isSub: Boolean = false, val gapAfter: Float = 0f)
+        val items = mutableListOf<DrawLine>()
+        items.add(DrawLine(vop.title, isTitle = true, gapAfter = 4f))
+        items.add(DrawLine("${vop.subtitle} • účinné od ${vop.effectiveDate}", isSub = true, gapAfter = 12f))
+        for (sec in vop.sections) {
+            items.add(DrawLine(sec.title, isHeading = true, gapAfter = 4f))
+            for (p in sec.paragraphs) {
+                val wrapped = RentalContractTemplate.wrapLines(p, CONTENT_WIDTH, bodyPaint::measureText)
+                wrapped.forEachIndexed { idx, line ->
+                    items.add(DrawLine(line, gapAfter = if (idx == wrapped.lastIndex) 5f else 0f))
+                }
+            }
+            items.add(DrawLine("", gapAfter = 6f))
+        }
+
+        val topY = 52f
+        val bottomY = PAGE_HEIGHT - 64f
+        val pages = mutableListOf<MutableList<DrawLine>>()
+        var curList = mutableListOf<DrawLine>()
+        var curY = topY
+        for (item in items) {
+            val h = when {
+                item.isTitle -> 17f
+                item.isSub -> 13f
+                item.isHeading -> 14f
+                item.text.isEmpty() -> 0f
+                else -> 11.2f
+            } + item.gapAfter
+            if (curY + h > bottomY && curList.isNotEmpty()) {
+                pages.add(curList)
+                curList = mutableListOf()
+                curY = topY
+            }
+            curList.add(item)
+            curY += h
+        }
+        if (curList.isNotEmpty()) pages.add(curList)
+
+        val totalVopPages = pages.size
+        pages.forEachIndexed { pIdx, lines ->
+            val page = doc.startPage(PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, startPageNumber + pIdx).create())
+            val c = page.canvas
+            var y = topY
+            for (item in lines) {
+                when {
+                    item.isTitle -> {
+                        c.drawText(item.text, PAGE_WIDTH / 2f, y, titlePaint)
+                        y += 17f + item.gapAfter
+                    }
+                    item.isSub -> {
+                        c.drawText(item.text, PAGE_WIDTH / 2f, y, subPaint)
+                        y += 13f + item.gapAfter
+                    }
+                    item.isHeading -> {
+                        c.drawText(item.text, MARGIN_X, y, secHeadingPaint)
+                        y += 14f + item.gapAfter
+                    }
+                    item.text.isEmpty() -> {
+                        y += item.gapAfter
+                    }
+                    else -> {
+                        c.drawText(item.text, MARGIN_X, y, bodyPaint)
+                        y += 11.2f + item.gapAfter
+                    }
+                }
+            }
+            c.drawText("Všeobecné obchodní podmínky ${vop.subtitle}", PAGE_WIDTH / 2f, PAGE_HEIGHT - 38f, footerPaint)
+            c.drawText(vop.website, PAGE_WIDTH / 2f, PAGE_HEIGHT - 27f, footerPaint)
+            c.drawText("Stránka ${pIdx + 1} z $totalVopPages", PAGE_WIDTH - MARGIN_X, PAGE_HEIGHT - 22f, footerRightPaint)
+            doc.finishPage(page)
+        }
+        return totalVopPages
     }
 
     private fun appendVopPagesFromAsset(context: Context, doc: PdfDocument): Int {
@@ -515,6 +693,37 @@ object PdfGenerator {
             trimmed = trimmed.dropLast(1)
         }
         return "$trimmed…"
+    }
+
+    private fun saveAndOpenPdf(
+        context: Context,
+        doc: PdfDocument,
+        fileName: String,
+        chooserTitle: String
+    ) {
+        try {
+            val file = File(context.cacheDir, fileName)
+            FileOutputStream(file).use { out -> doc.writeTo(out) }
+            doc.close()
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val viewIntent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            if (viewIntent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(Intent.createChooser(viewIntent, chooserTitle))
+            } else {
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, uri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                context.startActivity(Intent.createChooser(shareIntent, chooserTitle))
+            }
+        } catch (e: Exception) {
+            try { doc.close() } catch (_: Exception) {}
+            Toast.makeText(context, "Nepodařilo se otevřít PDF: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun saveAndSharePdf(

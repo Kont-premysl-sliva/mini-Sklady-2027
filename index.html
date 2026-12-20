@@ -709,6 +709,329 @@ body {
     background: #2b2129;
     color: #ffffff;
 }
+
+/* ===== REDESIGNED KOJE CARD (BURGUNDY / BLUSH / 5-ACTION BAR) ===== */
+.koje-card {
+    background: #ffffff;
+    border: 2px solid #7f102f;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 3px 10px rgba(74, 8, 25, 0.14);
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.12s, box-shadow 0.12s;
+}
+.koje-card:hover {
+    box-shadow: 0 7px 18px rgba(74, 8, 25, 0.22);
+    transform: translateY(-1px);
+}
+.koje-card-hdr {
+    background: #7f102f;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: nowrap;
+}
+.koje-type-sq {
+    min-width: 28px;
+    height: 28px;
+    padding: 0 6px;
+    background: #ffffff;
+    color: #7f102f;
+    border-radius: 6px;
+    font-weight: 900;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+.koje-mark-pill {
+    background: #ffffff;
+    color: #7f102f;
+    border-radius: 6px;
+    padding: 4px 8px;
+    font-weight: 800;
+    font-size: 11.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+    max-width: 112px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex-shrink: 0;
+}
+.koje-hdr-date {
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    flex: 1;
+    min-width: 0;
+}
+.koje-hdr-status {
+    height: 30px;
+    padding: 0 9px;
+    border-radius: 7px;
+    font-size: 11.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: #ffffff;
+    cursor: pointer;
+    outline: none;
+    flex-shrink: 0;
+}
+.koje-hdr-status.st-volna { background: #14532d; border: 1.5px solid #0a2e19; }
+.koje-hdr-status.st-obsazeno { background: #991b1b; border: 1.5px solid #5c0f0f; }
+.koje-hdr-status.st-oprava { background: #92400e; border: 1.5px solid #5c2606; }
+.koje-hdr-status option { background: #ffffff; color: #1c191d; text-transform: none; }
+
+.koje-card-body {
+    background: #fff3f5;
+    padding: 12px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    flex: 1;
+}
+.koje-photo-box {
+    width: 102px;
+    height: 102px;
+    border-radius: 10px;
+    border: 1.5px solid #7f102f;
+    overflow: hidden;
+    position: relative;
+    flex-shrink: 0;
+    background: #fce7eb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.koje-photo-box img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.koje-photo-placeholder {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    color: rgba(127, 16, 47, 0.55);
+    font-size: 10.5px;
+    font-weight: 700;
+}
+.koje-photo-top-badge {
+    position: absolute;
+    top: 5px;
+    left: 5px;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background: rgba(17, 24, 39, 0.8);
+    color: #ffffff;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    line-height: 1;
+}
+.koje-photo-count-badge {
+    position: absolute;
+    bottom: 5px;
+    right: 5px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(17, 24, 39, 0.78);
+    color: #ffffff;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+.koje-info-col {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+.koje-info-l1 {
+    color: #7f102f;
+    font-size: 16px;
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.koje-info-l2 {
+    color: #630a23;
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.koje-info-l3 {
+    color: #1e293b;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.koje-info-l4 {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.koje-info-l5 {
+    color: #881337;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.koje-card-actions {
+    background: #ffffff;
+    border-top: 1px solid #f1d5dc;
+    padding: 7px 8px;
+    display: grid;
+    grid-template-columns: 1fr 1.15fr 1.15fr 1fr 38px;
+    gap: 5px;
+    align-items: center;
+}
+.ka-btn {
+    height: 36px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 0 5px;
+    white-space: nowrap;
+    transition: filter 0.12s;
+}
+.ka-btn:hover { filter: brightness(1.08); }
+.ka-btn svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
+.ka-mapa { background: #0284c7; color: #ffffff; }
+.ka-smlouva { background: #1e293b; color: #ffffff; }
+.ka-wa { background: #16a34a; color: #ffffff; }
+.ka-email { background: #0284c7; color: #ffffff; }
+.ka-del {
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fca5a5;
+    font-size: 16px;
+    padding: 0;
+}
+
+/* ===== SAVED CONTRACTS ARCHIVE CARDS ===== */
+.saved-contracts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 12px;
+    max-width: 1200px;
+    margin: 0 auto;
+}
+.saved-contract-card {
+    background: #ffffff;
+    border: 1.5px solid var(--border);
+    border-left: 4px solid #7f102f;
+    border-radius: 10px;
+    padding: 13px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+.saved-contract-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.saved-contract-num {
+    font-weight: 800;
+    font-size: 13.5px;
+    color: #7f102f;
+}
+.saved-contract-badge {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #e2e8f0;
+    color: #334155;
+}
+.saved-contract-badge.signed { background: #dcfce7; color: #166534; }
+.saved-contract-badge.sent { background: #e0f2fe; color: #075985; }
+.saved-contract-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border-light);
+}
+.tpl-custom-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #fef3c7;
+    color: #92400e;
+    margin-left: 6px;
+}
+.tpl-editor-sec {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+    background: #faf7f9;
+}
+.tpl-editor-sec label {
+    display: block;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--wine-900);
+    margin-bottom: 4px;
+}
+.tpl-editor-sec input, .tpl-editor-sec textarea {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 12.5px;
+    font-family: inherit;
+    background: #ffffff;
+}
+.tpl-editor-sec textarea {
+    min-height: 76px;
+    resize: vertical;
+    line-height: 1.4;
+}
 .c-btn-del {
     width: 30px;
     padding: 0;
@@ -2262,18 +2585,20 @@ tbody tr:hover td { background: #f8e8ed; }
         <div id="smlouvaContractPane">
         <div class="panel no-print">
             <div class="panel-head" style="gap:10px;flex-wrap:wrap;">
-                <h3 class="panel-title">Nájemní smlouva MiniSklady Ostrava (2 strany A4)</h3>
-                <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+                <h3 class="panel-title">Nájemní smlouva MiniSklady Ostrava (2 strany A4)<span id="contractCustomBadge" class="tpl-custom-pill hidden">Upravený vzor</span></h3>
+                <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
                     <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;font-weight:700;min-height:36px;" title="Vypněte při tisku na fyzický předtištěný hlavičkový papír">
                         <input type="checkbox" id="smlouvaIncludeBg" checked onchange="toggleContractLetterhead(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
                         Grafika hlavičkového papíru
                     </label>
-                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;font-weight:700;min-height:36px;color:var(--wine-800);" title="Připojí plné znění VOP (9 stran) ke smlouvě při tisku, PDF exportu a odeslání">
+                    <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px;font-weight:700;min-height:36px;color:var(--wine-800);" title="Připojí plné znění VOP ke smlouvě při tisku, PDF exportu a odeslání">
                         <input type="checkbox" id="smlouvaAttachVop" onchange="toggleContractVop(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
                         Připojit VOP při odesílání (+9 str.)
                     </label>
+                    <button class="btn btn-out" id="smlouvaEditTplBtn" onclick="openContractTemplateEditor()">✏️ Upravit vzor smlouvy</button>
+                    <button class="btn btn-ok" id="smlouvaSaveBtn" onclick="saveCurrentContractSnapshot(true)">💾 Uložit smlouvu</button>
                     <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">✉️ Odeslat smlouvu</button>
-                    <button class="btn btn-p" id="smlouvaPrintBtn" onclick="window.print()">🖨 Vytisknout / Uložit 2stranné PDF</button>
+                    <button class="btn btn-p" id="smlouvaPrintBtn" onclick="printAndSaveContract()">🖨 Vytisknout / Uložit 2stranné PDF</button>
                 </div>
             </div>
             <div class="form-row">
@@ -2307,22 +2632,24 @@ tbody tr:hover td { background: #f8e8ed; }
                         <div>vratná kauce</div>
                         <div>ČSOB 5 tis. Kč</div>
                     </div>
-                    <h2 class="contract-title">SMLOUVA O PRONÁJMU</h2>
-                    <div class="contract-subtitle">(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)</div>
-                    <p class="contract-law">uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.</p>
+                    <h2 class="contract-title" id="cntHdrTitle">SMLOUVA O PRONÁJMU</h2>
+                    <div class="contract-subtitle" id="cntHdrSubtitle">(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)</div>
+                    <p class="contract-law" id="cntHdrLaw">uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.</p>
                 </div>
 
                 <div class="contract-parties">
                     <div>
                         <div>Pronajímatel:</div>
-                        <div style="font-weight:700;">mini SKLADY, s.r.o.</div>
-                        <div>Zast. Přemysl Slíva</div>
-                        <div>Ul.Pavlovova 2701/50</div>
-                        <div>700 30 Ostrava Zábřeh</div>
-                        <div style="margin-top:6px;">IČ : 08678669 &nbsp; DIČ : CZ08678669</div>
-                        <div>Mob. : +420 608 813 484</div>
-                        <div>Mail : sliva@minisklady.cz</div>
-                        <div>banka : 290955517/0300 ČSOB</div>
+                        <div id="cntLandlordBlock">
+                            <div style="font-weight:700;">mini SKLADY, s.r.o.</div>
+                            <div>Zast. Přemysl Slíva</div>
+                            <div>Ul.Pavlovova 2701/50</div>
+                            <div>700 30 Ostrava Zábřeh</div>
+                            <div style="margin-top:6px;">IČ : 08678669 &nbsp; DIČ : CZ08678669</div>
+                            <div>Mob. : +420 608 813 484</div>
+                            <div>Mail : sliva@minisklady.cz</div>
+                            <div>banka : 290955517/0300 ČSOB</div>
+                        </div>
                     </div>
                     <div>
                         <div>Nájemce:</div>
@@ -2335,15 +2662,15 @@ tbody tr:hover td { background: #f8e8ed; }
                     </div>
                 </div>
 
-                <div class="contract-sec-title">1. PŘEDMĚT NÁJMU</div>
+                <div class="contract-sec-title" id="cntArt1Title">1. PŘEDMĚT NÁJMU</div>
                 <ol class="contract-list">
-                    <li>Předmětem této smlouvy je pronájem materiálových kontejnerů ve vlastnictví pronajímatele za účelem uložení movitých věcí nájemce, a to ve velikosti a počtu kusů, jak je uvedeno níže v čl. 2 této smlouvy (dále též jen souhrnně „předmět nájmu“).</li>
-                    <li>Nájemce potvrzuje, že <strong>předmět nájmu</strong> způsobilý řádného užívání dle této smlouvy mu byl pronajímatelem předán k užívání při uzavření této smlouvy, současně byl nájemci předán universální <strong>přístupový čip</strong> do areálu Minisklady, a to v počtu ks: <strong id="cntCipKs">1</strong> <strong>ks</strong></li>
+                    <li id="cntArt1P1">Předmětem této smlouvy je pronájem materiálových kontejnerů ve vlastnictví pronajímatele za účelem uložení movitých věcí nájemce, a to ve velikosti a počtu kusů, jak je uvedeno níže v čl. 2 této smlouvy (dále též jen souhrnně „předmět nájmu“).</li>
+                    <li id="cntArt1P2">Nájemce potvrzuje, že <strong>předmět nájmu</strong> způsobilý řádného užívání dle této smlouvy mu byl pronajímatelem předán k užívání při uzavření této smlouvy, současně byl nájemci předán universální <strong>přístupový čip</strong> do areálu Minisklady, a to v počtu ks: <strong id="cntCipKs">1</strong> <strong>ks</strong></li>
                 </ol>
 
-                <div class="contract-sec-title">2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE</div>
+                <div class="contract-sec-title" id="cntArt2Title">2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE</div>
                 <ol class="contract-list">
-                    <li>Výše nájemného za užívání předmětu nájmu po níže uvedenou dobu nájmu je sjednáno následovně:</li>
+                    <li id="cntArt2P1">Výše nájemného za užívání předmětu nájmu po níže uvedenou dobu nájmu je sjednáno následovně:</li>
                 </ol>
                 <table class="contract-tbl">
                     <thead>
@@ -2364,11 +2691,11 @@ tbody tr:hover td { background: #f8e8ed; }
                     </tbody>
                 </table>
                 <ol class="contract-list" start="2">
-                    <li>Smluvní strany sjednávají kauci následovně: Kauce – <span id="cntKauce">5.000,- Kč</span></li>
+                    <li id="cntArt2P2">Smluvní strany sjednávají kauci následovně: Kauce – <span id="cntKauce">5.000,- Kč</span></li>
                 </ol>
 
-                <div class="contract-sec-title">3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN</div>
-                <ol class="contract-list">
+                <div class="contract-sec-title" id="cntArt3Title">3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN</div>
+                <ol class="contract-list" id="cntArt3List">
                     <li>Veškerá práva a povinnosti smluvních stran výslovně neuvedená v této smlouvě, včetně způsobů ukončení nájemního vztahu, sankčních ujednání a ujednání o zajištění a utvrzení dluhu se řídí Všeobecnými obchodními podmínkami pronajímatele (VOP), jež jsou nájemci přístupné v sídle pronajímatele a dále na internetových stránkách pronajímatele www.minisklady-ostrava.cz, při zadání hesla. Nájemce prohlašuje, že obsah VOP je mu znám, když s VOP se seznámil před uzavřením této smlouvy, a všechna ustanovení VOP výslovně přijímá, což stvrzuje níže svým podpisem na této smlouvě. Současně nájemce potvrzuje, že se seznámil s Požárním řádem, který se v areálu pronajímatele zavazuje dodržovat.</li>
                     <li>S odkazem na ustanovení §1753 NOZ pronajímatel <strong>výslovně upozorňuje nájemce na následující ustanovení VOP</strong> kde jsou uvedena pravidla pro užívání bezpečnostního systému areálu Minisklady, jež je nájemce povinen dodržovat.<br>
                     Dále <strong>dle VOP</strong> jsou podrobně uvedeny povinnosti nájemce, včetně uvedení věcí, jež nesmí být nájemcem do předmětu nájmu ukládány.<br>
@@ -2384,21 +2711,21 @@ tbody tr:hover td { background: #f8e8ed; }
             <section class="contract-page" id="contractPage2">
                 <img class="contract-bg-img" src="data:image/jpeg;base64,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AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAIsAAAAAAAAAAAAnoCgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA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" alt="" aria-hidden="true">
                 <div class="contract-page-inner">
-                <div class="contract-sec-title" style="margin-top:0;">4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE</div>
-                <ol class="contract-list">
+                <div class="contract-sec-title" id="cntArt4Title" style="margin-top:0;">4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE</div>
+                <ol class="contract-list" id="cntArt4List">
                     <li>Smluvní strany sjednávají, že pronajímatel má zadržovací právo k věcem uloženým v pronajatém kontejneru dle této smlouvy, přičemž předmětné věci je pronajímatel oprávněn ze své vůle zadržet k zajištění jakéhokoliv splatného dluhu nájemce z titulu této smlouvy a VOP. Zadržovací právo pronajímatel vykoná tak, že nevydá uložené věci nájemci, ať již v průběhu trvání nájemního vztahu a/nebo při ukončení trvání nájemního vztahu při vyklízení kontejneru a/nebo po ukončení trvání nájemního vztahu, kdy nevydá uložené věci nájemci, má-li nájemce splatný dluh vůči pronajímateli i po ukončení trvání nájmu. Způsob a forma doručení oznámení o uplatnění zadržovacího práva a dalších písemností týkajících se uplatnění a výkonu zadržovacích práv dle tohoto ustanovení smlouvy jsou stanoveny v ust. čl. 8 odst. 6 VOP, přičemž nájemce toto ustanovení VOP výslovně přijímá, což stvrzuje níže podpisem na této smlouvě.</li>
                     <li>Smluvní strany tímto sjednávají, že pronajímatel může uspokojit svůj splatný dluh z výtěžku zpeněžení zadržených věcí, přičemž smluvní strany výslovně sjednávají možnost pronajímatele zpeněžit zadržené věci dle uvážení pronajímatele formou jejich přímého prodeje (zejména přímý prodej případným zájemcům, prodej na inzerát či prodej do bazaru apod.), pronajímatel se též může rozhodnout prodat věci formou soukromé dražby či aukce, a to i elektronické, či jakýmkoliv jiným vhodným způsobem dle uvážení pronajímatele. Smluvní strany výslovně sjednávají, že nebude-li mít o koupi předmětných věcí nikdo zájem za jejich obvyklou cenu, a to i přes jejich opakovanou nabídku (např. formou inzerátu na internetu opakujícího se alespoň třikrát v průběhu dvou kalendářních týdnů), pak je pronajímatel oprávněn prodat věci hromadně jak stojí a leží za symbolickou částku (nejméně však 100,- Kč), najde-li se za takovou symbolickou částku kupec. Pronajímatel může zadržené věci zpeněžit nejdříve po uplynutí 30 - ti dnů poté, co započetí výkonu zadržovacího práva nájemci oznámil v souladu s VOP. Bude-li výtěžek zpeněžení zadržených věcí převyšovat uspokojené splatné dluhy pronajímatele, je pronajímatel povinen zbývající část výtěžku vydat nájemci.</li>
                 </ol>
 
-                <div class="contract-sec-title">5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ</div>
-                <ol class="contract-list">
+                <div class="contract-sec-title" id="cntArt5Title">5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ</div>
+                <ol class="contract-list" id="cntArt5List">
                     <li>Nájemce níže podpisem na této smlouvě uděluje pronajímateli výslovný souhlas, aby pronajímatel shromažďoval, zpracovával, případně předával osobní údaje nájemce (a to jak v listinné, tak i elektronické formě), v následujícím rozsahu: titul, jméno, příjmení, adresa trvalého bydliště, datum narození, telefonní číslo, e-mailová adresa, IP adresa, k následujícímu účelu: evidence pronajímatele v souvislosti s plněním smluvních stran dle této smlouvy, dále pak účetní a daňová evidence, případně evidence za účelem dokazování při vymáhání nároků z této smlouvy, a to po následující dobu: vždy zásadně po celou dobu trvání tohoto nájemního vztahu a dále pak po dobu 3 let ode dne ukončení nájemního vztahu dle této smlouvy.</li>
                     <li>Nájemce dále níže svým podpisem na této smlouvě uděluje pronajímateli výslovný souhlas s pořizováním obrazového a zvukově-obrazového záznamu pořizovaného pronajímatelem pomocí kamerového systému umístěného v prostoru areálu MiniSklady a to za účelem zajištění bezpečnosti nájemců a kontroly a ochrany majetku nájemců a pronajímatele v areálu Minisklady, dále též za účelem případného použití záznamů z takového kamerového systému v případě řešení případných přestupků či trestné činnosti ze strany správních či policejních orgánů ČR, a to na následující dobu: pořizování záznamů ve vztahu k nájemci po celou dobu trvání nájemního vztahu, použití záznamů z kamerového systému k výše uvedeným účelům po celou dobu jejich uchování, tj. po dobu nejméně 15 dnů ode dne jejich pořízení.</li>
                     <li>Nájemce potvrzuje, že byl poučen o svých právech a povinnostech vztahujících se k ochraně osobních údajů v souladu s právními předpisy účinnými ke dni uzavření této smlouvy, zejména pak byl poučen o svém právu tento souhlas kdykoli odvolat, a to i bez udání důvodů – a to doručením takového sdělení o odvolání souhlasu prostřednictvím listinné podoby na adresu pronajímatele či elektronicky formou na e-mail pronajímatele uvedené v záhlaví této smlouvy.</li>
                 </ol>
 
-                <div class="contract-sec-title">6. ZÁVĚREČNÁ USTANOVENÍ</div>
-                <ol class="contract-list">
+                <div class="contract-sec-title" id="cntArt6Title">6. ZÁVĚREČNÁ USTANOVENÍ</div>
+                <ol class="contract-list" id="cntArt6List">
                     <li>Není-li ujednáno jinak, řídí se tento závazkový vztah VOP a příslušnými ustanoveními zákona 89/2012 Sb., občanského zákoníku.</li>
                     <li>Smluvní strany jednaly o obsahu smlouvy, přičemž nájemce potvrzuje, že tato smlouva není tzv. formulářovou smlouvou a nájemci byla dána možnost k jednáním o úpravě jejího znění, včetně možnosti vyloučení, resp. modifikace některých ustanovení VOP, přičemž výsledné znění této smlouvy je vyjádřením svobodné vůle obou smluvních stran, což strany stvrzují níže svými podpisy.</li>
                     <li>Nájemci s bydlištěm na obecním úřadě jsou z možnosti pronájmu vyloučení 100 % - bez výjimek.</li>
@@ -2431,10 +2758,11 @@ tbody tr:hover td { background: #f8e8ed; }
             <div class="panel no-print" style="max-width:960px;margin:0 auto 14px;">
                 <div class="panel-head" style="gap:10px;flex-wrap:wrap;">
                     <div>
-                        <h3 class="panel-title">Všeobecné obchodní podmínky (VOP) – MiniSklady Ostrava</h3>
-                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Oficiální znění (9 stran PDF) • Účinné od 28.07.2021 • www.minisklady-ostrava.cz</div>
+                        <h3 class="panel-title">Všeobecné obchodní podmínky (VOP) – MiniSklady Ostrava<span id="vopCustomBadge" class="tpl-custom-pill hidden">Upravené VOP</span></h3>
+                        <div id="vopPaneSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;">Oficiální znění (9 stran PDF) • Účinné od 28.07.2021 • www.minisklady-ostrava.cz</div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-out" onclick="openVopTemplateEditor()">✏️ Upravit VOP</button>
                         <a class="btn btn-p" href="./MiniSklady_VOP_2026.pdf" target="_blank" rel="noopener noreferrer" download="MiniSklady_VOP_2026.pdf">📥 Otevřít / Stáhnout VOP (PDF)</a>
                         <button class="btn btn-out" onclick="printVopOnly()">🖨 Vytisknout VOP</button>
                         <button class="btn btn-out" onclick="sendContractEmail(true)">✉️ Odeslat VOP e-mailem</button>
@@ -2446,6 +2774,24 @@ tbody tr:hover td { background: #f8e8ed; }
                 </div>
             </div>
             <div id="vopReaderContent" class="vop-reader-list"></div>
+        </div>
+
+        <div id="smlouvaSavedPane" class="hidden">
+            <div class="panel no-print" style="max-width:1200px;margin:0 auto 14px;">
+                <div class="panel-head" style="gap:10px;flex-wrap:wrap;">
+                    <div>
+                        <h3 class="panel-title">Uložené a vytvořené smlouvy</h3>
+                        <div style="font-size:12px;color:var(--muted);margin-top:2px;">Archiv uložených, podepsaných a odeslaných smluv (synchronizováno s Androidem přes Firebase Firestore)</div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                        <button class="btn btn-p btn-sm" onclick="setSubTab('ALL')">+ Vytvořit novou smlouvu</button>
+                    </div>
+                </div>
+                <div class="form-grp" style="margin-top:6px;">
+                    <input type="text" id="savedContractsSearchInput" placeholder="Hledat podle nájemce, kóje, čísla smlouvy nebo stavu..." oninput="renderSavedContracts()">
+                </div>
+            </div>
+            <div id="savedContractsList" class="saved-contracts-grid"></div>
         </div>
     </div>
 
@@ -2907,13 +3253,115 @@ Poznámka: Možné prodloužení"></textarea>
     </div>
 </div>
 
+<!-- EDIT CONTRACT TEMPLATE MODAL -->
+<div class="modal-bg" id="modalEditContractTemplate">
+    <div class="modal" style="max-width:760px;">
+        <div class="m-head">
+            <h3>Upravit vzor nájemní smlouvy</h3>
+            <button class="m-close" onclick="closeModal('modalEditContractTemplate')">&times;</button>
+        </div>
+        <div class="m-body" style="max-height:70vh;overflow-y:auto;">
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Změny se uloží do cloudu (Firebase Firestore) a automaticky synchronizují mezi PC a Android aplikací. Zástupné značky <code>{CIP_KS}</code> a <code>{KAUCE}</code> se doplní z formuláře. Odstavce v článcích 3–6 oddělujte prázdným řádkem.</p>
+            <div class="tpl-editor-sec">
+                <label>Nadpis smlouvy</label>
+                <input type="text" id="tplCntTitle">
+                <label style="margin-top:8px;">Podnadpis</label>
+                <input type="text" id="tplCntSubtitle">
+                <label style="margin-top:8px;">Zákonná doložka</label>
+                <input type="text" id="tplCntLaw">
+                <label style="margin-top:8px;">Údaje pronajímatele (každý řádek zvlášť)</label>
+                <textarea id="tplCntLandlord" style="min-height:110px;"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 1 – Název</label>
+                <input type="text" id="tplCntA1Title">
+                <label style="margin-top:6px;">Čl. 1 odst. 1</label>
+                <textarea id="tplCntA1P1"></textarea>
+                <label style="margin-top:6px;">Čl. 1 odst. 2 (použijte <code>{CIP_KS}</code> pro počet čipů)</label>
+                <textarea id="tplCntA1P2"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 2 – Název</label>
+                <input type="text" id="tplCntA2Title">
+                <label style="margin-top:6px;">Čl. 2 odst. 1 (nad tabulkou)</label>
+                <textarea id="tplCntA2P1" style="min-height:48px;"></textarea>
+                <label style="margin-top:6px;">Čl. 2 odst. 2 (použijte <code>{KAUCE}</code> pro výši kauce)</label>
+                <textarea id="tplCntA2P2" style="min-height:48px;"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 3 – Název</label>
+                <input type="text" id="tplCntA3Title">
+                <label style="margin-top:6px;">Čl. 3 odstavce (oddělte prázdným řádkem)</label>
+                <textarea id="tplCntA3Paras" style="min-height:130px;"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 4 – Název</label>
+                <input type="text" id="tplCntA4Title">
+                <label style="margin-top:6px;">Čl. 4 odstavce (oddělte prázdným řádkem)</label>
+                <textarea id="tplCntA4Paras" style="min-height:120px;"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 5 – Název</label>
+                <input type="text" id="tplCntA5Title">
+                <label style="margin-top:6px;">Čl. 5 odstavce (oddělte prázdným řádkem)</label>
+                <textarea id="tplCntA5Paras" style="min-height:120px;"></textarea>
+            </div>
+            <div class="tpl-editor-sec">
+                <label>Článek 6 – Název</label>
+                <input type="text" id="tplCntA6Title">
+                <label style="margin-top:6px;">Čl. 6 odstavce (oddělte prázdným řádkem)</label>
+                <textarea id="tplCntA6Paras" style="min-height:100px;"></textarea>
+            </div>
+        </div>
+        <div class="m-foot" style="justify-content:space-between;">
+            <button type="button" class="btn btn-out" onclick="resetContractTemplate()">↺ Obnovit výchozí vzor</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-out" onclick="closeModal('modalEditContractTemplate')">Zrušit</button>
+                <button type="button" class="btn btn-p" onclick="saveContractTemplateFromModal()">Uložit vzor smlouvy</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- EDIT VOP TEMPLATE MODAL -->
+<div class="modal-bg" id="modalEditVopTemplate">
+    <div class="modal" style="max-width:780px;">
+        <div class="m-head">
+            <h3>Upravit Všeobecné obchodní podmínky (VOP)</h3>
+            <button class="m-close" onclick="closeModal('modalEditVopTemplate')">&times;</button>
+        </div>
+        <div class="m-body" style="max-height:70vh;overflow-y:auto;">
+            <p style="font-size:12px;color:var(--muted);margin-bottom:10px;">Upravené VOP se okamžitě projeví v náhledu, tisku, příloze ke smlouvě i v Android aplikaci. Jednotlivé odstavce v článku oddělujte prázdným řádkem.</p>
+            <div class="tpl-editor-sec">
+                <div class="form-row">
+                    <div class="form-grp"><label>Název VOP</label><input type="text" id="tplVopTitle"></div>
+                    <div class="form-grp"><label>Podnázev</label><input type="text" id="tplVopSubtitle"></div>
+                </div>
+                <div class="form-row" style="margin-top:6px;">
+                    <div class="form-grp"><label>Webová adresa</label><input type="text" id="tplVopWebsite"></div>
+                    <div class="form-grp"><label>Účinnost od</label><input type="text" id="tplVopEffective"></div>
+                </div>
+            </div>
+            <div id="tplVopSectionsContainer"></div>
+            <button type="button" class="btn btn-out btn-sm" onclick="addVopEditorSection()">+ Přidat článek VOP</button>
+        </div>
+        <div class="m-foot" style="justify-content:space-between;">
+            <button type="button" class="btn btn-out" onclick="resetVopTemplate()">↺ Obnovit oficiální VOP</button>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="btn btn-out" onclick="closeModal('modalEditVopTemplate')">Zrušit</button>
+                <button type="button" class="btn btn-p" onclick="saveVopTemplateFromModal()">Uložit VOP</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script>
 /* =========================================================================
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.36";
-const APP_VERSION_CODE = 37;
+const APP_VERSION = "v2.37";
+const APP_VERSION_CODE = 38;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -3187,7 +3635,9 @@ let appData = {
     rezervace: [],
     udalosti: [
         { id: "ud_1", datumCas: Date.now(), uzivatel: "Systém", typZmeny: "Start", popis: `Aplikace inicializována (${AREAL_KOJE_CATALOG.length} kójí areálu 001–${String(AREAL_KOJE_CATALOG.length).padStart(3, '0')})` }
-    ]
+    ],
+    dokumenty: [],
+    smlouvy: []
 };
 
 const TAB_DEFS = {
@@ -4109,7 +4559,7 @@ let fbAuth = null;
 let fbDb = null;
 let fbCurrentUser = null;
 let fbUnsubs = [];
-let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), udalosti: new Set() };
+let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), udalosti: new Set(), dokumenty: new Set(), smlouvy: new Set() };
 let isSyncBusy = false;
 let isArealSeedBusy = false;
 let fbArealAutoSeededUid = null;
@@ -4367,6 +4817,53 @@ function buildRezervacePayload(r, isCreate) {
     return out;
 }
 
+function buildDokumentPayload(d, isCreate) {
+    const out = {
+        typ: String(d.typ || 'smlouva').trim().slice(0, 50) || 'smlouva',
+        nazev: String(d.nazev || 'Šablona dokumentu').trim().slice(0, 200) || 'Šablona dokumentu',
+        obsahJson: String(d.obsahJson || '{}').slice(0, 200000),
+        upraveno: Boolean(d.upraveno),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    if (out.obsahJson.length < 2) out.obsahJson = '{}';
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
+function buildSmlouvaPayload(s, isCreate) {
+    const out = {
+        cisloSmlouvy: String(s.cisloSmlouvy || '').trim().slice(0, 100),
+        kojeId: String(s.kojeId || '').trim().slice(0, 128),
+        kojeOznaceni: String(s.kojeOznaceni || '').trim().slice(0, 120),
+        kojeTyp: String(s.kojeTyp || 'M').trim().slice(0, 50),
+        rezervaceId: String(s.rezervaceId || '').trim().slice(0, 128),
+        najemceJmeno: String(s.najemceJmeno || 'Nájemce').trim().slice(0, 200) || 'Nájemce',
+        najemceAdresa: String(s.najemceAdresa || '').trim().slice(0, 300),
+        najemceIco: String(s.najemceIco || '').trim().slice(0, 30),
+        najemceTelefon: String(s.najemceTelefon || '').trim().slice(0, 100),
+        najemceEmail: String(s.najemceEmail || '').trim().slice(0, 200),
+        cipCislo: String(s.cipCislo || '').trim().slice(0, 100),
+        cipPocetKs: String(s.cipPocetKs || '1').trim().slice(0, 50),
+        dobaNajmu: String(s.dobaNajmu || '').trim().slice(0, 200),
+        cenaNajmu: String(s.cenaNajmu || '').trim().slice(0, 200),
+        kauce: String(s.kauce || '5.000,- Kč').trim().slice(0, 100),
+        datumPodpisu: String(s.datumPodpisu || '').trim().slice(0, 50),
+        smsCode: String(s.smsCode || '').trim().slice(0, 50),
+        includeLetterhead: s.includeLetterhead !== false,
+        attachVop: Boolean(s.attachVop),
+        podepsano: Boolean(s.podepsano),
+        podpisBase64: String(s.podpisBase64 || '').slice(0, 300000),
+        stav: String(s.stav || 'Uloženo').trim().slice(0, 50) || 'Uloženo',
+        poznamka: String(s.poznamka || '').trim().slice(0, 2000),
+        vzorSmlouvyJson: String(s.vzorSmlouvyJson || '').slice(0, 120000),
+        vzorVopJson: String(s.vzorVopJson || '').slice(0, 120000),
+        datumVytvoreni: Math.trunc(Number(s.datumVytvoreni || Date.now())),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
 function attachFirebaseListeners(uid) {
     detachFirebaseListeners();
     if (!fbSdk || !fbDb || !uid) return;
@@ -4522,6 +5019,78 @@ function attachFirebaseListeners(uid) {
         }
         markOnline();
     }, onErr('udalosti')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('dokumenty'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                typ: String(x.typ || ''),
+                nazev: String(x.nazev || ''),
+                obsahJson: String(x.obsahJson || ''),
+                upraveno: Boolean(x.upraveno)
+            });
+        });
+        fbKnownIds.dokumenty = ids;
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.dokumenty = list;
+            saveLocal();
+            applyContractTemplateToSheet();
+            renderVopContent();
+            renderSubTabs();
+        }
+        markOnline();
+    }, onErr('dokumenty')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('smlouvy'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                cisloSmlouvy: String(x.cisloSmlouvy || ''),
+                kojeId: String(x.kojeId || ''),
+                kojeOznaceni: String(x.kojeOznaceni || ''),
+                kojeTyp: String(x.kojeTyp || 'M'),
+                rezervaceId: String(x.rezervaceId || ''),
+                najemceJmeno: String(x.najemceJmeno || ''),
+                najemceAdresa: String(x.najemceAdresa || ''),
+                najemceIco: String(x.najemceIco || ''),
+                najemceTelefon: String(x.najemceTelefon || ''),
+                najemceEmail: String(x.najemceEmail || ''),
+                cipCislo: String(x.cipCislo || ''),
+                cipPocetKs: String(x.cipPocetKs || '1'),
+                dobaNajmu: String(x.dobaNajmu || ''),
+                cenaNajmu: String(x.cenaNajmu || ''),
+                kauce: String(x.kauce || '5.000,- Kč'),
+                datumPodpisu: String(x.datumPodpisu || ''),
+                smsCode: String(x.smsCode || ''),
+                includeLetterhead: x.includeLetterhead !== false,
+                attachVop: Boolean(x.attachVop),
+                podepsano: Boolean(x.podepsano),
+                podpisBase64: String(x.podpisBase64 || ''),
+                stav: String(x.stav || 'Uloženo'),
+                poznamka: String(x.poznamka || ''),
+                vzorSmlouvyJson: String(x.vzorSmlouvyJson || ''),
+                vzorVopJson: String(x.vzorVopJson || ''),
+                datumVytvoreni: Number(x.datumVytvoreni || Date.now())
+            });
+        });
+        fbKnownIds.smlouvy = ids;
+        list.sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.smlouvy = list;
+            saveLocal();
+            renderSubTabs();
+            renderSavedContracts();
+        }
+        markOnline();
+    }, onErr('smlouvy')));
 }
 
 function createGoogleProvider() {
@@ -5315,6 +5884,22 @@ async function pushAllLocalToFirestore(showAlert = false) {
             const payload = buildRezervacePayload(r, !isUpdate);
             ops.push(b => isUpdate ? b.update(ref, payload) : b.set(ref, payload));
         }
+        for (const d of (appData.dokumenty || [])) {
+            const id = sanitizeFsId(d.id, 'dok');
+            d.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'dokumenty', id);
+            const isUpdate = fbKnownIds.dokumenty.has(id);
+            const payload = buildDokumentPayload(d, !isUpdate);
+            ops.push(b => isUpdate ? b.update(ref, payload) : b.set(ref, payload));
+        }
+        for (const sm of (appData.smlouvy || [])) {
+            const id = sanitizeFsId(sm.id, 'sml');
+            sm.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'smlouvy', id);
+            const isUpdate = fbKnownIds.smlouvy.has(id);
+            const payload = buildSmlouvaPayload(sm, !isUpdate);
+            ops.push(b => isUpdate ? b.update(ref, payload) : b.set(ref, payload));
+        }
 
         const count = ops.length;
         const CHUNK_SIZE = 350;
@@ -5329,7 +5914,7 @@ async function pushAllLocalToFirestore(showAlert = false) {
         updateSyncInfoText('Synchronizováno s Firebase v ' + nowFmt + ' (' + count + ' záznamů)');
         hideSyncBanner();
         if (showAlert) {
-            alert(`Data byla úspěšně nahrána do Firebase Firestore:\n- ${appData.koje.length} kójí\n- ${appData.sklady.length} skladů\n- ${appData.rezervace.length} zákazníků`);
+            alert(`Data byla úspěšně nahrána do Firebase Firestore:\n- ${appData.koje.length} kójí\n- ${appData.sklady.length} skladů\n- ${appData.rezervace.length} zákazníků\n- ${(appData.smlouvy || []).length} uložených smluv`);
         }
         return true;
     } catch (e) {
@@ -5348,14 +5933,19 @@ async function syncSingleDoc(collectionName, item) {
     if (!fbCurrentUser || !fbSdk || !fbDb || !item) return false;
     try {
         const uid = fbCurrentUser.uid;
-        const prefix = collectionName === 'sklady' ? 'sklad' : (collectionName === 'koje' ? 'koje' : 'rez');
+        const prefixMap = { sklady: 'sklad', koje: 'koje', rezervace: 'rez', dokumenty: 'dok', smlouvy: 'sml' };
+        const prefix = prefixMap[collectionName] || 'doc';
         const id = sanitizeFsId(item.id, prefix);
         item.id = id;
         const ref = fbSdk.doc(fbDb, 'users', uid, collectionName, id);
-        const known = fbKnownIds[collectionName]?.has(id);
-        const buildFn = collectionName === 'sklady'
-            ? buildSkladPayload
-            : (collectionName === 'koje' ? buildKojePayload : buildRezervacePayload);
+        const buildMap = {
+            sklady: buildSkladPayload,
+            koje: buildKojePayload,
+            rezervace: buildRezervacePayload,
+            dokumenty: buildDokumentPayload,
+            smlouvy: buildSmlouvaPayload
+        };
+        const buildFn = buildMap[collectionName] || buildRezervacePayload;
 
         try {
             await fbSdk.updateDoc(ref, buildFn(item, false));
@@ -5435,7 +6025,9 @@ window.addEventListener('DOMContentLoaded', () => {
     toggleContractLetterhead(savedBg !== '0', false);
     const savedVop = localStorage.getItem('minisklady_contract_vop');
     toggleContractVop(savedVop === '1', false);
+    applyContractTemplateToSheet();
     renderVopContent();
+    renderSavedContracts();
     updateContract();
 });
 
@@ -5474,6 +6066,8 @@ function loadLocal() {
                 sortKojeBySysNum(appData.koje);
             }
             if (!Array.isArray(appData.rezervace)) appData.rezervace = [];
+            if (!Array.isArray(appData.dokumenty)) appData.dokumenty = [];
+            if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
             if (localStorage.getItem('minisklady_koje_v219_volne_local') !== '1') {
                 const flippedLocal = applyLocalOccupiedToFree();
                 localStorage.setItem('minisklady_koje_v219_volne_local', '1');
@@ -6070,9 +6664,11 @@ function renderSubTabs() {
     } else if (activeView === 'dashboard') {
         items = [{ key: 'ALL', label: 'STATISTIKY & PŘEHLED', count: appData.koje.length, cls: '' }];
     } else if (activeView === 'smlouva') {
+        const activeVop = getActiveVopTemplate();
         items = [
-            { key: 'ALL', label: 'NÁJEMNÍ SMLOUVA (2 STRANY)', count: null, cls: '' },
-            { key: 'VOP', label: 'VOP (OBCHODNÍ PODMÍNKY)', count: 9, cls: 'green' }
+            { key: 'ALL', label: 'NÁJEMNÍ SMLOUVA', count: null, cls: '' },
+            { key: 'VOP', label: 'VOP (OBCHODNÍ PODMÍNKY)', count: activeVop.sections.length, cls: 'green' },
+            { key: 'SAVED', label: 'ULOŽENÉ SMLOUVY', count: (appData.smlouvy || []).length, cls: 'amber' }
         ];
     } else if (activeView === 'udalosti') {
         items = [{ key: 'ALL', label: 'HISTORIE OPERACÍ', count: appData.udalosti.length, cls: '' }];
@@ -6167,6 +6763,10 @@ function render() {
     renderMapaView();
     renderRezervace();
     renderEvents();
+    if (activeView === 'smlouva') {
+        applyContractTemplateToSheet();
+        renderSmlouvaView();
+    }
     updateBackupBadge();
 }
 
@@ -6361,49 +6961,77 @@ function renderKoje() {
     }
 
     cardsWrap.innerHTML = list.map(k => {
-        const safeImg = safeImageUrl(k.obrazekUri);
+        const photos = normalizeFotografie(k.fotografie, k.obrazekUri);
+        const safeImg = safeImageUrl(photos[0] || k.obrazekUri);
+        const photoCnt = photos.length;
         const safeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
-        const mainTitle = k.obsazeno && k.najemceJmeno
-            ? k.najemceJmeno
-            : (k.stav === 'Oprava' ? 'Kóje v údržbě / opravě' : (k.obsazeno ? 'Obsazeno' : 'Volná kóje — připraveno k pronájmu'));
-        const metaParts = [];
-        metaParts.push('Typ ' + (k.typ || 'M'));
-        if (hasMapPos(k)) metaParts.push(`XY: ${k.mapaX}, ${k.mapaY} (${effectiveMapaSirka(k)}×${effectiveMapaVyska(k)})`);
-        if (k.najemceKontakt) metaParts.push(k.najemceKontakt);
+        const activeTenant = resolveActiveTenantForKoje(k);
+        const matchedRez = findMatchedCustomerForKoje(k);
+        const check = verifyActiveTenant(k.najemci || [], k.najemceJmeno || '', k.stav || 'Volná');
+        const predanoDate = String(check?.activeTenant?.predano || '').trim();
+        const hdrDate = predanoDate || (k.kod ? `#${k.kod}` : '—');
+        const mainTitle = activeTenant
+            ? activeTenant
+            : (k.stav === 'Oprava' ? 'Kóje v údržbě / opravě' : (k.obsazeno ? 'Obsazeno' : 'Volná kóje'));
+        const line2 = k.kod ? `${k.znaceni} • #${k.kod}` : (k.znaceni || 'Kóje');
+        const line3 = k.popis ? `Kóje ${k.typ || 'M'} – ${k.popis}` : `Skladový kontejner typ ${k.typ || 'M'}`;
+        const phone = extractKojePhone(k, matchedRez);
+        const email = extractKojeEmail(k, matchedRez);
+        const contactParts = [phone, email].filter(Boolean);
+        const line4 = contactParts.length ? contactParts.join(' • ') : 'Bez zadaného kontaktu';
+        const line5Parts = [];
+        if (predanoDate) line5Parts.push(`Předáno ${predanoDate}`);
+        if (hasMapPos(k)) line5Parts.push(`Mapa ${k.mapaX}×${k.mapaY}`);
+        if (Array.isArray(k.najemci) && k.najemci.length) line5Parts.push(`Historie: ${k.najemci.length}`);
+        const line5 = line5Parts.length ? line5Parts.join(' • ') : (k.stav === 'Volná' ? 'Připraveno k pronájmu' : `Stav: ${k.stav}`);
 
         return `
-            <div class="p-card">
-                <div class="p-card-hdr">
-                    <span class="p-card-num">#${escapeHtml(k.kod || '---')}</span>
-                    <span class="p-card-code">${escapeHtml(k.znaceni)}</span>
-                    <select class="p-hdr-sel status ${getStavClass(k.stav)}" style="margin-left:auto;" onchange="inlineChangeKojeStav('${safeId}', this.value)" title="Změnit stav">
+            <div class="koje-card">
+                <div class="koje-card-hdr">
+                    <span class="koje-type-sq" title="Velikost kóje">${escapeHtml(k.typ || 'M')}</span>
+                    <span class="koje-mark-pill" title="${escapeHtml(k.znaceni)}">${escapeHtml(k.znaceni)}</span>
+                    <span class="koje-hdr-date" title="${escapeHtml(hdrDate)}">${escapeHtml(hdrDate)}</span>
+                    <select class="koje-hdr-status ${getStavClass(k.stav)}" onchange="inlineChangeKojeStav('${safeId}', this.value)" onclick="event.stopPropagation()" title="Změnit stav">
                         <option value="Volná" ${k.stav==='Volná'?'selected':''}>VOLNÁ</option>
                         <option value="Obsazeno" ${k.stav==='Obsazeno'?'selected':''}>OBSAZENO</option>
                         <option value="Oprava" ${k.stav==='Oprava'?'selected':''}>OPRAVA</option>
                     </select>
                 </div>
-                <div class="p-card-body">
-                    ${safeImg ? `
-                        <div class="p-card-photo" data-img="${escapeHtml(safeImg)}" data-title="Kóje ${escapeHtml(k.znaceni)}" onclick="openLightboxFromEl(this)">
-                            <img src="${escapeHtml(safeImg)}" alt="Foto ${escapeHtml(k.znaceni)}">
-                            <span>Zvětšit</span>
-                        </div>
-                    ` : ''}
-                    <div class="p-card-title" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</div>
-                    <div class="p-card-meta">${escapeHtml(metaParts.join(' • '))}</div>
-                    <div class="p-card-sub" title="${escapeHtml(k.popis || '')}">${escapeHtml(k.popis || ('Kóje ' + k.znaceni))}</div>
+                <div class="koje-card-body" onclick="editKoje('${safeId}')">
+                    <div class="koje-photo-box" ${safeImg ? `data-img="${escapeHtml(safeImg)}" data-title="Kóje ${escapeHtml(k.znaceni)}" onclick="event.stopPropagation();openLightboxFromEl(this)"` : ''}>
+                        ${safeImg
+                            ? `<img src="${escapeHtml(safeImg)}" alt="Foto ${escapeHtml(k.znaceni)}">`
+                            : `<div class="koje-photo-placeholder"><span style="font-size:24px;">📦</span><span>Bez fotky</span></div>`
+                        }
+                        <span class="koje-photo-top-badge" title="${safeImg ? 'Zvětšit fotografii' : 'Skladová kóje'}">${safeImg ? '↻' : '📦'}</span>
+                        ${photoCnt > 0 ? `<span class="koje-photo-count-badge">📷 ${photoCnt}</span>` : ''}
+                    </div>
+                    <div class="koje-info-col">
+                        <div class="koje-info-l1" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</div>
+                        <div class="koje-info-l2" title="${escapeHtml(line2)}">${escapeHtml(line2)}</div>
+                        <div class="koje-info-l3" title="${escapeHtml(line3)}">${escapeHtml(line3)}</div>
+                        <div class="koje-info-l4" title="${escapeHtml(line4)}">${escapeHtml(line4)}</div>
+                        <div class="koje-info-l5" title="${escapeHtml(line5)}">${escapeHtml(line5)}</div>
+                    </div>
                 </div>
-                <div class="p-card-actions">
-                    <button class="c-btn c-btn-detail" onclick="editKoje('${safeId}')">Detail</button>
-                    ${k.obsazeno
-                        ? `<button class="c-btn c-btn-sec" onclick="releaseKoje('${safeId}')">Uvolnit</button>`
-                        : `<button class="c-btn c-btn-sec" onclick="quickAssign('${safeId}')">+ Obsadit</button>`
-                    }
-                    <button class="c-btn c-btn-act" onclick="openContractForKoje('${safeId}')">+ Smlouva</button>
-                    <button class="c-btn c-btn-icon" onclick="openContractForKoje('${safeId}', true)" title="Tisk smlouvy">
-                        <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+                <div class="koje-card-actions">
+                    <button type="button" class="ka-btn ka-mapa" onclick="openKojeOnMap('${safeId}')" title="Zobrazit polohu na mapě areálu">
+                        <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
+                        <span>MAPA</span>
                     </button>
-                    <button class="c-btn c-btn-del" onclick="delKoje('${safeId}')" title="Smazat kóji">&times;</button>
+                    <button type="button" class="ka-btn ka-smlouva" onclick="openContractForKoje('${safeId}')" title="Vytvořit nebo zobrazit smlouvu">
+                        <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
+                        <span>SMLOUVA</span>
+                    </button>
+                    <button type="button" class="ka-btn ka-wa" onclick="openKojeWhatsApp('${safeId}')" title="Napsat nájemci na WhatsApp">
+                        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
+                        <span>WhatsApp</span>
+                    </button>
+                    <button type="button" class="ka-btn ka-email" onclick="openKojeEmail('${safeId}')" title="Odeslat e-mail nájemci">
+                        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
+                        <span>EMAIL</span>
+                    </button>
+                    <button type="button" class="ka-btn ka-del" onclick="delKoje('${safeId}')" title="Smazat kóji">&times;</button>
                 </div>
             </div>
         `;
@@ -6431,6 +7059,73 @@ function renderKoje() {
             </tr>
         `;
     }).join('');
+}
+
+function findMatchedCustomerForKoje(k) {
+    if (!k) return null;
+    const activeName = normalizePersonKey(resolveActiveTenantForKoje(k) || k.najemceJmeno);
+    if (!activeName) return null;
+    return (appData.rezervace || []).find(r => normalizePersonKey(r.jmeno) === activeName) || null;
+}
+
+function extractKojePhone(k, matchedRez) {
+    const rawRez = String(matchedRez?.telefon || '').trim();
+    if (rawRez) return rawRez;
+    const contact = String(k?.najemceKontakt || '').trim();
+    if (!contact) return '';
+    const m = contact.match(/(\+?\d[\d\s\-]{7,}\d)/);
+    return m ? m[1].trim() : (!contact.includes('@') ? contact : '');
+}
+
+function extractKojeEmail(k, matchedRez) {
+    const rawRez = String(matchedRez?.email || '').trim();
+    if (rawRez) return rawRez;
+    const contact = String(k?.najemceKontakt || '').trim();
+    if (!contact) return '';
+    const m = contact.match(/[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}/);
+    return m ? m[0].trim() : '';
+}
+
+function formatWaNumber(rawPhone) {
+    const digits = String(rawPhone || '').replace(/\D/g, '');
+    if (digits.length === 9) return '420' + digits;
+    if (digits.startsWith('00') && digits.length > 10) return digits.slice(2);
+    return digits;
+}
+
+function openKojeOnMap(kojeId) {
+    areaMapSelectedId = kojeId;
+    switchView('mapa');
+    setTimeout(() => {
+        const el = document.querySelector(`.area-unit[data-id="${kojeId}"]`);
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    }, 120);
+}
+
+function openKojeWhatsApp(kojeId) {
+    const k = (appData.koje || []).find(x => x.id === kojeId);
+    if (!k) return;
+    const rez = findMatchedCustomerForKoje(k);
+    const phone = extractKojePhone(k, rez);
+    const waDigits = formatWaNumber(phone);
+    if (!waDigits) {
+        alert(`Kóje ${k.znaceni} nemá zadané telefonní číslo nájemce. Otevřete detail kóje nebo zákazníka a doplňte kontakt.`);
+        return;
+    }
+    const unitLabel = k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni;
+    const msg = `Dobrý den, píšeme z MiniSklady Ostrava ohledně kóje ${unitLabel}.`;
+    window.open(`https://wa.me/${waDigits}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+}
+
+function openKojeEmail(kojeId) {
+    const k = (appData.koje || []).find(x => x.id === kojeId);
+    if (!k) return;
+    const rez = findMatchedCustomerForKoje(k);
+    const email = extractKojeEmail(k, rez);
+    const unitLabel = k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni;
+    const subject = `MiniSklady Ostrava – kóje ${unitLabel}`;
+    const body = `Dobrý den,\n\nkontaktujeme Vás ohledně pronájmu kóje ${unitLabel}.\n\nS pozdravem,\nmini SKLADY, s.r.o.\n+420 608 813 484 | sliva@minisklady.cz`;
+    window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 /* ===== RENDER INTERACTIVE MAPA AREÁLU (XY AXES, SCALE 200) ===== */
@@ -8074,13 +8769,374 @@ const VOP_SECTIONS = [
     }
 ];
 
+const DOC_ID_CONTRACT_TEMPLATE = "vzor_smlouvy";
+const DOC_ID_VOP_TEMPLATE = "vzor_vop";
+
+const DEFAULT_CONTRACT_TEMPLATE = Object.freeze({
+    headerTitle: "SMLOUVA O PRONÁJMU",
+    headerSubtitle: "(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)",
+    headerLaw: "uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.",
+    landlordLines: [
+        "mini SKLADY, s.r.o.",
+        "Zast. Přemysl Slíva",
+        "Ul.Pavlovova 2701/50",
+        "700 30 Ostrava Zábřeh",
+        "IČ : 08678669   DIČ : CZ08678669",
+        "Mob. : +420 608 813 484",
+        "Mail : sliva@minisklady.cz",
+        "banka : 290955517/0300 ČSOB"
+    ],
+    article1Title: "1. PŘEDMĚT NÁJMU",
+    article1P1: "Předmětem této smlouvy je pronájem materiálových kontejnerů ve vlastnictví pronajímatele za účelem uložení movitých věcí nájemce, a to ve velikosti a počtu kusů, jak je uvedeno níže v čl. 2 této smlouvy (dále též jen souhrnně „předmět nájmu“).",
+    article1P2Template: "Nájemce potvrzuje, že předmět nájmu způsobilý řádného užívání dle této smlouvy mu byl pronajímatelem předán k užívání při uzavření této smlouvy, současně byl nájemci předán universální přístupový čip do areálu Minisklady, a to v počtu ks: {CIP_KS} ks",
+    article2Title: "2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE",
+    article2P1: "Výše nájemného za užívání předmětu nájmu po níže uvedenou dobu nájmu je sjednáno následovně:",
+    article2P2Template: "Smluvní strany sjednávají kauci následovně: Kauce – {KAUCE}",
+    article3Title: "3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN",
+    article3Paragraphs: [
+        "Veškerá práva a povinnosti smluvních stran výslovně neuvedená v této smlouvě, včetně způsobů ukončení nájemního vztahu, sankčních ujednání a ujednání o zajištění a utvrzení dluhu se řídí Všeobecnými obchodními podmínkami pronajímatele (VOP), jež jsou nájemci přístupné v sídle pronajímatele a dále na internetových stránkách pronajímatele www.minisklady-ostrava.cz, při zadání hesla. Nájemce prohlašuje, že obsah VOP je mu znám, když s VOP se seznámil před uzavřením této smlouvy, a všechna ustanovení VOP výslovně přijímá, což stvrzuje níže svým podpisem na této smlouvě. Současně nájemce potvrzuje, že se seznámil s Požárním řádem, který se v areálu pronajímatele zavazuje dodržovat.",
+        "S odkazem na ustanovení §1753 NOZ pronajímatel výslovně upozorňuje nájemce na následující ustanovení VOP kde jsou uvedena pravidla pro užívání bezpečnostního systému areálu Minisklady, jež je nájemce povinen dodržovat.\nDále dle VOP jsou podrobně uvedeny povinnosti nájemce, včetně uvedení věcí, jež nesmí být nájemcem do předmětu nájmu ukládány.\nJsou zde uvedeny způsoby ukončení nájmu a řádný postup předání kontejneru pronajímateli při ukončení nájmu, včetně práva pronajímatele vlastními silami otevřít kontejner, nebude-li mu řádně předán.\nNájemce níže podpisem na této smlouvě potvrzuje, že byl pronajímatelem na předmětná ujednání VOP výslovně upozorněn, byl podrobně seznámen s jejich obsahem, byly mu vysvětleny veškeré důsledky a dopady předmětných ustanovení na práva a povinnosti nájemce, přičemž nájemce podpisem na této smlouvě předmětná ustanovení VOP výslovně přijímá.",
+        "Smluvní strany výslovně sjednávají, že místně příslušným soudem prvního stupně pro řešení sporů vyplývajících z této Smlouvy je obecný soud Pronajímatele."
+    ],
+    article4Title: "4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE",
+    article4Paragraphs: [
+        "Smluvní strany sjednávají, že pronajímatel má zadržovací právo k věcem uloženým v pronajatém kontejneru dle této smlouvy, přičemž předmětné věci je pronajímatel oprávněn ze své vůle zadržet k zajištění jakéhokoliv splatného dluhu nájemce z titulu této smlouvy a VOP. Zadržovací právo pronajímatel vykoná tak, že nevydá uložené věci nájemci, ať již v průběhu trvání nájemního vztahu a/nebo při ukončení trvání nájemního vztahu při vyklízení kontejneru a/nebo po ukončení trvání nájemního vztahu, kdy nevydá uložené věci nájemci, má-li nájemce splatný dluh vůči pronajímateli i po ukončení trvání nájmu. Způsob a forma doručení oznámení o uplatnění zadržovacího práva a dalších písemností týkajících se uplatnění a výkonu zadržovacích práv dle tohoto ustanovení smlouvy jsou stanoveny v ust. čl. 8 odst. 6 VOP, přičemž nájemce toto ustanovení VOP výslovně přijímá, což stvrzuje níže podpisem na této smlouvě.",
+        "Smluvní strany tímto sjednávají, že pronajímatel může uspokojit svůj splatný dluh z výtěžku zpeněžení zadržených věcí, přičemž smluvní strany výslovně sjednávají možnost pronajímatele zpeněžit zadržené věci dle uvážení pronajímatele formou jejich přímého prodeje (zejména přímý prodej případným zájemcům, prodej na inzerát či prodej do bazaru apod.), pronajímatel se též může rozhodnout prodat věci formou soukromé dražby či aukce, a to i elektronické, či jakýmkoliv jiným vhodným způsobem dle uvážení pronajímatele. Smluvní strany výslovně sjednávají, že nebude-li mít o koupi předmětných věcí nikdo zájem za jejich obvyklou cenu, a to i přes jejich opakovanou nabídku (např. formou inzerátu na internetu opakujícího se alespoň třikrát v průběhu dvou kalendářních týdnů), pak je pronajímatel oprávněn prodat věci hromadně jak stojí a leží za symbolickou částku (nejméně však 100,- Kč), najde-li se za takovou symbolickou částku kupec. Pronajímatel může zadržené věci zpeněžit nejdříve po uplynutí 30 - ti dnů poté, co započetí výkonu zadržovacího práva nájemci oznámil v souladu s VOP. Bude-li výtěžek zpeněžení zadržených věcí převyšovat uspokojené splatné dluhy pronajímatele, je pronajímatel povinen zbývající část výtěžku vydat nájemci."
+    ],
+    article5Title: "5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ",
+    article5Paragraphs: [
+        "Nájemce níže podpisem na této smlouvě uděluje pronajímateli výslovný souhlas, aby pronajímatel shromažďoval, zpracovával, případně předával osobní údaje nájemce (a to jak v listinné, tak i elektronické formě), v následujícím rozsahu: titul, jméno, příjmení, adresa trvalého bydliště, datum narození, telefonní číslo, e-mailová adresa, IP adresa, k následujícímu účelu: evidence pronajímatele v souvislosti s plněním smluvních stran dle této smlouvy, dále pak účetní a daňová evidence, případně evidence za účelem dokazování při vymáhání nároků z této smlouvy, a to po následující dobu: vždy zásadně po celou dobu trvání tohoto nájemního vztahu a dále pak po dobu 3 let ode dne ukončení nájemního vztahu dle této smlouvy.",
+        "Nájemce dále níže svým podpisem na této smlouvě uděluje pronajímateli výslovný souhlas s pořizováním obrazového a zvukově-obrazového záznamu pořizovaného pronajímatelem pomocí kamerového systému umístěného v prostoru areálu MiniSklady a to za účelem zajištění bezpečnosti nájemců a kontroly a ochrany majetku nájemců a pronajímatele v areálu Minisklady, dále též za účelem případného použití záznamů z takového kamerového systému v případě řešení případných přestupků či trestné činnosti ze strany správních či policejních orgánů ČR, a to na následující dobu: pořizování záznamů ve vztahu k nájemci po celou dobu trvání nájemního vztahu, použití záznamů z kamerového systému k výše uvedeným účelům po celou dobu jejich uchování, tj. po dobu nejméně 15 dnů ode dne jejich pořízení.",
+        "Nájemce potvrzuje, že byl poučen o svých právech a povinnostech vztahujících se k ochraně osobních údajů v souladu s právními předpisy účinnými ke dni uzavření této smlouvy, zejména pak byl poučen o svém právu tento souhlas kdykoli odvolat, a to i bez udání důvodů – a to doručením takového sdělení o odvolání souhlasu prostřednictvím listinné podoby na adresu pronajímatele či elektronicky formou na e-mail pronajímatele uvedené v záhlaví této smlouvy."
+    ],
+    article6Title: "6. ZÁVĚREČNÁ USTANOVENÍ",
+    article6Paragraphs: [
+        "Není-li ujednáno jinak, řídí se tento závazkový vztah VOP a příslušnými ustanoveními zákona 89/2012 Sb., občanského zákoníku.",
+        "Smluvní strany jednaly o obsahu smlouvy, přičemž nájemce potvrzuje, že tato smlouva není tzv. formulářovou smlouvou a nájemci byla dána možnost k jednáním o úpravě jejího znění, včetně možnosti vyloučení, resp. modifikace některých ustanovení VOP, přičemž výsledné znění této smlouvy je vyjádřením svobodné vůle obou smluvních stran, což strany stvrzují níže svými podpisy.",
+        "Nájemci s bydlištěm na obecním úřadě jsou z možnosti pronájmu vyloučení 100 % - bez výjimek.",
+        "Nájemce je povinen v pronajaté kóji pravidelně větrat. Vznik plísní z titulu špatné cirkulace vzduchu v uzavřeném prostoru není považován za pojistnou událost."
+    ]
+});
+
+let editingContractId = '';
+
+function splitParagraphBlocks(raw) {
+    return String(raw || '').split(/\r?\n\s*\r?\n/).map(s => s.trim()).filter(Boolean);
+}
+
+function getActiveContractTemplate() {
+    const doc = (appData.dokumenty || []).find(d => d.id === DOC_ID_CONTRACT_TEMPLATE);
+    if (doc && doc.obsahJson) {
+        try {
+            const p = JSON.parse(doc.obsahJson);
+            return {
+                headerTitle: String(p.headerTitle || DEFAULT_CONTRACT_TEMPLATE.headerTitle),
+                headerSubtitle: String(p.headerSubtitle || DEFAULT_CONTRACT_TEMPLATE.headerSubtitle),
+                headerLaw: String(p.headerLaw || DEFAULT_CONTRACT_TEMPLATE.headerLaw),
+                landlordLines: Array.isArray(p.landlordLines) && p.landlordLines.length ? p.landlordLines.map(String) : [...DEFAULT_CONTRACT_TEMPLATE.landlordLines],
+                article1Title: String(p.article1Title || DEFAULT_CONTRACT_TEMPLATE.article1Title),
+                article1P1: String(p.article1P1 || DEFAULT_CONTRACT_TEMPLATE.article1P1),
+                article1P2Template: String(p.article1P2Template || DEFAULT_CONTRACT_TEMPLATE.article1P2Template),
+                article2Title: String(p.article2Title || DEFAULT_CONTRACT_TEMPLATE.article2Title),
+                article2P1: String(p.article2P1 || DEFAULT_CONTRACT_TEMPLATE.article2P1),
+                article2P2Template: String(p.article2P2Template || DEFAULT_CONTRACT_TEMPLATE.article2P2Template),
+                article3Title: String(p.article3Title || DEFAULT_CONTRACT_TEMPLATE.article3Title),
+                article3Paragraphs: Array.isArray(p.article3Paragraphs) && p.article3Paragraphs.length ? p.article3Paragraphs.map(String) : [...DEFAULT_CONTRACT_TEMPLATE.article3Paragraphs],
+                article4Title: String(p.article4Title || DEFAULT_CONTRACT_TEMPLATE.article4Title),
+                article4Paragraphs: Array.isArray(p.article4Paragraphs) && p.article4Paragraphs.length ? p.article4Paragraphs.map(String) : [...DEFAULT_CONTRACT_TEMPLATE.article4Paragraphs],
+                article5Title: String(p.article5Title || DEFAULT_CONTRACT_TEMPLATE.article5Title),
+                article5Paragraphs: Array.isArray(p.article5Paragraphs) && p.article5Paragraphs.length ? p.article5Paragraphs.map(String) : [...DEFAULT_CONTRACT_TEMPLATE.article5Paragraphs],
+                article6Title: String(p.article6Title || DEFAULT_CONTRACT_TEMPLATE.article6Title),
+                article6Paragraphs: Array.isArray(p.article6Paragraphs) && p.article6Paragraphs.length ? p.article6Paragraphs.map(String) : [...DEFAULT_CONTRACT_TEMPLATE.article6Paragraphs],
+                isCustomized: Boolean(doc.upraveno)
+            };
+        } catch (_) {}
+    }
+    return {
+        ...DEFAULT_CONTRACT_TEMPLATE,
+        landlordLines: [...DEFAULT_CONTRACT_TEMPLATE.landlordLines],
+        article3Paragraphs: [...DEFAULT_CONTRACT_TEMPLATE.article3Paragraphs],
+        article4Paragraphs: [...DEFAULT_CONTRACT_TEMPLATE.article4Paragraphs],
+        article5Paragraphs: [...DEFAULT_CONTRACT_TEMPLATE.article5Paragraphs],
+        article6Paragraphs: [...DEFAULT_CONTRACT_TEMPLATE.article6Paragraphs],
+        isCustomized: false
+    };
+}
+
+function getActiveVopTemplate() {
+    const doc = (appData.dokumenty || []).find(d => d.id === DOC_ID_VOP_TEMPLATE);
+    if (doc && doc.obsahJson) {
+        try {
+            const p = JSON.parse(doc.obsahJson);
+            const secs = Array.isArray(p.sections) && p.sections.length
+                ? p.sections.map((s, idx) => ({
+                    id: String(s?.id || ('vop_' + (idx + 1))),
+                    title: String(s?.title || ''),
+                    paragraphs: Array.isArray(s?.paragraphs) ? s.paragraphs.map(String) : []
+                }))
+                : VOP_SECTIONS;
+            return {
+                title: String(p.title || VOP_META.title),
+                subtitle: String(p.subtitle || VOP_META.subtitle),
+                website: String(p.website || VOP_META.website),
+                effectiveDate: String(p.effectiveDate || VOP_META.effectiveDate),
+                sections: secs,
+                isCustomized: Boolean(doc.upraveno)
+            };
+        } catch (_) {}
+    }
+    return {
+        title: VOP_META.title,
+        subtitle: VOP_META.subtitle,
+        website: VOP_META.website,
+        effectiveDate: VOP_META.effectiveDate,
+        sections: VOP_SECTIONS.map(s => ({ id: s.id, title: s.title, paragraphs: [...s.paragraphs] })),
+        isCustomized: false
+    };
+}
+
+function formatTextWithBreaks(text) {
+    return escapeHtml(text).replace(/\r?\n/g, '<br>');
+}
+
+function applyContractTemplateToSheet() {
+    const tpl = getActiveContractTemplate();
+    const badge = document.getElementById('contractCustomBadge');
+    if (badge) badge.classList.toggle('hidden', !tpl.isCustomized);
+
+    const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setTxt('cntHdrTitle', tpl.headerTitle);
+    setTxt('cntHdrSubtitle', tpl.headerSubtitle);
+    setTxt('cntHdrLaw', tpl.headerLaw);
+    setTxt('cntArt1Title', tpl.article1Title);
+    setTxt('cntArt1P1', tpl.article1P1);
+    setTxt('cntArt2Title', tpl.article2Title);
+    setTxt('cntArt2P1', tpl.article2P1);
+    setTxt('cntArt3Title', tpl.article3Title);
+    setTxt('cntArt4Title', tpl.article4Title);
+    setTxt('cntArt5Title', tpl.article5Title);
+    setTxt('cntArt6Title', tpl.article6Title);
+
+    const llEl = document.getElementById('cntLandlordBlock');
+    if (llEl) {
+        llEl.innerHTML = tpl.landlordLines.map((line, idx) => {
+            const style = idx === 0 ? 'font-weight:700;' : (idx === 4 ? 'margin-top:6px;' : '');
+            return `<div${style ? ` style="${style}"` : ''}>${escapeHtml(line)}</div>`;
+        }).join('');
+    }
+
+    const a1p2El = document.getElementById('cntArt1P2');
+    if (a1p2El) {
+        const cipKs = (document.getElementById('smlouvaCipKs')?.value || '1').trim() || '…';
+        a1p2El.innerHTML = formatTextWithBreaks(tpl.article1P2Template).replace(/\{CIP_KS\}/g, `<strong id="cntCipKs">${escapeHtml(cipKs)}</strong>`);
+    }
+    const a2p2El = document.getElementById('cntArt2P2');
+    if (a2p2El) {
+        const kauce = (document.getElementById('smlouvaKauce')?.value || '5.000,- Kč').trim();
+        a2p2El.innerHTML = formatTextWithBreaks(tpl.article2P2Template).replace(/\{KAUCE\}/g, `<span id="cntKauce">${escapeHtml(kauce)}</span>`);
+    }
+
+    const renderList = (id, paras) => {
+        const ol = document.getElementById(id);
+        if (!ol) return;
+        ol.innerHTML = (paras || []).map(p => `<li>${formatTextWithBreaks(p)}</li>`).join('');
+    };
+    renderList('cntArt3List', tpl.article3Paragraphs);
+    renderList('cntArt4List', tpl.article4Paragraphs);
+    renderList('cntArt5List', tpl.article5Paragraphs);
+    renderList('cntArt6List', tpl.article6Paragraphs);
+}
+
+function openContractTemplateEditor() {
+    const tpl = getActiveContractTemplate();
+    document.getElementById('tplCntTitle').value = tpl.headerTitle;
+    document.getElementById('tplCntSubtitle').value = tpl.headerSubtitle;
+    document.getElementById('tplCntLaw').value = tpl.headerLaw;
+    document.getElementById('tplCntLandlord').value = tpl.landlordLines.join('\n');
+    document.getElementById('tplCntA1Title').value = tpl.article1Title;
+    document.getElementById('tplCntA1P1').value = tpl.article1P1;
+    document.getElementById('tplCntA1P2').value = tpl.article1P2Template;
+    document.getElementById('tplCntA2Title').value = tpl.article2Title;
+    document.getElementById('tplCntA2P1').value = tpl.article2P1;
+    document.getElementById('tplCntA2P2').value = tpl.article2P2Template;
+    document.getElementById('tplCntA3Title').value = tpl.article3Title;
+    document.getElementById('tplCntA3Paras').value = tpl.article3Paragraphs.join('\n\n');
+    document.getElementById('tplCntA4Title').value = tpl.article4Title;
+    document.getElementById('tplCntA4Paras').value = tpl.article4Paragraphs.join('\n\n');
+    document.getElementById('tplCntA5Title').value = tpl.article5Title;
+    document.getElementById('tplCntA5Paras').value = tpl.article5Paragraphs.join('\n\n');
+    document.getElementById('tplCntA6Title').value = tpl.article6Title;
+    document.getElementById('tplCntA6Paras').value = tpl.article6Paragraphs.join('\n\n');
+    openModal('modalEditContractTemplate');
+}
+
+async function saveContractTemplateFromModal() {
+    const payloadObj = {
+        headerTitle: document.getElementById('tplCntTitle').value.trim() || DEFAULT_CONTRACT_TEMPLATE.headerTitle,
+        headerSubtitle: document.getElementById('tplCntSubtitle').value.trim(),
+        headerLaw: document.getElementById('tplCntLaw').value.trim(),
+        landlordLines: document.getElementById('tplCntLandlord').value.split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        article1Title: document.getElementById('tplCntA1Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article1Title,
+        article1P1: document.getElementById('tplCntA1P1').value.trim(),
+        article1P2Template: document.getElementById('tplCntA1P2').value.trim(),
+        article2Title: document.getElementById('tplCntA2Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article2Title,
+        article2P1: document.getElementById('tplCntA2P1').value.trim(),
+        article2P2Template: document.getElementById('tplCntA2P2').value.trim(),
+        article3Title: document.getElementById('tplCntA3Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article3Title,
+        article3Paragraphs: splitParagraphBlocks(document.getElementById('tplCntA3Paras').value),
+        article4Title: document.getElementById('tplCntA4Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article4Title,
+        article4Paragraphs: splitParagraphBlocks(document.getElementById('tplCntA4Paras').value),
+        article5Title: document.getElementById('tplCntA5Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article5Title,
+        article5Paragraphs: splitParagraphBlocks(document.getElementById('tplCntA5Paras').value),
+        article6Title: document.getElementById('tplCntA6Title').value.trim() || DEFAULT_CONTRACT_TEMPLATE.article6Title,
+        article6Paragraphs: splitParagraphBlocks(document.getElementById('tplCntA6Paras').value)
+    };
+    const doc = {
+        id: DOC_ID_CONTRACT_TEMPLATE,
+        typ: 'smlouva',
+        nazev: 'Vzor nájemní smlouvy',
+        obsahJson: JSON.stringify(payloadObj),
+        upraveno: true
+    };
+    if (!Array.isArray(appData.dokumenty)) appData.dokumenty = [];
+    const idx = appData.dokumenty.findIndex(d => d.id === DOC_ID_CONTRACT_TEMPLATE);
+    if (idx >= 0) appData.dokumenty[idx] = doc; else appData.dokumenty.push(doc);
+    saveLocal();
+    await syncSingleDoc('dokumenty', doc);
+    applyContractTemplateToSheet();
+    updateContract();
+    closeModal('modalEditContractTemplate');
+    logAction("Šablona", "Upraven vzor nájemní smlouvy", currentPcActor());
+}
+
+async function resetContractTemplate() {
+    if (!confirm('Obnovit oficiální výchozí vzor nájemní smlouvy MiniSklady Ostrava?')) return;
+    appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_CONTRACT_TEMPLATE);
+    saveLocal();
+    await deleteFirestoreDoc('dokumenty', DOC_ID_CONTRACT_TEMPLATE);
+    applyContractTemplateToSheet();
+    updateContract();
+    closeModal('modalEditContractTemplate');
+    logAction("Šablona", "Obnoven výchozí vzor nájemní smlouvy", currentPcActor());
+}
+
+let vopEditorDraftSections = [];
+
+function renderVopEditorSections() {
+    const container = document.getElementById('tplVopSectionsContainer');
+    if (!container) return;
+    container.innerHTML = vopEditorDraftSections.map((sec, idx) => `
+        <div class="tpl-editor-sec" data-vop-idx="${idx}">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                <label style="margin:0;">Článek ${idx + 1} – Nadpis</label>
+                ${vopEditorDraftSections.length > 1 ? `<button type="button" class="btn btn-danger btn-sm" onclick="removeVopEditorSection(${idx})">Odstranit</button>` : ''}
+            </div>
+            <input type="text" class="vop-ed-title" value="${escapeHtml(sec.title)}">
+            <label style="margin-top:6px;">Odstavce (oddělte prázdným řádkem)</label>
+            <textarea class="vop-ed-paras" style="min-height:110px;">${escapeHtml((sec.paragraphs || []).join('\n\n'))}</textarea>
+        </div>
+    `).join('');
+}
+
+function captureVopEditorDraftFromDom() {
+    const nodes = document.querySelectorAll('#tplVopSectionsContainer .tpl-editor-sec');
+    if (!nodes.length) return;
+    vopEditorDraftSections = Array.from(nodes).map((node, idx) => ({
+        id: vopEditorDraftSections[idx]?.id || ('vop_' + (idx + 1)),
+        title: node.querySelector('.vop-ed-title')?.value || '',
+        paragraphs: splitParagraphBlocks(node.querySelector('.vop-ed-paras')?.value || '')
+    }));
+}
+
+function openVopTemplateEditor() {
+    const vop = getActiveVopTemplate();
+    document.getElementById('tplVopTitle').value = vop.title;
+    document.getElementById('tplVopSubtitle').value = vop.subtitle;
+    document.getElementById('tplVopWebsite').value = vop.website;
+    document.getElementById('tplVopEffective').value = vop.effectiveDate;
+    vopEditorDraftSections = vop.sections.map(s => ({ id: s.id, title: s.title, paragraphs: [...s.paragraphs] }));
+    renderVopEditorSections();
+    openModal('modalEditVopTemplate');
+}
+
+function addVopEditorSection() {
+    captureVopEditorDraftFromDom();
+    vopEditorDraftSections.push({
+        id: 'vop_' + (vopEditorDraftSections.length + 1),
+        title: `${vopEditorDraftSections.length + 1}. NOVÝ ČLÁNEK`,
+        paragraphs: ['1. Text nového ustanovení...']
+    });
+    renderVopEditorSections();
+}
+
+function removeVopEditorSection(idx) {
+    captureVopEditorDraftFromDom();
+    if (vopEditorDraftSections.length <= 1) return;
+    vopEditorDraftSections.splice(idx, 1);
+    renderVopEditorSections();
+}
+
+async function saveVopTemplateFromModal() {
+    captureVopEditorDraftFromDom();
+    const cleanedSections = vopEditorDraftSections
+        .map((s, idx) => ({
+            id: s.id || ('vop_' + (idx + 1)),
+            title: String(s.title || '').trim() || `Článek ${idx + 1}`,
+            paragraphs: (s.paragraphs || []).map(p => p.trim()).filter(Boolean)
+        }))
+        .filter(s => s.title || s.paragraphs.length);
+    if (!cleanedSections.length) return alert('VOP musí obsahovat alespoň jeden článek.');
+
+    const payloadObj = {
+        title: document.getElementById('tplVopTitle').value.trim() || VOP_META.title,
+        subtitle: document.getElementById('tplVopSubtitle').value.trim() || VOP_META.subtitle,
+        website: document.getElementById('tplVopWebsite').value.trim() || VOP_META.website,
+        effectiveDate: document.getElementById('tplVopEffective').value.trim() || VOP_META.effectiveDate,
+        sections: cleanedSections
+    };
+    const doc = {
+        id: DOC_ID_VOP_TEMPLATE,
+        typ: 'vop',
+        nazev: 'Všeobecné obchodní podmínky (VOP)',
+        obsahJson: JSON.stringify(payloadObj),
+        upraveno: true
+    };
+    if (!Array.isArray(appData.dokumenty)) appData.dokumenty = [];
+    const idx = appData.dokumenty.findIndex(d => d.id === DOC_ID_VOP_TEMPLATE);
+    if (idx >= 0) appData.dokumenty[idx] = doc; else appData.dokumenty.push(doc);
+    saveLocal();
+    await syncSingleDoc('dokumenty', doc);
+    renderVopContent();
+    renderSubTabs();
+    closeModal('modalEditVopTemplate');
+    logAction("Šablona", `Upraveny VOP (${cleanedSections.length} článků)`, currentPcActor());
+}
+
+async function resetVopTemplate() {
+    if (!confirm('Obnovit oficiální znění Všeobecných obchodních podmínek (VOP)?')) return;
+    appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_VOP_TEMPLATE);
+    saveLocal();
+    await deleteFirestoreDoc('dokumenty', DOC_ID_VOP_TEMPLATE);
+    renderVopContent();
+    renderSubTabs();
+    closeModal('modalEditVopTemplate');
+    logAction("Šablona", "Obnoveno oficiální znění VOP", currentPcActor());
+}
+
 function renderVopContent() {
     const readerEl = document.getElementById('vopReaderContent');
     const appendixEl = document.getElementById('contractVopAppendix');
+    const vop = getActiveVopTemplate();
+    const badge = document.getElementById('vopCustomBadge');
+    if (badge) badge.classList.toggle('hidden', !vop.isCustomized);
+    const subEl = document.getElementById('vopPaneSubtitle');
+    if (subEl) {
+        subEl.textContent = `${vop.isCustomized ? 'Upravené znění' : 'Oficiální znění (9 stran PDF)'} • ${vop.sections.length} článků • Účinné od ${vop.effectiveDate} • ${vop.website}`;
+    }
     const q = (document.getElementById('vopSearchInput')?.value || '').trim().toLowerCase();
 
     if (readerEl) {
-        const filtered = VOP_SECTIONS.filter(sec => {
+        const filtered = vop.sections.filter(sec => {
             if (!q) return true;
             return sec.title.toLowerCase().includes(q) ||
                 sec.paragraphs.some(p => p.toLowerCase().includes(q));
@@ -8088,8 +9144,8 @@ function renderVopContent() {
         readerEl.innerHTML = filtered.length
             ? filtered.map(sec => `
                 <article class="vop-section-card">
-                    <h4 class="vop-section-title">${escHtml(sec.title)}</h4>
-                    ${sec.paragraphs.map(p => `<p class="vop-section-p">${escHtml(p)}</p>`).join('')}
+                    <h4 class="vop-section-title">${escapeHtml(sec.title)}</h4>
+                    ${sec.paragraphs.map(p => `<p class="vop-section-p">${formatTextWithBreaks(p)}</p>`).join('')}
                 </article>
             `).join('')
             : '<div class="empty-box">Zadanému výrazu neodpovídá žádný článek VOP.</div>';
@@ -8098,14 +9154,14 @@ function renderVopContent() {
     if (appendixEl) {
         appendixEl.innerHTML = `
             <div class="contract-vop-head">
-                <h2>${escHtml(VOP_META.title)}</h2>
-                <div class="sub">${escHtml(VOP_META.subtitle)}</div>
-                <div class="meta">Příloha k Nájemní smlouvě • Účinné od ${escHtml(VOP_META.effectiveDate)} • ${escHtml(VOP_META.website)}</div>
+                <h2>${escapeHtml(vop.title)}</h2>
+                <div class="sub">${escapeHtml(vop.subtitle)}</div>
+                <div class="meta">Příloha k Nájemní smlouvě • Účinné od ${escapeHtml(vop.effectiveDate)} • ${escapeHtml(vop.website)}</div>
             </div>
-            ${VOP_SECTIONS.map(sec => `
+            ${vop.sections.map(sec => `
                 <div class="contract-vop-sec">
-                    <h4>${escHtml(sec.title)}</h4>
-                    ${sec.paragraphs.map(p => `<p>${escHtml(p)}</p>`).join('')}
+                    <h4>${escapeHtml(sec.title)}</h4>
+                    ${sec.paragraphs.map(p => `<p>${formatTextWithBreaks(p)}</p>`).join('')}
                 </div>
             `).join('')}
         `;
@@ -8116,9 +9172,216 @@ function renderSmlouvaView() {
     const sub = activeSubTab.smlouva || 'ALL';
     const contractPane = document.getElementById('smlouvaContractPane');
     const vopPane = document.getElementById('smlouvaVopPane');
-    if (contractPane) contractPane.classList.toggle('hidden', sub === 'VOP');
+    const savedPane = document.getElementById('smlouvaSavedPane');
+    if (contractPane) contractPane.classList.toggle('hidden', sub !== 'ALL');
     if (vopPane) vopPane.classList.toggle('hidden', sub !== 'VOP');
-    if (!document.getElementById('vopReaderContent')?.innerHTML) renderVopContent();
+    if (savedPane) savedPane.classList.toggle('hidden', sub !== 'SAVED');
+    if (sub === 'VOP') renderVopContent();
+    if (sub === 'SAVED') renderSavedContracts();
+    if (sub === 'ALL') applyContractTemplateToSheet();
+}
+
+function generateContractNumber() {
+    const now = new Date();
+    const y = now.getFullYear();
+    const existing = (appData.smlouvy || []).filter(s => String(s.cisloSmlouvy || '').startsWith(`SML-${y}-`));
+    const nextNum = existing.length + 1;
+    return `SML-${y}-${String(nextNum).padStart(3, '0')}`;
+}
+
+function isSigPadBlank() {
+    const c = document.getElementById('sigPad');
+    if (!c) return true;
+    const ctx = c.getContext('2d');
+    const data = ctx.getImageData(0, 0, c.width, c.height).data;
+    for (let i = 3; i < data.length; i += 4) {
+        if (data[i] !== 0) return false;
+    }
+    return true;
+}
+
+function getSigPadBase64() {
+    if (isSigPadBlank()) return '';
+    const c = document.getElementById('sigPad');
+    if (!c) return '';
+    try { return c.toDataURL('image/png'); } catch (_) { return ''; }
+}
+
+function loadSigPadFromBase64(b64) {
+    clearSig();
+    if (!b64) return;
+    const c = document.getElementById('sigPad');
+    if (!c) return;
+    const img = new Image();
+    img.onload = () => {
+        const ctx = c.getContext('2d');
+        ctx.clearRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+    };
+    img.src = b64.startsWith('data:image/') ? b64 : ('data:image/png;base64,' + b64);
+}
+
+async function saveCurrentContractSnapshot(showToast = false, statusOverride = '') {
+    const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+    const k = (appData.koje || []).find(x => x.id === kId) || null;
+    const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
+    let r = zId ? (appData.rezervace || []).find(x => x.id === zId) : null;
+    if (!r && k) r = findMatchedCustomerForKoje(k);
+
+    const jmeno = (r?.jmeno || k?.najemceJmeno || '').trim() || 'Nájemce';
+    const sigB64 = getSigPadBase64();
+    const signed = Boolean(sigB64);
+    const existing = editingContractId ? (appData.smlouvy || []).find(x => x.id === editingContractId) : null;
+    const id = existing ? existing.id : ('sml_' + Date.now());
+    const cisloSmlouvy = existing ? existing.cisloSmlouvy : generateContractNumber();
+    const stav = statusOverride || (signed ? 'Podepsáno' : (existing?.stav || 'Uloženo'));
+    const activeTpl = getActiveContractTemplate();
+    const activeVop = getActiveVopTemplate();
+
+    const item = {
+        id,
+        cisloSmlouvy,
+        kojeId: k?.id || '',
+        kojeOznaceni: k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : '',
+        kojeTyp: k ? (k.typ || 'M') : (r?.pozadovanyTyp || 'M'),
+        rezervaceId: r?.id || '',
+        najemceJmeno: jmeno,
+        najemceAdresa: (r?.adresa || '').trim(),
+        najemceIco: (r?.ico || '').trim(),
+        najemceTelefon: (r?.telefon || k?.najemceKontakt || '').trim(),
+        najemceEmail: (r?.email || '').trim(),
+        cipCislo: (document.getElementById('smlouvaCip')?.value || k?.kod || '').trim(),
+        cipPocetKs: (document.getElementById('smlouvaCipKs')?.value || '1').trim() || '1',
+        dobaNajmu: (document.getElementById('smlouvaDoba')?.value || '').trim() || '–',
+        cenaNajmu: (document.getElementById('smlouvaCena')?.value || '').trim() || '–',
+        kauce: (document.getElementById('smlouvaKauce')?.value || '5.000,- Kč').trim(),
+        datumPodpisu: (document.getElementById('smlouvaDatum')?.value || '').trim() || formatTodayCz(),
+        smsCode: existing?.smsCode || '',
+        includeLetterhead: !!document.getElementById('smlouvaIncludeBg')?.checked,
+        attachVop: !!document.getElementById('smlouvaAttachVop')?.checked,
+        podepsano: signed,
+        podpisBase64: sigB64,
+        stav,
+        poznamka: existing?.poznamka || '',
+        vzorSmlouvyJson: activeTpl.isCustomized ? JSON.stringify(activeTpl) : '',
+        vzorVopJson: activeVop.isCustomized ? JSON.stringify(activeVop) : '',
+        datumVytvoreni: existing?.datumVytvoreni || Date.now()
+    };
+
+    if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
+    const idx = appData.smlouvy.findIndex(x => x.id === id);
+    if (idx >= 0) appData.smlouvy[idx] = item; else appData.smlouvy.unshift(item);
+    editingContractId = id;
+    saveLocal();
+    await syncSingleDoc('smlouvy', item);
+    renderSubTabs();
+    renderSavedContracts();
+    logAction("Smlouva", `Uložena smlouva ${cisloSmlouvy} (${jmeno}, ${item.kojeOznaceni || 'bez kóje'})`, currentPcActor());
+    if (showToast) {
+        alert(`Smlouva ${cisloSmlouvy} byla uložena do sekce ULOŽENÉ SMLOUVY.`);
+    }
+    return item;
+}
+
+async function printAndSaveContract() {
+    await saveCurrentContractSnapshot(false);
+    window.print();
+}
+
+function renderSavedContracts() {
+    const wrap = document.getElementById('savedContractsList');
+    if (!wrap) return;
+    const q = (document.getElementById('savedContractsSearchInput')?.value || '').trim().toLowerCase();
+    const list = [...(appData.smlouvy || [])]
+        .sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0))
+        .filter(s => {
+            if (!q) return true;
+            return (s.cisloSmlouvy || '').toLowerCase().includes(q) ||
+                (s.najemceJmeno || '').toLowerCase().includes(q) ||
+                (s.kojeOznaceni || '').toLowerCase().includes(q) ||
+                (s.stav || '').toLowerCase().includes(q);
+        });
+
+    if (!list.length) {
+        wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Zatím zde nejsou žádné uložené smlouvy. Vytvořte smlouvu v záložce <strong>NÁJEMNÍ SMLOUVA</strong> a klikněte na <strong>💾 Uložit smlouvu</strong> nebo <strong>🖨 Vytisknout / Uložit PDF</strong>.</div>`;
+        return;
+    }
+
+    wrap.innerHTML = list.map(s => {
+        const safeId = escapeHtml(sanitizeFsId(s.id, 'sml'));
+        const badgeCls = s.podepsano ? 'signed' : (String(s.stav || '').toLowerCase().includes('odesl') ? 'sent' : '');
+        const flags = [
+            s.includeLetterhead !== false ? 'Hlavičkový papír' : 'Bez pozadí',
+            s.attachVop ? '+ VOP' : null,
+            s.podepsano ? '✍️ Podepsáno' : null
+        ].filter(Boolean).join(' • ');
+
+        return `
+            <div class="saved-contract-card">
+                <div class="saved-contract-head">
+                    <span class="saved-contract-num">${escapeHtml(s.cisloSmlouvy || s.id)}</span>
+                    <span class="saved-contract-badge ${badgeCls}">${escapeHtml(s.stav || 'Uloženo')}</span>
+                </div>
+                <div style="font-size:15px;font-weight:800;color:var(--text);">${escapeHtml(s.najemceJmeno || 'Nájemce')}</div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">📦 ${escapeHtml(s.kojeOznaceni || 'Bez kóje')} (${escapeHtml(s.kojeTyp || 'M')})</div>
+                <div style="font-size:12px;color:var(--muted);">Doba: ${escapeHtml(s.dobaNajmu || '–')} • Cena: ${escapeHtml(s.cenaNajmu || '–')} • Kauce: ${escapeHtml(s.kauce || '5.000,- Kč')}</div>
+                <div style="font-size:11.5px;color:var(--muted);">Datum podpisu: ${escapeHtml(s.datumPodpisu || '-')} • ${escapeHtml(flags)}</div>
+                <div class="saved-contract-actions">
+                    <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">✏️ Otevřít</button>
+                    <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">🖨 PDF / Tisk</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="emailSavedContract('${safeId}')">✉️ E-mail</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteSavedContract('${safeId}')" title="Smazat smlouvu">Smazat</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+
+function loadSavedContractIntoEditor(id) {
+    const s = (appData.smlouvy || []).find(x => x.id === id);
+    if (!s) return;
+    editingContractId = s.id;
+    activeSubTab.smlouva = 'ALL';
+    renderSubTabs();
+    renderSmlouvaView();
+    const kSel = document.getElementById('smlouvaKojeSel');
+    const zSel = document.getElementById('smlouvaZakaznikSel');
+    if (kSel && s.kojeId) kSel.value = s.kojeId;
+    if (zSel) zSel.value = s.rezervaceId || '';
+    document.getElementById('smlouvaDoba').value = s.dobaNajmu || '';
+    document.getElementById('smlouvaCena').value = s.cenaNajmu || '';
+    document.getElementById('smlouvaCip').value = s.cipCislo || '';
+    document.getElementById('smlouvaCipKs').value = s.cipPocetKs || '1';
+    document.getElementById('smlouvaKauce').value = s.kauce || '5.000,- Kč';
+    document.getElementById('smlouvaDatum').value = s.datumPodpisu || formatTodayCz();
+    toggleContractLetterhead(s.includeLetterhead !== false, false);
+    toggleContractVop(Boolean(s.attachVop), false);
+    applyContractTemplateToSheet();
+    updateContract();
+    if (s.podpisBase64) loadSigPadFromBase64(s.podpisBase64); else clearSig();
+}
+
+function printSavedContract(id) {
+    loadSavedContractIntoEditor(id);
+    setTimeout(() => window.print(), 260);
+}
+
+function emailSavedContract(id) {
+    loadSavedContractIntoEditor(id);
+    setTimeout(() => sendContractEmail(false), 120);
+}
+
+async function deleteSavedContract(id) {
+    const s = (appData.smlouvy || []).find(x => x.id === id);
+    if (!s) return;
+    if (!confirm(`Opravdu smazat uloženou smlouvu ${s.cisloSmlouvy || id} (${s.najemceJmeno})?`)) return;
+    appData.smlouvy = (appData.smlouvy || []).filter(x => x.id !== id);
+    if (editingContractId === id) editingContractId = '';
+    saveLocal();
+    await deleteFirestoreDoc('smlouvy', id);
+    renderSubTabs();
+    renderSavedContracts();
+    logAction("Smlouva", `Smazána uložená smlouva ${s.cisloSmlouvy || id}`, currentPcActor());
 }
 
 function toggleContractVop(enabled, persist = true) {
@@ -8172,6 +9435,11 @@ function sendContractEmail(onlyVop = false) {
     const attachVop = onlyVop || !!document.getElementById('smlouvaAttachVop')?.checked;
     const unitLabel = k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : '';
     const vopLink = new URL('./MiniSklady_VOP_2026.pdf', window.location.href).href;
+    const activeVop = getActiveVopTemplate();
+
+    if (!onlyVop) {
+        saveCurrentContractSnapshot(false, 'Odesláno');
+    }
 
     let subject;
     let bodyLines;
@@ -8180,9 +9448,9 @@ function sendContractEmail(onlyVop = false) {
         bodyLines = [
             'Dobrý den,',
             '',
-            'zasíláme Vám Všeobecné obchodní podmínky společnosti mini SKLADY, s.r.o. (MiniSklady Ostrava), účinné od 28.07.2021.',
-            `Kompletní PDF dokument (9 stran): ${vopLink}`,
-            `Web: ${VOP_META.website}`,
+            `zasíláme Vám Všeobecné obchodní podmínky společnosti mini SKLADY, s.r.o. (MiniSklady Ostrava), účinné od ${activeVop.effectiveDate}.`,
+            `Kompletní PDF dokument: ${vopLink}`,
+            `Web: ${activeVop.website}`,
             '',
             'S pozdravem,',
             'mini SKLADY, s.r.o. | Přemysl Slíva | +420 608 813 484 | sliva@minisklady.cz'
@@ -8207,7 +9475,7 @@ function sendContractEmail(onlyVop = false) {
             ''
         ];
         if (attachVop) {
-            bodyLines.push(`• Všeobecné obchodní podmínky (VOP, 9 stran PDF): ${vopLink}`);
+            bodyLines.push(`• Všeobecné obchodní podmínky (VOP PDF): ${vopLink}`);
             bodyLines.push('• Poznámka: Pro uložení kompletního PDF (Smlouva + VOP) ke zprávě použijte tlačítko „Vytisknout / Uložit PDF (Smlouva + VOP)“ -> Uložit jako PDF.');
             bodyLines.push('');
         }
@@ -8251,6 +9519,7 @@ function applyCustomerFieldsToContractInputs(k, r) {
 }
 
 function onContractKojeChange() {
+    editingContractId = '';
     const kId = document.getElementById('smlouvaKojeSel')?.value || '';
     const k = appData.koje.find(x => x.id === kId) || null;
     const zSel = document.getElementById('smlouvaZakaznikSel');
@@ -8424,7 +9693,9 @@ function importDataJson(e) {
                     stav: String(rz?.stav || 'Nová').slice(0, 50),
                     datumVytvoreni: Number(rz?.datumVytvoreni || Date.now())
                 })) : [],
-                udalosti: Array.isArray(p.udalosti) ? p.udalosti.slice(0, 100) : []
+                udalosti: Array.isArray(p.udalosti) ? p.udalosti.slice(0, 100) : [],
+                dokumenty: Array.isArray(p.dokumenty) ? p.dokumenty : [],
+                smlouvy: Array.isArray(p.smlouvy) ? p.smlouvy : []
             };
             saveLocal(); render(); syncPushCloud();
             alert("Data byla bezpečně obnovena ze zálohy.");

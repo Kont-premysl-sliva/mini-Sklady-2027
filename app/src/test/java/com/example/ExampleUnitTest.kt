@@ -292,7 +292,7 @@ class ExampleUnitTest {
         assertNotNull(parsedPending)
         assertNull(parsedPending?.apkDownloadUrl)
         assertEquals(
-            com.example.data.GitHubVersionChecker.GITHUB_DOWNLOAD_PAGE_URL,
+            com.example.data.GitHubVersionChecker.GITHUB_RELEASES_URL,
             parsedPending?.preferredUpdateUrl
         )
 
@@ -498,6 +498,110 @@ class ExampleUnitTest {
         assertTrue(allText.contains("200,- Kč za kus"))
         assertTrue(allText.contains("0,3%"))
         assertTrue(allText.contains("6.000,- Kč"))
+    }
+
+    @Test
+    fun editableTemplates_defaultStateAndPlaceholdersWorkCorrectly() {
+        val defaultContract = com.example.data.EditableContractTemplate.default()
+        assertFalse(defaultContract.isCustomized())
+        assertTrue(defaultContract.renderArticle1P2("2").contains("2 ks"))
+        assertTrue(defaultContract.renderArticle2P2("6.000,- Kč").contains("6.000,- Kč"))
+
+        val modifiedContract = defaultContract.copy(headerTitle = "VLASTNÍ SMLOUVA")
+        assertTrue(modifiedContract.isCustomized())
+
+        val defaultVop = com.example.data.EditableVopTemplate.default()
+        assertFalse(defaultVop.isCustomized())
+        assertEquals(9, defaultVop.sections.size)
+        assertTrue(defaultVop.copy(effectiveDate = "01.01.2027").isCustomized())
+    }
+
+    @Test
+    fun ulozenaSmlouva_convertsToContractDataAndGeneratesNumber() {
+        val saved = com.example.data.UlozenaSmlouva(
+            id = "sml_1",
+            cisloSmlouvy = "SML-20261220-1200-A01",
+            kojeId = "koje_1",
+            kojeOznaceni = "A01 (#001)",
+            kojeTyp = "M",
+            najemceJmeno = "Petr Svoboda",
+            najemceAdresa = "Hlavní 5, Ostrava",
+            najemceIco = "12345678",
+            najemceTelefon = "+420 608 111 222",
+            najemceEmail = "petr@svoboda.cz",
+            cipCislo = "CHIP-42",
+            cipPocetKs = "2",
+            dobaNajmu = "01.01.2027 – 31.12.2027",
+            cenaNajmu = "2 490,- Kč",
+            kauce = "5.000,- Kč",
+            datumPodpisu = "20.12.2026"
+        )
+        val data = saved.toRentalContractData()
+        assertEquals("Petr Svoboda", data.najemceJmeno)
+        assertEquals("A01 (#001)", data.oznaceniKontejneru)
+        assertEquals("M", data.velikostKontejneru)
+        assertEquals("2", data.cipPocetKs)
+        assertEquals("2 490,- Kč", data.cenaNajmu)
+
+        val generated = com.example.data.UlozenaSmlouva.generateContractNumber("A-01 #2", 1797768000000L)
+        assertTrue(generated.startsWith("SML-"))
+        assertTrue(generated.endsWith("-A012"))
+    }
+
+    @Test
+    fun gitHubVersionChecker_pickBetterVersionPrefersNewerAndMergesApk() {
+        val olderWithApk = com.example.data.GitHubVersionInfo(
+            version = "v2.36",
+            versionName = "2.36",
+            versionCode = 37,
+            releaseDate = "2026-12-20",
+            notes = "Stará",
+            downloadPageUrl = "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest",
+            apkDownloadUrl = "https://example.com/old.apk",
+            apkReady = true
+        )
+        val newerNoApk = com.example.data.GitHubVersionInfo(
+            version = "v2.37",
+            versionName = "2.37",
+            versionCode = 38,
+            releaseDate = "2026-12-20",
+            notes = "Nová verze 2.37",
+            downloadPageUrl = "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest",
+            apkDownloadUrl = null,
+            apkReady = false
+        )
+        val newerWithApk = newerNoApk.copy(
+            apkDownloadUrl = "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/download/aktualni-verze/Minisklady-aktualni.apk",
+            apkReady = true,
+            notes = ""
+        )
+
+        val picked = com.example.data.GitHubVersionChecker.pickBetterVersion(olderWithApk, newerNoApk)
+        assertEquals(38, picked.versionCode)
+        assertEquals("2.37", picked.versionName)
+
+        val merged = com.example.data.GitHubVersionChecker.pickBetterVersion(newerNoApk, newerWithApk)
+        assertTrue(merged.apkReady)
+        assertEquals(newerWithApk.apkDownloadUrl, merged.apkDownloadUrl)
+        assertEquals("Nová verze 2.37", merged.notes)
+    }
+
+    @Test
+    fun kojeCardHelpers_extractPhoneEmailAndFormatWhatsApp() {
+        val unit = com.example.data.Koje(
+            id = "k1",
+            kod = "001",
+            znaceni = "A1",
+            typ = "S",
+            najemceJmeno = "Jan Novák",
+            najemceKontakt = "Tel: 608 123 456, mail: jan.novak@example.cz"
+        )
+        assertEquals("608 123 456", com.example.ui.extractPhoneForKoje(unit, null))
+        assertEquals("jan.novak@example.cz", com.example.ui.extractEmailForKoje(unit, null))
+        assertEquals("420608123456", com.example.ui.formatWhatsAppDigits("608 123 456"))
+        assertEquals("420608123456", com.example.ui.formatWhatsAppDigits("+420 608-123-456"))
+        assertEquals("420608123456", com.example.ui.formatWhatsAppDigits("00420 608 123 456"))
+        assertNull(com.example.ui.formatWhatsAppDigits("12345"))
     }
 }
 

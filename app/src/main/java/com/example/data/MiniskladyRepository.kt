@@ -205,6 +205,74 @@ class MiniskladyRepository(
         )
     }
 
+    val vsechnyDokumenty: Flow<List<DokumentSablona>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "users/$uid/dokumenty"
+        emitAll(
+            userCollection(uid, "dokumenty")
+                .snapshots()
+                .map { snapshot ->
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    snapshot.documents.map { doc ->
+                        try {
+                            doc.toObject(DokumentSablona::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                                ?.copy(id = doc.id)
+                                ?: parseDokumentFromDoc(doc)
+                        } catch (_: Exception) {
+                            parseDokumentFromDoc(doc)
+                        }
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val ex = firestoreError ?: (error as? Exception)
+                    if (ex != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(ex, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
+    val vsechnyUlozeneSmlouvy: Flow<List<UlozenaSmlouva>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "users/$uid/smlouvy"
+        emitAll(
+            userCollection(uid, "smlouvy")
+                .snapshots()
+                .map { snapshot ->
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    snapshot.documents.map { doc ->
+                        try {
+                            doc.toObject(UlozenaSmlouva::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
+                                ?.copy(id = doc.id)
+                                ?: parseUlozenaSmlouvaFromDoc(doc)
+                        } catch (_: Exception) {
+                            parseUlozenaSmlouvaFromDoc(doc)
+                        }
+                    }.sortedByDescending { it.datumVytvoreni }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val ex = firestoreError ?: (error as? Exception)
+                    if (ex != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(ex, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
     fun getKoje(id: String): Flow<Koje?> = vsechnyKoje.map { list -> list.find { it.id == id } }
 
     fun getSklad(id: String): Flow<Sklad?> = vsechnySklady.map { list -> list.find { it.id == id } }
@@ -686,6 +754,219 @@ class MiniskladyRepository(
         }
     }
 
+    // --- Editable Templates (dokumenty) & Saved Contracts (smlouvy) ---
+
+    private fun dokumentCreatePayload(docId: String, nazev: String, obsahJson: String, upraveno: Boolean): Map<String, Any> =
+        mapOf(
+            "typ" to docId.trim().take(50),
+            "nazev" to nazev.trim().ifBlank { "Šablona" }.take(200),
+            "obsahJson" to obsahJson.take(200_000),
+            "upraveno" to upraveno,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+    private fun dokumentUpdatePayload(docId: String, nazev: String, obsahJson: String, upraveno: Boolean): Map<String, Any> =
+        mapOf(
+            "typ" to docId.trim().take(50),
+            "nazev" to nazev.trim().ifBlank { "Šablona" }.take(200),
+            "obsahJson" to obsahJson.take(200_000),
+            "upraveno" to upraveno,
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+
+    suspend fun saveDokumentSablona(
+        docId: String,
+        nazev: String,
+        obsahJson: String,
+        upraveno: Boolean,
+        uzivatel: String
+    ): Result<Unit> {
+        var path = "users/unauthenticated/dokumenty/$docId"
+        return try {
+            val uid = requireUserId()
+            val cleanId = sanitizeDocId(docId, "doc")
+            val docRef = userCollection(uid, "dokumenty").document(cleanId)
+            path = docRef.path
+            try {
+                awaitWriteWithOfflineFallback(docRef.update(dokumentUpdatePayload(cleanId, nazev, obsahJson, upraveno)))
+            } catch (updErr: FirebaseFirestoreException) {
+                if (updErr.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                    awaitWriteWithOfflineFallback(docRef.set(dokumentCreatePayload(cleanId, nazev, obsahJson, upraveno)))
+                } else {
+                    throw updErr
+                }
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost("Šablona", "Uložen upravený dokument: $nazev", uzivatel)
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteDokumentSablona(docId: String, nazev: String, uzivatel: String): Result<Unit> {
+        var path = "users/unauthenticated/dokumenty/$docId"
+        return try {
+            val uid = requireUserId()
+            val cleanId = sanitizeDocId(docId, "doc")
+            val docRef = userCollection(uid, "dokumenty").document(cleanId)
+            path = docRef.path
+            awaitWriteWithOfflineFallback(docRef.delete())
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost("Šablona", "Obnoven výchozí oficiální vzor: $nazev", uzivatel)
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    private fun smlouvaCreatePayload(s: UlozenaSmlouva): Map<String, Any> {
+        val raw = mutableMapOf<String, Any?>(
+            "cisloSmlouvy" to s.cisloSmlouvy.trim().ifBlank { UlozenaSmlouva.generateContractNumber() }.take(100),
+            "kojeId" to s.kojeId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+            "kojeOznaceni" to s.kojeOznaceni.trim().take(120),
+            "kojeTyp" to s.kojeTyp.trim().take(50),
+            "rezervaceId" to s.rezervaceId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+            "najemceJmeno" to s.najemceJmeno.trim().ifBlank { "Nájemce" }.take(200),
+            "najemceAdresa" to s.najemceAdresa?.trim()?.takeIf { it.isNotBlank() }?.take(300),
+            "najemceIco" to s.najemceIco?.trim()?.takeIf { it.isNotBlank() }?.take(30),
+            "najemceTelefon" to s.najemceTelefon?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+            "najemceEmail" to s.najemceEmail?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+            "cipCislo" to s.cipCislo?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+            "cipPocetKs" to s.cipPocetKs?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+            "dobaNajmu" to s.dobaNajmu.trim().take(200),
+            "cenaNajmu" to s.cenaNajmu.trim().take(200),
+            "kauce" to s.kauce.trim().ifBlank { "5.000,- Kč" }.take(100),
+            "datumPodpisu" to s.datumPodpisu.trim().take(50),
+            "smsCode" to s.smsCode?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+            "includeLetterhead" to s.includeLetterhead,
+            "attachVop" to s.attachVop,
+            "podepsano" to s.podepsano,
+            "podpisBase64" to s.podpisBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+            "stav" to s.stav.trim().ifBlank { "Uložena" }.take(50),
+            "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
+            "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+            "vzorVopJson" to s.vzorVopJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+            "datumVytvoreni" to s.datumVytvoreni,
+            "createdAt" to FieldValue.serverTimestamp(),
+            "updatedAt" to FieldValue.serverTimestamp()
+        )
+        return raw.filterValues { it != null }.mapValues { it.value!! }
+    }
+
+    private fun smlouvaUpdatePayload(s: UlozenaSmlouva): Map<String, Any?> = mapOf(
+        "cisloSmlouvy" to s.cisloSmlouvy.trim().ifBlank { UlozenaSmlouva.generateContractNumber() }.take(100),
+        "kojeId" to s.kojeId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "kojeOznaceni" to s.kojeOznaceni.trim().take(120),
+        "kojeTyp" to s.kojeTyp.trim().take(50),
+        "rezervaceId" to s.rezervaceId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "najemceJmeno" to s.najemceJmeno.trim().ifBlank { "Nájemce" }.take(200),
+        "najemceAdresa" to s.najemceAdresa?.trim()?.takeIf { it.isNotBlank() }?.take(300),
+        "najemceIco" to s.najemceIco?.trim()?.takeIf { it.isNotBlank() }?.take(30),
+        "najemceTelefon" to s.najemceTelefon?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+        "najemceEmail" to s.najemceEmail?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+        "cipCislo" to s.cipCislo?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+        "cipPocetKs" to s.cipPocetKs?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+        "dobaNajmu" to s.dobaNajmu.trim().take(200),
+        "cenaNajmu" to s.cenaNajmu.trim().take(200),
+        "kauce" to s.kauce.trim().ifBlank { "5.000,- Kč" }.take(100),
+        "datumPodpisu" to s.datumPodpisu.trim().take(50),
+        "smsCode" to s.smsCode?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+        "includeLetterhead" to s.includeLetterhead,
+        "attachVop" to s.attachVop,
+        "podepsano" to s.podepsano,
+        "podpisBase64" to s.podpisBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+        "stav" to s.stav.trim().ifBlank { "Uložena" }.take(50),
+        "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
+        "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+        "vzorVopJson" to s.vzorVopJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+        "datumVytvoreni" to s.datumVytvoreni,
+        "updatedAt" to FieldValue.serverTimestamp()
+    )
+
+    suspend fun saveUlozenaSmlouva(smlouva: UlozenaSmlouva, uzivatel: String): Result<String> {
+        var path = "users/unauthenticated/smlouvy"
+        return try {
+            val uid = requireUserId()
+            val isNew = smlouva.id.isBlank()
+            val docId = sanitizeDocId(smlouva.id, "sml")
+            val docRef = userCollection(uid, "smlouvy").document(docId)
+            path = docRef.path
+            if (isNew) {
+                awaitWriteWithOfflineFallback(docRef.set(smlouvaCreatePayload(smlouva)))
+            } else {
+                try {
+                    awaitWriteWithOfflineFallback(docRef.update(smlouvaUpdatePayload(smlouva)))
+                } catch (updErr: FirebaseFirestoreException) {
+                    if (updErr.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                        awaitWriteWithOfflineFallback(docRef.set(smlouvaCreatePayload(smlouva)))
+                    } else {
+                        throw updErr
+                    }
+                }
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost(
+                        "Smlouva",
+                        "Uložena smlouva ${smlouva.cisloSmlouvy} pro ${smlouva.najemceJmeno} (${smlouva.kojeOznaceni})",
+                        uzivatel
+                    )
+                }
+            }
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteUlozenaSmlouva(smlouva: UlozenaSmlouva, uzivatel: String): Result<Unit> {
+        var path = "users/unauthenticated/smlouvy/${smlouva.id}"
+        return try {
+            val uid = requireUserId()
+            if (smlouva.id.isBlank()) return Result.success(Unit)
+            val docId = sanitizeDocId(smlouva.id, "sml")
+            val docRef = userCollection(uid, "smlouvy").document(docId)
+            path = docRef.path
+            awaitWriteWithOfflineFallback(docRef.delete())
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost("Smlouva", "Smazána uložená smlouva ${smlouva.cisloSmlouvy}", uzivatel)
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
     /**
      * Migrates any cached local data (from v2.4 SharedPreferences) or default starter data
      * into Firestore if the user's cloud collections are empty, or pushes missing local items.
@@ -1083,6 +1364,47 @@ class MiniskladyRepository(
             typZmeny = doc.getString("typZmeny") ?: "Změna",
             popis = doc.getString("popis") ?: "",
             datumCas = (data["datumCas"] as? Number)?.toLong() ?: System.currentTimeMillis()
+        )
+    }
+
+    private fun parseDokumentFromDoc(doc: DocumentSnapshot): DokumentSablona = DokumentSablona(
+        id = doc.id,
+        typ = doc.getString("typ") ?: doc.id,
+        nazev = doc.getString("nazev") ?: "",
+        obsahJson = doc.getString("obsahJson") ?: "{}",
+        upraveno = doc.getBoolean("upraveno") ?: false
+    )
+
+    private fun parseUlozenaSmlouvaFromDoc(doc: DocumentSnapshot): UlozenaSmlouva {
+        val data = doc.data ?: emptyMap()
+        return UlozenaSmlouva(
+            id = doc.id,
+            cisloSmlouvy = doc.getString("cisloSmlouvy") ?: "",
+            kojeId = doc.getString("kojeId"),
+            kojeOznaceni = doc.getString("kojeOznaceni") ?: "",
+            kojeTyp = doc.getString("kojeTyp") ?: "",
+            rezervaceId = doc.getString("rezervaceId"),
+            najemceJmeno = doc.getString("najemceJmeno") ?: "",
+            najemceAdresa = doc.getString("najemceAdresa"),
+            najemceIco = doc.getString("najemceIco"),
+            najemceTelefon = doc.getString("najemceTelefon"),
+            najemceEmail = doc.getString("najemceEmail"),
+            cipCislo = doc.getString("cipCislo"),
+            cipPocetKs = doc.getString("cipPocetKs"),
+            dobaNajmu = doc.getString("dobaNajmu") ?: "",
+            cenaNajmu = doc.getString("cenaNajmu") ?: "",
+            kauce = doc.getString("kauce") ?: "5.000,- Kč",
+            datumPodpisu = doc.getString("datumPodpisu") ?: "",
+            smsCode = doc.getString("smsCode"),
+            includeLetterhead = doc.getBoolean("includeLetterhead") ?: true,
+            attachVop = doc.getBoolean("attachVop") ?: false,
+            podepsano = doc.getBoolean("podepsano") ?: false,
+            podpisBase64 = doc.getString("podpisBase64"),
+            stav = doc.getString("stav") ?: "Uložena",
+            poznamka = doc.getString("poznamka"),
+            vzorSmlouvyJson = doc.getString("vzorSmlouvyJson"),
+            vzorVopJson = doc.getString("vzorVopJson"),
+            datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
         )
     }
 
