@@ -481,5 +481,23 @@ class ExampleUnitTest {
         assertTrue(withBg.page2StartY >= 50f)
         assertTrue(withBg.sigMaxTop + 55f < 808f)
     }
+
+    @Test
+    fun vopDocument_containsCompleteNineSectionsAndMetadata() {
+        assertEquals("MiniSklady_VOP_2026.pdf", com.example.utils.VopDocument.ASSET_FILE_NAME)
+        assertEquals("28.07.2021", com.example.utils.VopDocument.EFFECTIVE_DATE)
+        assertEquals(9, com.example.utils.VopDocument.PAGE_COUNT)
+        assertEquals(9, com.example.utils.VopDocument.SECTIONS.size)
+
+        val allText = com.example.utils.VopDocument.SECTIONS.joinToString("\n") {
+            it.title + "\n" + it.paragraphs.joinToString("\n")
+        }
+        assertTrue(allText.contains("1. ÚVODNÍ USTANOVENÍ"))
+        assertTrue(allText.contains("POJIŠTĚNÍ PŘEDMĚTU NÁJMU"))
+        assertTrue(allText.contains("8. ZÁVĚREČNÁ USTANOVENÍ"))
+        assertTrue(allText.contains("200,- Kč za kus"))
+        assertTrue(allText.contains("0,3%"))
+        assertTrue(allText.contains("6.000,- Kč"))
+    }
 }
 

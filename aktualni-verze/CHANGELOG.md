@@ -1,5 +1,11 @@
 # Přehled změn – Minisklady
 
+## v2.36 (20. 12. 2026)
+
+- **Všeobecné obchodní podmínky (VOP, 9 stran) v kategorii Smlouvy s možností připojit při odesílání (Android i PC/webová PWA):**
+  - Do sekce **Smlouvy** (na Androidu samostatná záložka **SMLOUVY** a položka menu **SMLOUVY & VOP**, na webu/PC podzáložka **VOP (OBCHODNÍ PODMÍNKY)**) bylo vloženo kompletní oficiální znění **VOP MiniSklady Ostrava** (čl. 1–8 + Pojištění, účinné od `28.07.2021`) včetně vyhledávání, otevření a sdílení originálního 9stránkového PDF (`MiniSklady_VOP_2026.pdf`).
+  - Přidána volba **„Připojit VOP při odesílání (+9 stran)“** (výchozí vypnuto, aby samotná nájemní smlouva zůstala přesně na 2 strany A4). Po zapnutí Android PDF generátor (`PdfGenerator`) automaticky připojí všech 9 stran oficiálního PDF VOP za 2stránkovou smlouvu (celkem 11 stran připravených k odeslání/sdílení) a webová verze připojí VOP přílohu ke tisku, PDF exportu i e-mailovému odeslání.
+
 ## v2.35 (20. 12. 2026)
 
 - **Grafika firemního hlavičkového papíru miniSKLADY Ostrava na pozadí 2stránkové smlouvy (Android PDF i PC/webová PWA):**

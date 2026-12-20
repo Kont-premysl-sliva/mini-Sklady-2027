@@ -98,6 +98,7 @@ fun RezervaceDetailScreen(
     var assignKojeQuery by remember { mutableStateOf("") }
     var assignKojeBusy by remember { mutableStateOf(false) }
     var includeLetterheadBg by remember { mutableStateOf(true) }
+    var attachVopToContract by remember { mutableStateOf(false) }
 
     val assignedKoje = remember(kojeList, jmeno, rezervace.jmeno) {
         findAssignedKojeForCustomer(jmeno.ifBlank { rezervace.jmeno }, kojeList)
@@ -374,7 +375,8 @@ fun RezervaceDetailScreen(
                                 context = context,
                                 rezervace = buildUpdatedRezervace(),
                                 assignedKoje = assignedKoje.firstOrNull(),
-                                includeLetterhead = includeLetterheadBg
+                                includeLetterhead = includeLetterheadBg,
+                                attachVop = attachVopToContract
                             )
                         },
                         modifier = Modifier.testTag("export_customer_pdf_button")
@@ -558,13 +560,42 @@ fun RezervaceDetailScreen(
                         )
                     }
 
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .clickable { attachVopToContract = !attachVopToContract }
+                            .padding(vertical = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                            Text(
+                                text = "Připojit VOP při odesílání (+9 stran)",
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Text(
+                                text = "Přiloží Všeobecné obchodní podmínky za smlouvu",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = attachVopToContract,
+                            onCheckedChange = { attachVopToContract = it },
+                            modifier = Modifier.testTag("customer_contract_attach_vop_switch")
+                        )
+                    }
+
                     OutlinedButton(
                         onClick = {
                             PdfGenerator.generatePdf(
                                 context = context,
                                 rezervace = buildUpdatedRezervace(),
                                 assignedKoje = assignedKoje.firstOrNull(),
-                                includeLetterhead = includeLetterheadBg
+                                includeLetterhead = includeLetterheadBg,
+                                attachVop = attachVopToContract
                             )
                         },
                         modifier = Modifier
@@ -575,7 +606,10 @@ fun RezervaceDetailScreen(
                     ) {
                         Icon(Icons.Default.PictureAsPdf, contentDescription = null)
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Nájemní smlouva PDF (2 strany)")
+                        Text(
+                            if (attachVopToContract) "Nájemní smlouva + VOP (11 stran PDF)"
+                            else "Nájemní smlouva PDF (2 strany)"
+                        )
                     }
                 }
             }

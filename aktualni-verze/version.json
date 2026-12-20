@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.35",
-  "versionName": "2.35",
-  "versionCode": 36,
+  "version": "v2.36",
+  "versionName": "2.36",
+  "versionCode": 37,
   "releaseDate": "2026-12-20",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Přidána grafika firemního hlavičkového papíru miniSKLADY Ostrava na pozadí 2stránkové nájemní smlouvy (1. strana hlavička a kontaktní lišta, 2. strana emblém, vodoznak kontejnerů a sídlo/DIČ) do Android PDF i webové/PC verze včetně přepínače pro tisk na fyzický papír."
+  "notes": "Do kategorie Smlouvy vloženy oficiální Všeobecné obchodní podmínky MiniSklady Ostrava (VOP, 9 stran) s přímým náhledem, PDF exportem a přepínačem pro připojení VOP při odesílání a tisku smlouvy v Android i webové/PC verzi."
 }

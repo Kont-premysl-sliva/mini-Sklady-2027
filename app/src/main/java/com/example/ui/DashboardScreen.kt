@@ -34,13 +34,14 @@ fun DashboardScreen(
     onNavigateToRezervace: () -> Unit,
     onNavigateToSklady: () -> Unit,
     onNavigateToFloorPlan: () -> Unit = {},
+    onNavigateToSmlouvy: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "MAPA")
+    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "MAPA", "SMLOUVY")
 
     val filteredList = when (selectedTabIndex) {
         1 -> kojeList.filter { it.stav.equals("Volná", ignoreCase = true) }
@@ -593,6 +594,13 @@ fun DashboardScreen(
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text("SMLOUVY & VOP") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToSmlouvy()
+                                }
+                            )
+                            DropdownMenuItem(
                                 text = { Text("UDÁLOSTI") },
                                 onClick = {
                                     menuExpanded = false
@@ -629,16 +637,21 @@ fun DashboardScreen(
                 ) {
                     tabs.forEachIndexed { index, title ->
                         val isMapaTab = title == "MAPA"
+                        val isSmlouvyTab = title == "SMLOUVY"
                         Tab(
-                            selected = !isMapaTab && selectedTabIndex == index,
+                            selected = !isMapaTab && !isSmlouvyTab && selectedTabIndex == index,
                             onClick = {
-                                if (isMapaTab) {
-                                    onNavigateToFloorPlan()
-                                } else {
-                                    selectedTabIndex = index
+                                when {
+                                    isMapaTab -> onNavigateToFloorPlan()
+                                    isSmlouvyTab -> onNavigateToSmlouvy()
+                                    else -> selectedTabIndex = index
                                 }
                             },
-                            modifier = if (isMapaTab) Modifier.testTag("dashboard_tab_mapa") else Modifier,
+                            modifier = when {
+                                isMapaTab -> Modifier.testTag("dashboard_tab_mapa")
+                                isSmlouvyTab -> Modifier.testTag("dashboard_tab_smlouvy")
+                                else -> Modifier
+                            },
                             text = {
                                 if (isMapaTab) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -651,7 +664,7 @@ fun DashboardScreen(
                                         Text(title, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
-                                    Text(title)
+                                    Text(title, fontWeight = if (isSmlouvyTab) FontWeight.Bold else FontWeight.Normal)
                                 }
                             }
                         )

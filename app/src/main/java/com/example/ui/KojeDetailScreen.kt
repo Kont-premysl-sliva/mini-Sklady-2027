@@ -183,6 +183,7 @@ fun KojeDetailScreen(
     var zakaznikSearchQuery by remember { mutableStateOf("") }
     var showSignatureDialog by remember { mutableStateOf(false) }
     var includeLetterheadBg by remember { mutableStateOf(true) }
+    var attachVopToContract by remember { mutableStateOf(false) }
 
     // Nájemce add/edit dialog state
     var showNajemceDialog by remember { mutableStateOf(false) }
@@ -971,7 +972,8 @@ fun KojeDetailScreen(
                     signatureBitmap = signatureBitmap,
                     smsCode = smsCode,
                     rezervace = matchedRez,
-                    includeLetterhead = includeLetterheadBg
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = attachVopToContract
                 )
             }
         )
@@ -1738,6 +1740,35 @@ fun KojeDetailScreen(
                             )
                         }
 
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable { attachVopToContract = !attachVopToContract }
+                                .padding(vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    text = "Připojit VOP při odesílání (+9 stran)",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Text(
+                                    text = "Přiloží Všeobecné obchodní podmínky za smlouvu",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f)
+                                )
+                            }
+                            Switch(
+                                checked = attachVopToContract,
+                                onCheckedChange = { attachVopToContract = it },
+                                modifier = Modifier.testTag("koje_contract_attach_vop_switch")
+                            )
+                        }
+
                         Button(
                             onClick = { showSignatureDialog = true },
                             modifier = Modifier
@@ -1746,7 +1777,7 @@ fun KojeDetailScreen(
                                 .testTag("koje_contract_sign_button"),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                         ) {
-                            Text("Vytvořit smlouvu a podepsat")
+                            Text(if (attachVopToContract) "Podepsat a odeslat (+ VOP)" else "Vytvořit smlouvu a podepsat")
                         }
 
                         OutlinedButton(
@@ -1777,7 +1808,8 @@ fun KojeDetailScreen(
                                     signatureBitmap = null,
                                     smsCode = "",
                                     rezervace = matchedRez,
-                                    includeLetterhead = includeLetterheadBg
+                                    includeLetterhead = includeLetterheadBg,
+                                    attachVop = attachVopToContract
                                 )
                             },
                             modifier = Modifier
@@ -1785,7 +1817,10 @@ fun KojeDetailScreen(
                                 .defaultMinSize(minHeight = 48.dp)
                                 .testTag("koje_contract_pdf_button")
                         ) {
-                            Text("Nájemní smlouva PDF (2 strany k tisku)")
+                            Text(
+                                if (attachVopToContract) "Nájemní smlouva + VOP (11 stran PDF)"
+                                else "Nájemní smlouva PDF (2 strany k tisku)"
+                            )
                         }
                     }
                 }

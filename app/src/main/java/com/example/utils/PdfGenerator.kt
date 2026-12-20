@@ -9,6 +9,8 @@ import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
+import android.graphics.pdf.PdfRenderer
+import android.os.ParcelFileDescriptor
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.example.R
@@ -65,14 +67,16 @@ object PdfGenerator {
         context: Context,
         rezervace: Rezervace,
         assignedKoje: Koje? = null,
-        includeLetterhead: Boolean = true
+        includeLetterhead: Boolean = true,
+        attachVop: Boolean = false
     ) {
         val contractData = RentalContractData.from(koje = assignedKoje, rezervace = rezervace)
         generateRentalContractPdf(
             context = context,
             data = contractData,
             signatureBitmap = null,
-            includeLetterhead = includeLetterhead
+            includeLetterhead = includeLetterhead,
+            attachVop = attachVop
         )
     }
 
@@ -84,7 +88,8 @@ object PdfGenerator {
         signatureBitmap: Bitmap?,
         smsCode: String,
         rezervace: Rezervace? = null,
-        includeLetterhead: Boolean = true
+        includeLetterhead: Boolean = true,
+        attachVop: Boolean = false
     ) {
         val contractData = RentalContractData.from(
             koje = koje,
@@ -97,7 +102,8 @@ object PdfGenerator {
             context = context,
             data = contractData,
             signatureBitmap = signatureBitmap,
-            includeLetterhead = includeLetterhead
+            includeLetterhead = includeLetterhead,
+            attachVop = attachVop
         )
     }
 
@@ -105,7 +111,8 @@ object PdfGenerator {
         context: Context,
         data: RentalContractData,
         signatureBitmap: Bitmap? = null,
-        includeLetterhead: Boolean = true
+        includeLetterhead: Boolean = true,
+        attachVop: Boolean = false
     ) {
         val doc = PdfDocument()
         val metrics = computeLayoutMetrics(includeLetterhead)
@@ -428,13 +435,58 @@ object PdfGenerator {
 
         doc.finishPage(page2)
 
+        val appendedVopCount = if (attachVop) appendVopPagesFromAsset(context, doc) else 0
+        val totalPages = 2 + appendedVopCount
         val safeUnit = data.oznaceniKontejneru.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "koje" }
+        val fileSuffix = if (appendedVopCount > 0) "_vcetne_VOP" else ""
+        val chooserTitle = if (appendedVopCount > 0) {
+            "Odeslat smlouvu + VOP ($totalPages stran PDF)"
+        } else {
+            "Odeslat / uložit nájemní smlouvu (2 strany PDF)"
+        }
         saveAndSharePdf(
             context = context,
             doc = doc,
-            fileName = "smlouva_${safeUnit}_${System.currentTimeMillis()}.pdf",
-            chooserTitle = "Odeslat / uložit nájemní smlouvu (2 strany PDF)"
+            fileName = "smlouva_${safeUnit}${fileSuffix}_${System.currentTimeMillis()}.pdf",
+            chooserTitle = chooserTitle
         )
+    }
+
+    private fun appendVopPagesFromAsset(context: Context, doc: PdfDocument): Int {
+        return try {
+            val cachedVopFile = VopDocument.exportAssetVopPdfToCache(context)
+            ParcelFileDescriptor.open(cachedVopFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    val count = renderer.pageCount
+                    val renderW = PAGE_WIDTH * 2
+                    val renderH = PAGE_HEIGHT * 2
+                    for (i in 0 until count) {
+                        renderer.openPage(i).use { srcPage ->
+                            val bitmap = Bitmap.createBitmap(renderW, renderH, Bitmap.Config.ARGB_8888)
+                            try {
+                                bitmap.eraseColor(Color.WHITE)
+                                srcPage.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                                val outPage = doc.startPage(
+                                    PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, 3 + i).create()
+                                )
+                                outPage.canvas.drawBitmap(bitmap, null, Rect(0, 0, PAGE_WIDTH, PAGE_HEIGHT), null)
+                                doc.finishPage(outPage)
+                            } finally {
+                                bitmap.recycle()
+                            }
+                        }
+                    }
+                    count
+                }
+            }
+        } catch (e: Exception) {
+            Toast.makeText(
+                context,
+                "Nepodařilo se připojit stránky VOP: ${e.localizedMessage}",
+                Toast.LENGTH_LONG
+            ).show()
+            0
+        }
     }
 
     private fun drawNumberedParagraph(

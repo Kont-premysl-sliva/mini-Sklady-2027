@@ -25,6 +25,7 @@ import com.example.ui.RezervaceDetailScreen
 import com.example.ui.RezervaceScreen
 import com.example.ui.SkladDetailScreen
 import com.example.ui.SkladyScreen
+import com.example.ui.SmlouvyScreen
 import com.example.ui.UdalostiScreen
 import com.example.ui.theme.AppTheme
 import com.google.firebase.Firebase
@@ -122,6 +123,9 @@ private fun AuthenticatedAppNavigation(
                 onNavigateToFloorPlan = {
                     navController.navigate("floor_plan")
                 },
+                onNavigateToSmlouvy = {
+                    navController.navigate("smlouvy")
+                },
                 onLogout = onSignOut
             )
         }
@@ -185,6 +189,13 @@ private fun AuthenticatedAppNavigation(
             val cleanId = if (id == null || id == "-1" || id == "new" || id.isBlank()) null else id
             KojeDetailScreen(
                 kojeId = cleanId,
+                viewModel = viewModel,
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("smlouvy") {
+            SmlouvyScreen(
                 viewModel = viewModel,
                 onNavigateBack = { navController.popBackStack() }
             )
