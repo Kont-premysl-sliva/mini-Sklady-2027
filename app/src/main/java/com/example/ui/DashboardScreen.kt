@@ -310,6 +310,26 @@ fun DashboardScreen(
 
                     OutlinedButton(
                         onClick = {
+                            viewModel.vytvoritZakazkyDlePrilohy { ok, count, err ->
+                                android.widget.Toast.makeText(
+                                    context,
+                                    if (ok) "Vytvořeno / doplněno $count zakázek dle přílohy"
+                                    else "Chyba: ${err ?: "selhalo"}",
+                                    android.widget.Toast.LENGTH_LONG
+                                ).show()
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth().testTag("import_zakazky_button")
+                    ) {
+                        Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Vytvořit / doplnit zakázky dle přílohy (${com.example.data.ZAKAZKY_IMPORT_BATCH_V243.size})")
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    OutlinedButton(
+                        onClick = {
                             showFirebaseConfigDialog = false
                             showConfirmAllCustomersNewDialog = true
                         },

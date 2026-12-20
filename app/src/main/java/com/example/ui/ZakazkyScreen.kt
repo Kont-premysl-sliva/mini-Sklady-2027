@@ -56,6 +56,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +77,7 @@ import com.example.data.STAV_ZAKAZKY_AKTUALNI
 import com.example.data.STAV_ZAKAZKY_NOVA
 import com.example.data.STAV_ZAKAZKY_UKONCENA
 import com.example.data.Zakazka
+import com.example.data.zakazkaNumberSortKey
 import com.example.utils.PdfGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -94,17 +96,36 @@ fun ZakazkyScreen(
     val vopTemplate by viewModel.vopTemplate.collectAsStateWithLifecycle()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
+    var autoSwitchedTab by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showCreateDialog by remember { mutableStateOf(false) }
 
+    val orderComparator = remember {
+        compareByDescending<Zakazka> { zakazkaNumberSortKey(it.cisloZakazky) }
+            .thenByDescending { it.datumVytvoreni }
+    }
+
     val noveList = remember(zakazkyList) {
-        zakazkyList.filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_NOVA }
+        zakazkyList
+            .filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_NOVA }
+            .sortedWith(orderComparator)
     }
     val aktualniList = remember(zakazkyList) {
-        zakazkyList.filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_AKTUALNI }
+        zakazkyList
+            .filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_AKTUALNI }
+            .sortedWith(orderComparator)
     }
     val ukonceneList = remember(zakazkyList) {
-        zakazkyList.filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_UKONCENA }
+        zakazkyList
+            .filter { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_UKONCENA }
+            .sortedWith(orderComparator)
+    }
+
+    LaunchedEffect(noveList.size, aktualniList.size) {
+        if (!autoSwitchedTab && noveList.isEmpty() && aktualniList.isNotEmpty()) {
+            selectedTabIndex = 1
+            autoSwitchedTab = true
+        }
     }
 
     val activeList = when (selectedTabIndex) {

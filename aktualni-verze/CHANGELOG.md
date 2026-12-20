@@ -1,5 +1,12 @@
 # Přehled změn – Minisklady
 
+## v2.43 (20. 12. 2026)
+
+- **Vytvoření všech 114 zakázek dle přílohy `Zakázky.pdf` (Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**
+  - Automatické jednorázové založení všech 114 aktivních zakázek (`č. 472` až `č. 3`, s přesným jménem zákazníka a daty `Pronájem od` / `Pronájem do`) ve stavu **`Aktuální`** pod samostatným cloudovým markerem (`ud_v243_zakazky_import`), bez přepsání ručně upravených či již existujících zakázek.
+  - Každá zakázka se automaticky propojí s odpovídajícím zákazníkem (včetně e-mailu, telefonu, IČO/DIČ) a se všemi jeho přiřazenými kójemi (včetně více kójí u jednoho nájemce, např. `Jirková SINGH Petra`, `Voltík elektro s.r.o.`, `Shape Steel a.s.`, `Dalibor Stepek` aj.).
+  - Vylepšen přehled **ZAKÁZKY**: seznam se nově řadí numericky sestupně podle čísla zakázky (`472`, `471`, …, `3`), při prázdné záložce **NOVÉ** se rovnou otevře **AKTUÁLNÍ** a v nastavení Firebase přibylo tlačítko pro ruční doplnění/synchronizaci zakázek dle přílohy.
+
 ## v2.42 (20. 12. 2026)
 
 - **Doplnění dalších 31 obsazených (červených) řádků ze čtvrté přílohy (celkem 135 kójí, Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**

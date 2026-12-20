@@ -1716,6 +1716,173 @@ class MiniskladyRepository(
         }
     }
 
+    /**
+     * Jednorázově (hlídáno cloudovým dokumentem `udalosti/ud_v243_zakazky_import`) vytvoří
+     * 114 zakázek dle přílohy Zakázky.pdf ve stavu Aktuální a automaticky je propojí
+     * s odpovídajícími zákazníky (rezervace) a přiřazenými kójemi.
+     * Existující zakázky se stejným číslem nepřepisuje; při ručním spuštění doplní chybějící vazby/položky.
+     */
+    suspend fun vytvoritZakazkyDlePrilohyV243(
+        onlyIfNotMigratedV243: Boolean = true,
+        uzivatel: String = "Správce"
+    ): Result<Int> {
+        var path = "users/unauthenticated/zakazky"
+        return try {
+            val uid = requireUserId()
+            path = "users/$uid/zakazky"
+            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+            val localFlag = "zakazky_import_v243_$uid"
+            val markerRef = userCollection(uid, "udalosti").document("ud_v243_zakazky_import")
+
+            if (onlyIfNotMigratedV243) {
+                if (prefs.getBoolean(localFlag, false)) {
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+                val markerExists = markerRef.get().await().exists()
+                if (markerExists) {
+                    prefs.edit().putBoolean(localFlag, true).apply()
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    return Result.success(0)
+                }
+            }
+
+            val existingZakazkySnap = userCollection(uid, "zakazky").get().await()
+            val existingKojeSnap = userCollection(uid, "koje").get().await()
+            val existingRezSnap = userCollection(uid, "rezervace").get().await()
+
+            val existingZakazkyPairs = existingZakazkySnap.documents.map { doc -> doc to parseZakazkaFromDoc(doc) }
+            val allKoje = existingKojeSnap.documents.map { doc -> parseKojeFromDoc(doc) }
+            val allRez = existingRezSnap.documents.map { doc -> parseRezervaceFromDoc(doc) }
+
+            val existingByNum = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
+            val existingById = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
+            for (pair in existingZakazkyPairs) {
+                val num = pair.second.cisloZakazky.trim()
+                if (num.isNotEmpty() && !existingByNum.containsKey(num)) {
+                    existingByNum[num] = pair
+                }
+                existingById[pair.first.id] = pair
+            }
+
+            val rezByKey = linkedMapOf<String, MutableList<Rezervace>>()
+            for (r in allRez) {
+                val key = canonicalPersonMatchKey(r.jmeno)
+                if (key.isNotEmpty()) {
+                    rezByKey.getOrPut(key) { mutableListOf() }.add(r)
+                }
+            }
+            for ((_, list) in rezByKey) {
+                list.sortByDescending { r ->
+                    (if (isRealizovaneRezervaceStatus(r.stav)) 10 else 0) +
+                        (if (r.email.isNotBlank()) 3 else 0) +
+                        (if (r.telefon.isNotBlank()) 3 else 0) +
+                        (if (r.ico.isNotBlank()) 2 else 0)
+                }
+            }
+
+            val nowMs = System.currentTimeMillis()
+            val operations = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+            var affectedCount = 0
+
+            for (entry in ZAKAZKY_IMPORT_BATCH_V243) {
+                val docId = sanitizeDocId(buildImportZakazkaDocId(entry.cisloZakazky), "zak_imp")
+                val existingPair = existingByNum[entry.cisloZakazky.trim()] ?: existingById[docId]
+                val matchedKoje = findAssignedKojeForCustomer(entry.zakaznikJmeno, allKoje)
+                val matchedRez = rezByKey[canonicalPersonMatchKey(entry.zakaznikJmeno)]?.firstOrNull()
+
+                if (existingPair == null) {
+                    val newZakazka = buildZakazkaFromImportEntry(
+                        entry = entry,
+                        matchedKojeList = matchedKoje,
+                        matchedRezervace = matchedRez,
+                        nowMs = nowMs
+                    ).copy(id = docId)
+                    val docRef = userCollection(uid, "zakazky").document(docId)
+                    val payload = zakazkaCreatePayload(newZakazka)
+                    operations.add { batch -> batch.set(docRef, payload) }
+                    affectedCount++
+                } else if (!onlyIfNotMigratedV243) {
+                    val cur = existingPair.second
+                    val needsPolozky = cur.polozky.isEmpty() && matchedKoje.isNotEmpty()
+                    val needsKojeId = cur.kojeId.isNullOrBlank() && matchedKoje.isNotEmpty()
+                    val needsRezId = cur.rezervaceId.isNullOrBlank() && matchedRez != null
+                    val needsContact = (cur.zakaznikEmail.isBlank() && !matchedRez?.email.isNullOrBlank()) ||
+                        (cur.zakaznikTelefon.isBlank() && (!matchedRez?.telefon.isNullOrBlank() || !matchedKoje.firstOrNull()?.najemceKontakt.isNullOrBlank())) ||
+                        (cur.zakaznikIco.isBlank() && !matchedRez?.ico.isNullOrBlank())
+                    if (needsPolozky || needsKojeId || needsRezId || needsContact) {
+                        val fallbackPhone = matchedRez?.telefon?.trim().orEmpty().ifBlank {
+                            matchedKoje.firstOrNull()?.najemceKontakt?.trim().orEmpty()
+                        }
+                        val patched = cur.copy(
+                            rezervaceId = cur.rezervaceId?.takeIf { it.isNotBlank() } ?: matchedRez?.id?.takeIf { it.isNotBlank() },
+                            kojeId = cur.kojeId?.takeIf { it.isNotBlank() } ?: matchedKoje.firstOrNull()?.id?.takeIf { it.isNotBlank() },
+                            zakaznikEmail = cur.zakaznikEmail.ifBlank { matchedRez?.email?.trim().orEmpty() },
+                            zakaznikEmailFaktura = cur.zakaznikEmailFaktura.ifBlank { matchedRez?.email?.trim().orEmpty() },
+                            zakaznikTelefon = cur.zakaznikTelefon.ifBlank { fallbackPhone },
+                            kontakt = cur.kontakt.ifBlank { fallbackPhone },
+                            zakaznikIco = cur.zakaznikIco.ifBlank { matchedRez?.ico?.trim().orEmpty() },
+                            zakaznikDic = cur.zakaznikDic.ifBlank { matchedRez?.dic?.trim().orEmpty() },
+                            lokalita = cur.lokalita.ifBlank { matchedRez?.adresa?.trim().orEmpty() },
+                            polozky = if (needsPolozky) {
+                                buildZakazkaPolozkyFromKoje(
+                                    matchedKojeList = matchedKoje,
+                                    matchedRezervace = matchedRez,
+                                    obdobiOd = cur.obdobiOd.ifBlank { entry.obdobiOd },
+                                    obdobiDo = cur.obdobiDo.ifBlank { entry.obdobiDo }
+                                )
+                            } else {
+                                cur.polozky
+                            }
+                        )
+                        val payload = zakazkaUpdatePayload(patched)
+                        val docRef = existingPair.first.reference
+                        operations.add { batch -> batch.update(docRef, payload) }
+                        affectedCount++
+                    }
+                }
+            }
+
+            for (chunk in operations.chunked(300)) {
+                val batch = db.batch()
+                chunk.forEach { op -> op(batch) }
+                batch.commit().await()
+            }
+
+            val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
+            if (onlyIfNotMigratedV243) {
+                val markerPayload = mapOf(
+                    "uzivatel" to actor,
+                    "typZmeny" to "Hromadná změna",
+                    "popis" to "Importováno $affectedCount zakázek dle přílohy (v2.43)",
+                    "datumCas" to System.currentTimeMillis(),
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                try {
+                    markerRef.set(markerPayload).await()
+                } catch (_: Exception) {
+                    // Marker could already be created concurrently by another device
+                }
+                prefs.edit().putBoolean(localFlag, true).apply()
+            } else if (affectedCount > 0) {
+                zaznamenejUdalost(
+                    "Hromadná změna",
+                    "Vytvořeno / doplněno $affectedCount zakázek dle přílohy",
+                    actor
+                )
+            }
+
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(affectedCount)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
     // --- Safe Snapshot Parsers ---
 
     private fun parseSkladFromDoc(doc: DocumentSnapshot): Sklad {

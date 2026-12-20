@@ -3254,6 +3254,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
                 <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (135)</button>
+                <button class="btn btn-out" onclick="applyZakazkyImportV243(false, true)">Vytvořit / doplnit zakázky dle přílohy (114)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
@@ -3777,8 +3778,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.42";
-const APP_VERSION_CODE = 43;
+const APP_VERSION = "v2.43";
+const APP_VERSION_CODE = 44;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -4097,6 +4098,7 @@ const DEFAULT_TAB_ORDER = ['rezervace', 'koje', 'zakazky', 'smlouva', 'mapa', 'd
 let tabOrder = [...DEFAULT_TAB_ORDER];
 let activeView = 'koje';
 let activeSubTab = { koje: 'ALL', mapa: 'ALL', rezervace: 'ALL', zakazky: 'Nová' };
+let zakazkyAutoSwitchedTab = false;
 let activeZakazkaId = '';
 let activeZakazkaDraft = null;
 let displayMode = 'cards';
@@ -6353,6 +6355,7 @@ async function initFirebaseWeb() {
                     await applyKojeAssignmentsV240(true, false);
                     await applyKojeAssignmentsV241(true, false);
                     await applyKojeAssignmentsV242(true, false);
+                    await applyZakazkyImportV243(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -7632,6 +7635,400 @@ async function applyKojeAssignmentsBatch({ entries, markerId, localKeyPrefix, ve
         isAssignKojeBusy = false;
     }
 }
+
+const ZAKAZKY_IMPORT_BATCH_V243 = [
+    // Strana 1 (39 zakázek)
+    { cislo: '472', jmeno: 'Sýkorová Eva', od: '09.12.2026', do_: '09.06.2027' },
+    { cislo: '471', jmeno: 'Kundrik Patrik', od: '09.12.2026', do_: '08.01.2027' },
+    { cislo: '470', jmeno: 'Kacprzyk Dominik', od: '03.12.2026', do_: '' },
+    { cislo: '469', jmeno: 'Ondič Jan', od: '02.12.2026', do_: '01.01.2027' },
+    { cislo: '468', jmeno: 'Dočekal Lukáš', od: '24.11.2026', do_: '24.05.2027' },
+    { cislo: '467', jmeno: 'Joklová Sandra', od: '25.11.2026', do_: '24.12.2026' },
+    { cislo: '466', jmeno: 'Čapková Silvie', od: '01.11.2026', do_: '' },
+    { cislo: '465', jmeno: 'ESQIMAR PLUS s.r.o.', od: '09.10.2026', do_: '' },
+    { cislo: '464', jmeno: 'Kocurková Lenka', od: '28.08.2026', do_: '' },
+    { cislo: '463', jmeno: 'Špinková Zuzana', od: '01.09.2026', do_: '' },
+    { cislo: '461', jmeno: 'Voltík elektro s.r.o.', od: '04.08.2026', do_: '03.08.2027' },
+    { cislo: '458', jmeno: 'Rollerová Světlana', od: '14.07.2026', do_: '' },
+    { cislo: '457', jmeno: 'Bachratý Jiří', od: '13.07.2026', do_: '12.09.2026' },
+    { cislo: '456', jmeno: 'Martin Bláha', od: '15.07.2026', do_: '' },
+    { cislo: '455', jmeno: 'Youcare s.r.o.', od: '03.07.2026', do_: '03.07.2027' },
+    { cislo: '454', jmeno: 'Tomaszek Ondřej', od: '03.07.2026', do_: '' },
+    { cislo: '453', jmeno: 'Štok Pavel', od: '01.07.2026', do_: '31.05.2027' },
+    { cislo: '450', jmeno: 'Czech Wonder Plants s.r.o.', od: '29.05.2026', do_: '' },
+    { cislo: '449', jmeno: 'Nora Švec Markovičová', od: '29.05.2026', do_: '' },
+    { cislo: '448', jmeno: 'Škuta Matěj', od: '12.05.2026', do_: '' },
+    { cislo: '447', jmeno: 'Mazur Michal', od: '20.05.2026', do_: '' },
+    { cislo: '446', jmeno: 'Šíma Lubomír', od: '11.05.2026', do_: '' },
+    { cislo: '445', jmeno: 'SUCHANPRO s.r.o.', od: '27.04.2026', do_: '31.12.2029' },
+    { cislo: '444', jmeno: 'Veronika Sedláčková', od: '26.04.2026', do_: '' },
+    { cislo: '442', jmeno: 'VPTD Technologie s.r.o.', od: '27.04.2026', do_: '26.04.2027' },
+    { cislo: '441', jmeno: 'Janča Aleš', od: '01.04.2026', do_: '' },
+    { cislo: '439', jmeno: 'Fabau Construct s.r.o.', od: '12.03.2026', do_: '' },
+    { cislo: '438', jmeno: 'Martin Obrátil', od: '11.03.2026', do_: '10.05.2026' },
+    { cislo: '434', jmeno: 'Daňková Gabriela', od: '15.02.2026', do_: '' },
+    { cislo: '433', jmeno: 'SHERWOOD Digital a.s.', od: '13.02.2026', do_: '' },
+    { cislo: '432', jmeno: 'Petr Kokeš', od: '07.02.2026', do_: '07.08.2026' },
+    { cislo: '431', jmeno: 'Tereza Saifrtová', od: '29.01.2026', do_: '' },
+    { cislo: '429', jmeno: 'Hladká Ivana', od: '06.01.2026', do_: '' },
+    { cislo: '428', jmeno: 'Dobiášová Gabriela', od: '29.12.2025', do_: '' },
+    { cislo: '427', jmeno: 'Kubiesa Vojtěch', od: '22.12.2025', do_: '' },
+    { cislo: '424', jmeno: 'Potor Petr', od: '27.11.2025', do_: '' },
+    { cislo: '422', jmeno: 'CP - SERVICE, a.s.', od: '01.12.2025', do_: '' },
+    { cislo: '421', jmeno: 'Jan Matucha', od: '20.11.2025', do_: '30.06.2026' },
+    { cislo: '420', jmeno: 'Sylvie Pěčková', od: '19.11.2025', do_: '19.05.2026' },
+    // Strana 2 (38 zakázek)
+    { cislo: '418', jmeno: 'Jordanov Jordan Dimitrov', od: '15.11.2025', do_: '' },
+    { cislo: '416', jmeno: 'Pospíchal Marcel', od: '08.11.2025', do_: '' },
+    { cislo: '415', jmeno: 'Pažický René', od: '08.11.2025', do_: '' },
+    { cislo: '414', jmeno: 'Jupa Petr', od: '01.11.2025', do_: '' },
+    { cislo: '411', jmeno: 'HANSANET s.r.o.', od: '10.10.2025', do_: '31.10.2026' },
+    { cislo: '407', jmeno: 'Kandráč Pavel', od: '18.09.2025', do_: '' },
+    { cislo: '406', jmeno: 'Ramík Robert', od: '25.09.2025', do_: '' },
+    { cislo: '405', jmeno: 'COPY GENERAL TECHNOLOGY, s.r.o.', od: '03.09.2025', do_: '' },
+    { cislo: '400', jmeno: 'Eco Vehicle s.r.o.', od: '13.08.2025', do_: '' },
+    { cislo: '393', jmeno: 'Walltron, s.r.o.', od: '22.07.2025', do_: '22.09.2025' },
+    { cislo: '389', jmeno: 'Vladimír Janoušek', od: '21.07.2025', do_: '21.07.2027' },
+    { cislo: '388', jmeno: 'Monika Holčáková', od: '10.07.2025', do_: '10.03.2026' },
+    { cislo: '385', jmeno: 'Izolace Molnár s.r.o.', od: '04.07.2025', do_: '' },
+    { cislo: '377', jmeno: 'Blahut Lukáš', od: '12.05.2025', do_: '' },
+    { cislo: '376', jmeno: 'Gašperáková Vanessa', od: '12.05.2025', do_: '' },
+    { cislo: '375', jmeno: 'Agelon servis s.r.o.', od: '01.05.2025', do_: '24.10.2025' },
+    { cislo: '372', jmeno: 'THIERRA Construction s.r.o.', od: '10.04.2025', do_: '31.05.2025' },
+    { cislo: '370', jmeno: 'Petr Hargaš', od: '29.03.2025', do_: '31.10.2025' },
+    { cislo: '368', jmeno: 'Pavel Lampart', od: '22.03.2025', do_: '22.06.2025' },
+    { cislo: '349', jmeno: 'Jakub Hlavinka', od: '16.12.2024', do_: '16.06.2025' },
+    { cislo: '335', jmeno: 'Profeel agency s.r.o.', od: '08.08.2024', do_: '08.08.2026' },
+    { cislo: '333', jmeno: 'Absolín Martin', od: '15.09.2024', do_: '' },
+    { cislo: '329', jmeno: 'Grande Trade EU s.r.o.', od: '01.08.2024', do_: '31.10.2024' },
+    { cislo: '324', jmeno: 'Marek Tolasz', od: '05.08.2024', do_: '05.08.2025' },
+    { cislo: '321', jmeno: 'Zazzle s.r.o.', od: '27.06.2024', do_: '30.06.2025' },
+    { cislo: '318', jmeno: 'Dubovský Pavol, MuDr.', od: '08.06.2024', do_: '08.07.2024' },
+    { cislo: '317', jmeno: 'Company VOMO s.r.o.', od: '01.12.2023', do_: '' },
+    { cislo: '312', jmeno: 'Cygal Dominik', od: '06.05.2024', do_: '01.08.2024' },
+    { cislo: '301', jmeno: 'Schneiderová Markéta', od: '26.03.2024', do_: '' },
+    { cislo: '297', jmeno: 'Miroslaw Pinkowski', od: '24.02.2024', do_: '24.08.2024' },
+    { cislo: '296', jmeno: 'Geass Trading s.r.o.', od: '24.02.2024', do_: '' },
+    { cislo: '295', jmeno: 'Beza Jiří', od: '28.02.2024', do_: '27.08.2024' },
+    { cislo: '292', jmeno: 'Kurcin Milan', od: '10.02.2024', do_: '' },
+    { cislo: '288', jmeno: 'Prokeš Jiří', od: '25.01.2024', do_: '25.01.2025' },
+    { cislo: '283', jmeno: 'Shape Steel a.s.', od: '18.11.2023', do_: '' },
+    { cislo: '277', jmeno: 'Martin Matera', od: '18.10.2023', do_: '18.01.2024' },
+    { cislo: '266', jmeno: 'Brady Martina', od: '23.05.2023', do_: '' },
+    { cislo: '254', jmeno: 'Zysek Zbygněv', od: '15.06.2023', do_: '04.06.2024' },
+    // Strana 3 (37 zakázek)
+    { cislo: '247', jmeno: 'Perun nářadí, s.r.o.', od: '06.05.2023', do_: '31.12.2023' },
+    { cislo: '240', jmeno: 'IRISS velkoobchod s.r.o.', od: '19.03.2023', do_: '15.12.2023' },
+    { cislo: '236', jmeno: 'Takenaka Europe GmbH', od: '21.02.2023', do_: '31.12.2023' },
+    { cislo: '235', jmeno: 'Drážní revize s.r.o.', od: '20.02.2023', do_: '' },
+    { cislo: '230', jmeno: 'Zdenkovič Jan', od: '01.02.2023', do_: '01.02.2024' },
+    { cislo: '229', jmeno: 'Jarolím Marek', od: '15.01.2023', do_: '' },
+    { cislo: '226', jmeno: 'ALL4EL service s.r.o.', od: '12.01.2023', do_: '30.06.2023' },
+    { cislo: '216', jmeno: 'Šimková Andrea', od: '01.11.2022', do_: '' },
+    { cislo: '210', jmeno: 'Josef Pintér', od: '09.10.2022', do_: '08.10.2023' },
+    { cislo: '183', jmeno: 'Lukáš Brabec', od: '24.05.2022', do_: '31.07.2022' },
+    { cislo: '176', jmeno: 'Pacnerová Kristýna', od: '09.04.2022', do_: '' },
+    { cislo: '173', jmeno: 'Michal Papadopulos', od: '08.04.2022', do_: '' },
+    { cislo: '167', jmeno: 'Přemek', od: '01.11.2021', do_: '' },
+    { cislo: '161', jmeno: 'Miroslav Bulín', od: '15.12.2021', do_: '01.02.2022' },
+    { cislo: '152', jmeno: 'Tomáš Urban', od: '30.10.2021', do_: '30.11.2021' },
+    { cislo: '150', jmeno: 'Ladislav Suchý', od: '28.10.2021', do_: '' },
+    { cislo: '149', jmeno: 'Stefanová Karla', od: '21.10.2021', do_: '' },
+    { cislo: '143', jmeno: 'Radek Cmíral', od: '30.09.2021', do_: '30.11.2021' },
+    { cislo: '136', jmeno: 'Jirková SINGH Petra', od: '10.09.2021', do_: '' },
+    { cislo: '96', jmeno: 'Blanka Juraskova', od: '04.02.2021', do_: '25.03.2021' },
+    { cislo: '93', jmeno: 'Dalibor Stepek', od: '22.01.2021', do_: '31.05.2021' },
+    { cislo: '88', jmeno: 'Jan Kočí', od: '05.01.2021', do_: '07.12.2021' },
+    { cislo: '76', jmeno: 'Akcičky smích. radost. odpočinek, z. s.', od: '26.08.2020', do_: '' },
+    { cislo: '75', jmeno: 'Wilím Martin', od: '01.09.2020', do_: '' },
+    { cislo: '69', jmeno: 'SIMPLY UNIVERSE s.r.o.', od: '19.08.2020', do_: '' },
+    { cislo: '65', jmeno: 'Spice Box s.r.o.', od: '01.08.2020', do_: '' },
+    { cislo: '42', jmeno: 'Pastušková Martina', od: '18.01.2020', do_: '' },
+    { cislo: '36', jmeno: 'Kontejnery Ostrava, s.r.o.', od: '01.01.2020', do_: '31.12.2025' },
+    { cislo: '30', jmeno: 'Mgr.Bc.Matějíčková-Šťastná', od: '01.01.2019', do_: '' },
+    { cislo: '28', jmeno: 'p.Blanariková Yveta', od: '15.07.2019', do_: '' },
+    { cislo: '27', jmeno: 'Yvona Cimalová', od: '02.10.2018', do_: '' },
+    { cislo: '23', jmeno: 'František Hažík', od: '18.07.2018', do_: '' },
+    { cislo: '16', jmeno: 'Tietz & Kabelka Stavby s.r.o.', od: '01.11.2019', do_: '' },
+    { cislo: '13', jmeno: 'FRAMA CZ s.r.o.', od: '06.09.2019', do_: '' },
+    { cislo: '8', jmeno: 'Sisley Kosmetika s.r.o.', od: '01.12.2018', do_: '' },
+    { cislo: '5', jmeno: 'Hierschová Zuzana', od: '09.12.2018', do_: '' },
+    { cislo: '3', jmeno: 'Bohemian Capital Group LLC', od: '01.01.2020', do_: '31.12.2020' }
+];
+
+function buildImportZakazkaDocId(cislo) {
+    const clean = String(cislo || '').trim().replace(/[^a-zA-Z0-9_-]/g, '');
+    return 'zak_imp_' + (clean || '0');
+}
+
+function zakazkaNumberSortKey(cislo) {
+    const n = parseInt(String(cislo || '').replace(/[^0-9]/g, ''), 10);
+    return isNaN(n) ? -1 : n;
+}
+
+function buildZakazkaPolozkyFromKojeList(matchedKojeList, matchedRez, obdobiOd, obdobiDo) {
+    return (matchedKojeList || []).map(k => {
+        const typLabel = String(k.typ || 'M').trim() || 'M';
+        const popis = (/^sklad/i.test(typLabel) || /^sk$/i.test(typLabel))
+            ? `${typLabel} ${k.znaceni || ''}`.trim()
+            : `Skladový ${typLabel} ${k.znaceni || ''}`.trim();
+        return {
+            kojeId: k.id || '',
+            popis,
+            pocet: 1,
+            jednotka: 'ks',
+            jednotkovaCena: parseDefaultUnitPriceForTyp(typLabel, matchedRez?.cena),
+            dph: 21,
+            sleva: 0,
+            komentar: k.kod ? `#${k.kod}` : '',
+            stav: 'Předán',
+            datumPredani: obdobiOd || '',
+            datumVraceni: obdobiDo || '',
+            predkontace: 'minisklady'
+        };
+    });
+}
+
+function buildZakazkaFromImportEntry(entry, matchedKojeList, matchedRez, nowMs) {
+    const primaryKoje = (matchedKojeList || [])[0] || null;
+    const phone = String(matchedRez?.telefon || '').trim() || String(primaryKoje?.najemceKontakt || '').trim();
+    const email = String(matchedRez?.email || '').trim();
+    const docId = sanitizeFsId(buildImportZakazkaDocId(entry.cislo), 'zak_imp');
+    return {
+        id: docId,
+        cisloZakazky: entry.cislo,
+        stav: 'Aktuální',
+        rezervaceId: matchedRez?.id || null,
+        kojeId: primaryKoje?.id || null,
+        smlouvaId: null,
+        smlouvaCislo: null,
+        zakaznikJmeno: entry.jmeno,
+        zakaznikEmail: email,
+        zakaznikEmailFaktura: email,
+        zakaznikTelefon: phone,
+        zakaznikIco: String(matchedRez?.ico || '').trim(),
+        zakaznikDic: String(matchedRez?.dic || '').trim(),
+        lokalita: String(matchedRez?.adresa || '').trim(),
+        osobaKPrevzeti: entry.jmeno,
+        kontakt: phone,
+        poznamkaObjednavka: String(matchedRez?.zprava || '').trim(),
+        interniPoznamka: '',
+        splatnostDni: 14,
+        obdobiOd: entry.od || '',
+        obdobiDo: entry.do_ || '',
+        dodano: entry.od || '',
+        vraceno: '',
+        preprava1: '',
+        zpet1: '',
+        fakturaceDatum: entry.od || '',
+        cipCislo: '',
+        cipPocetKs: '1',
+        cenovaNabidka: '',
+        protokolTam: '',
+        protokolZpet: '',
+        kauceDatum: entry.od || '',
+        kauceCastka: '5000',
+        kauceVraceniDatum: '',
+        kauceVraceniCastka: '',
+        smlouvaOdeslana: false,
+        smlouvaOdeslanaKdy: null,
+        smlouvaOdeslanaKanal: null,
+        smlouvaOdeslanaKam: null,
+        smlouvaPodepsana: false,
+        smlouvaPodepsanaKdy: null,
+        vopPrilozeny: false,
+        includeLetterhead: true,
+        cipPredan: false,
+        kauceSlozena: false,
+        polozky: buildZakazkaPolozkyFromKojeList(matchedKojeList, matchedRez, entry.od, entry.do_),
+        fakturaceZaznamy: [],
+        historieOdeslani: [],
+        datumVytvoreni: parseCzDateToMillis(entry.od) || nowMs
+    };
+}
+
+let isImportZakazkyBusy = false;
+async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = false) {
+    if (isImportZakazkyBusy) return 0;
+    const markerId = 'ud_v243_zakazky_import';
+    const localKeyPrefix = 'minisklady_zakazky_import_v243_';
+    const localOfflineKey = localKeyPrefix + 'local';
+    const nowMs = Date.now();
+
+    const findMatchingKojeInList = (customerName, kojeList) => {
+        const key = normalizePersonKey(customerName);
+        if (!key) return [];
+        return (kojeList || []).filter(k => {
+            const activeKey = normalizePersonKey(resolveActiveTenantForKoje(k));
+            return activeKey && activeKey === key;
+        }).sort((a, b) => {
+            const ka = parseInt(String(a.kod || '').trim(), 10);
+            const kb = parseInt(String(b.kod || '').trim(), 10);
+            const na = isNaN(ka) ? 999999 : ka;
+            const nb = isNaN(kb) ? 999999 : kb;
+            return na - nb || String(a.znaceni || '').localeCompare(String(b.znaceni || ''), 'cs');
+        });
+    };
+
+    const pickBestRezForKey = (rezList, key) => {
+        if (!key) return null;
+        const matches = (rezList || []).filter(r => normalizePersonKey(r.jmeno) === key);
+        if (!matches.length) return null;
+        matches.sort((a, b) => {
+            const sa = (isRealizovaneStav(a.stav) ? 10 : 0) + (a.email ? 3 : 0) + (a.telefon ? 3 : 0) + (a.ico ? 2 : 0);
+            const sb = (isRealizovaneStav(b.stav) ? 10 : 0) + (b.email ? 3 : 0) + (b.telefon ? 3 : 0) + (b.ico ? 2 : 0);
+            return sb - sa;
+        });
+        return matches[0];
+    };
+
+    if (!fbReady || !fbUser || !fbDb || !fbSdk) {
+        if (onlyIfNotMigrated && localStorage.getItem(localOfflineKey) === '1') return 0;
+        if (!Array.isArray(appData.zakazky)) appData.zakazky = [];
+        let affected = 0;
+        ZAKAZKY_IMPORT_BATCH_V243.forEach(entry => {
+            const docId = sanitizeFsId(buildImportZakazkaDocId(entry.cislo), 'zak_imp');
+            const existingIdx = appData.zakazky.findIndex(z => String(z.cisloZakazky || '').trim() === entry.cislo || z.id === docId);
+            const matchedKoje = findMatchingKojeInList(entry.jmeno, appData.koje || []);
+            const matchedRez = pickBestRezForKey(appData.rezervace || [], normalizePersonKey(entry.jmeno));
+            if (existingIdx < 0) {
+                appData.zakazky.push(buildZakazkaFromImportEntry(entry, matchedKoje, matchedRez, nowMs));
+                affected++;
+            } else if (!onlyIfNotMigrated) {
+                const cur = appData.zakazky[existingIdx];
+                const needsPolozky = (!Array.isArray(cur.polozky) || !cur.polozky.length) && matchedKoje.length > 0;
+                const needsKojeId = !cur.kojeId && matchedKoje.length > 0;
+                const needsRezId = !cur.rezervaceId && !!matchedRez;
+                if (needsPolozky || needsKojeId || needsRezId) {
+                    appData.zakazky[existingIdx] = {
+                        ...cur,
+                        rezervaceId: cur.rezervaceId || matchedRez?.id || null,
+                        kojeId: cur.kojeId || matchedKoje[0]?.id || null,
+                        polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, cur.obdobiOd || entry.od, cur.obdobiDo || entry.do_) : cur.polozky
+                    };
+                    affected++;
+                }
+            }
+        });
+        localStorage.setItem(localOfflineKey, '1');
+        saveLocal();
+        renderAll();
+        if (showAlerts) alert(`Vytvořeno / doplněno ${affected} zakázek lokálně (přihlaste se k Firebase pro synchronizaci do cloudu).`);
+        return affected;
+    }
+
+    isImportZakazkyBusy = true;
+    try {
+        const uid = fbUser.uid;
+        const localFlag = localKeyPrefix + uid;
+        const markerRef = fbSdk.doc(fbDb, 'users', uid, 'udalosti', markerId);
+
+        if (onlyIfNotMigrated) {
+            if (localStorage.getItem(localFlag) === '1') return 0;
+            const markerSnap = await fbSdk.getDoc(markerRef);
+            if (markerSnap.exists()) {
+                localStorage.setItem(localFlag, '1');
+                return 0;
+            }
+        }
+
+        const [zSnap, kSnap, rSnap] = await Promise.all([
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'zakazky')),
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'koje')),
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'rezervace'))
+        ]);
+
+        const cloudZakazky = zSnap.docs.map(d => ({ ref: d.ref, id: d.id, data: { ...d.data(), id: d.id } }));
+        const cloudKoje = kSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+        const cloudRez = rSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+
+        const byNum = new Map();
+        const byId = new Map();
+        cloudZakazky.forEach(item => {
+            const num = String(item.data.cisloZakazky || '').trim();
+            if (num && !byNum.has(num)) byNum.set(num, item);
+            byId.set(item.id, item);
+        });
+
+        const ops = [];
+        let affected = 0;
+
+        ZAKAZKY_IMPORT_BATCH_V243.forEach(entry => {
+            const docId = sanitizeFsId(buildImportZakazkaDocId(entry.cislo), 'zak_imp');
+            const existing = byNum.get(entry.cislo) || byId.get(docId) || null;
+            const matchedKoje = findMatchingKojeInList(entry.jmeno, cloudKoje);
+            const matchedRez = pickBestRezForKey(cloudRez, normalizePersonKey(entry.jmeno));
+
+            if (!existing) {
+                const newZak = buildZakazkaFromImportEntry(entry, matchedKoje, matchedRez, nowMs);
+                const zRef = fbSdk.doc(fbDb, 'users', uid, 'zakazky', docId);
+                ops.push(batch => batch.set(zRef, buildZakazkaPayload(newZak, true)));
+                affected++;
+            } else if (!onlyIfNotMigrated) {
+                const cur = existing.data;
+                const needsPolozky = (!Array.isArray(cur.polozky) || !cur.polozky.length) && matchedKoje.length > 0;
+                const needsKojeId = !cur.kojeId && matchedKoje.length > 0;
+                const needsRezId = !cur.rezervaceId && !!matchedRez;
+                const fallbackPhone = String(matchedRez?.telefon || '').trim() || String(matchedKoje[0]?.najemceKontakt || '').trim();
+                const needsContact = (!cur.zakaznikEmail && !!matchedRez?.email) || (!cur.zakaznikTelefon && !!fallbackPhone) || (!cur.zakaznikIco && !!matchedRez?.ico);
+                if (needsPolozky || needsKojeId || needsRezId || needsContact) {
+                    const patched = {
+                        ...cur,
+                        rezervaceId: cur.rezervaceId || matchedRez?.id || null,
+                        kojeId: cur.kojeId || matchedKoje[0]?.id || null,
+                        zakaznikEmail: cur.zakaznikEmail || String(matchedRez?.email || '').trim(),
+                        zakaznikEmailFaktura: cur.zakaznikEmailFaktura || String(matchedRez?.email || '').trim(),
+                        zakaznikTelefon: cur.zakaznikTelefon || fallbackPhone,
+                        kontakt: cur.kontakt || fallbackPhone,
+                        zakaznikIco: cur.zakaznikIco || String(matchedRez?.ico || '').trim(),
+                        zakaznikDic: cur.zakaznikDic || String(matchedRez?.dic || '').trim(),
+                        lokalita: cur.lokalita || String(matchedRez?.adresa || '').trim(),
+                        polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, cur.obdobiOd || entry.od, cur.obdobiDo || entry.do_) : cur.polozky
+                    };
+                    ops.push(batch => batch.update(existing.ref, buildZakazkaPayload(patched, false)));
+                    affected++;
+                }
+            }
+        });
+
+        const CHUNK_SIZE = 300;
+        for (let i = 0; i < ops.length; i += CHUNK_SIZE) {
+            const batch = fbSdk.writeBatch(fbDb);
+            ops.slice(i, i + CHUNK_SIZE).forEach(fn => fn(batch));
+            await batch.commit();
+        }
+
+        if (onlyIfNotMigrated) {
+            try {
+                await fbSdk.setDoc(markerRef, {
+                    uzivatel: String(currentPcActor() || 'Správce').trim().slice(0, 200),
+                    typZmeny: 'Hromadná změna',
+                    popis: `Importováno ${affected} zakázek dle přílohy (v2.43)`,
+                    datumCas: Date.now(),
+                    createdAt: fbSdk.serverTimestamp()
+                });
+            } catch (_) {
+                // Marker may already exist concurrently
+            }
+            localStorage.setItem(localFlag, '1');
+            localStorage.setItem(localOfflineKey, '1');
+        } else if (affected > 0) {
+            await logAction('Hromadná změna', `Vytvořeno / doplněno ${affected} zakázek dle přílohy`, currentPcActor());
+        }
+
+        lastSyncError = '';
+        if (showAlerts) alert(`Vytvořeno / doplněno ${affected} zakázek dle přílohy a uloženo do Firebase.`);
+        return affected;
+    } catch (e) {
+        console.error('Import zakazky v2.43 error:', e);
+        const msg = e?.message || String(e);
+        lastSyncError = msg;
+        if (showAlerts) alert('Chyba při vytváření zakázek dle přílohy: ' + msg);
+        return 0;
+    } finally {
+        isImportZakazkyBusy = false;
+    }
+}
 function saveLocal() {
     try {
         const str = JSON.stringify(appData);
@@ -7789,6 +8186,16 @@ function renderSubTabs() {
         items = [{ key: 'ALL', label: 'CLOUD & ZÁLOHA DATABÁZE', count: null, cls: '' }];
     }
 
+    if (activeView === 'zakazky' && !zakazkyAutoSwitchedTab && (activeSubTab.zakazky || 'Nová') === 'Nová') {
+        const zAll = appData.zakazky || [];
+        const hasNova = zAll.some(z => normalizeZakazkaStav(z.stav) === 'Nová');
+        const hasAktualni = zAll.some(z => normalizeZakazkaStav(z.stav) === 'Aktuální');
+        if (!hasNova && hasAktualni) {
+            activeSubTab.zakazky = 'Aktuální';
+            zakazkyAutoSwitchedTab = true;
+        }
+    }
+
     const cur = activeSubTab[activeView] || (activeView === 'zakazky' ? 'Nová' : 'ALL');
     wrap.innerHTML = items.map(it => {
         const badge = it.count !== null ? `<span class="tab-count ${it.cls}">${it.count}</span>` : '';
@@ -7799,6 +8206,7 @@ function renderSubTabs() {
 function setSubTab(key) {
     activeSubTab[activeView] = key;
     if (activeView === 'zakazky') {
+        zakazkyAutoSwitchedTab = true;
         activeZakazkaId = '';
         activeZakazkaDraft = null;
     }
@@ -11117,7 +11525,7 @@ function renderZakazky() {
                 String(z.zakaznikEmail || '').toLowerCase().includes(q) ||
                 (z.polozky || []).some(p => String(p.popis || '').toLowerCase().includes(q));
         })
-        .sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0));
+        .sort((a, b) => (zakazkaNumberSortKey(b.cisloZakazky) - zakazkaNumberSortKey(a.cisloZakazky)) || ((b.datumVytvoreni || 0) - (a.datumVytvoreni || 0)));
 
     const cardsWrap = document.getElementById('zakazkyCardsWrap');
     const tableWrap = document.getElementById('zakazkyTableWrap');

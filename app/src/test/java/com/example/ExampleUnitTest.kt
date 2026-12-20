@@ -861,6 +861,67 @@ class ExampleUnitTest {
         assertEquals("Voltík elektro s.r.o.", row198.najemce)
         assertEquals("Kontejnery Ostrava – 2x6m HC Lodní kontej", row198.popisKoje)
     }
+
+    @Test
+    fun zakazkyImportV243_containsAll114UniqueOrdersAndLinksCustomerAndKoje() {
+        val batch = com.example.data.ZAKAZKY_IMPORT_BATCH_V243
+        assertEquals(114, batch.size)
+        assertEquals(114, batch.map { it.cisloZakazky }.toSet().size)
+
+        assertEquals("472", batch.first().cisloZakazky)
+        assertEquals("Sýkorová Eva", batch.first().zakaznikJmeno)
+        assertEquals("09.12.2026", batch.first().obdobiOd)
+        assertEquals("09.06.2027", batch.first().obdobiDo)
+
+        assertEquals("3", batch.last().cisloZakazky)
+        assertEquals("Bohemian Capital Group LLC", batch.last().zakaznikJmeno)
+        assertEquals("01.01.2020", batch.last().obdobiOd)
+        assertEquals("31.12.2020", batch.last().obdobiDo)
+
+        val voltikEntry = batch.first { it.cisloZakazky == "461" }
+        val voltikUnits = listOf(
+            com.example.data.Koje(id = "k_26104", kod = "140", znaceni = "Koje 26104", typ = "Sklad L", stav = "Obsazeno", obsazeno = true, najemceJmeno = "Voltík elektro s.r.o."),
+            com.example.data.Koje(id = "k_26105", kod = "144", znaceni = "Koje 26105", typ = "Sklad L", stav = "Obsazeno", obsazeno = true, najemceJmeno = "Voltík elektro s.r.o.")
+        )
+        val voltikRez = com.example.data.Rezervace(
+            id = "rez_voltik",
+            jmeno = "Voltík elektro s.r.o.",
+            email = "info@voltik.cz",
+            telefon = "+420 777 111 222",
+            ico = "12345678",
+            stav = com.example.data.STAV_REZERVACE_REALIZOVANE
+        )
+        val builtVoltik = com.example.data.buildZakazkaFromImportEntry(
+            entry = voltikEntry,
+            matchedKojeList = voltikUnits,
+            matchedRezervace = voltikRez,
+            nowMs = 1_700_000_000_000L
+        )
+        assertEquals("zak_imp_461", builtVoltik.id)
+        assertEquals(com.example.data.STAV_ZAKAZKY_AKTUALNI, builtVoltik.stav)
+        assertEquals("rez_voltik", builtVoltik.rezervaceId)
+        assertEquals("k_26104", builtVoltik.kojeId)
+        assertEquals("info@voltik.cz", builtVoltik.zakaznikEmail)
+        assertEquals("+420 777 111 222", builtVoltik.zakaznikTelefon)
+        assertEquals("12345678", builtVoltik.zakaznikIco)
+        assertEquals(2, builtVoltik.polozky.size)
+        assertEquals("04.08.2026", builtVoltik.polozky[0].datumPredani)
+        assertEquals("03.08.2027", builtVoltik.polozky[0].datumVraceni)
+
+        val unlinkedEntry = batch.first { it.cisloZakazky == "454" }
+        val builtUnlinked = com.example.data.buildZakazkaFromImportEntry(
+            entry = unlinkedEntry,
+            matchedKojeList = emptyList(),
+            matchedRezervace = null,
+            nowMs = 1_700_000_000_000L
+        )
+        assertEquals("Tomaszek Ondřej", builtUnlinked.zakaznikJmeno)
+        assertEquals(null, builtUnlinked.kojeId)
+        assertTrue(builtUnlinked.polozky.isEmpty())
+
+        val allBuilt = batch.map { com.example.data.buildZakazkaFromImportEntry(it, emptyList(), null, 1_700_000_000_000L) }
+        assertEquals("473", com.example.data.Zakazka.nextOrderNumber(allBuilt))
+    }
 }
 
 
