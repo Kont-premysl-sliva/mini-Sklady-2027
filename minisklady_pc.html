@@ -3253,7 +3253,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-p" onclick="syncFetchCloud()">Načíst z Firebase</button>
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
-                <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (80)</button>
+                <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (104)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
@@ -3777,8 +3777,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.40";
-const APP_VERSION_CODE = 41;
+const APP_VERSION = "v2.41";
+const APP_VERSION_CODE = 42;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -6351,6 +6351,7 @@ async function initFirebaseWeb() {
                     await markAllCustomersAsNew(true, false);
                     await applyKojeAssignmentsV239(true, false);
                     await applyKojeAssignmentsV240(true, false);
+                    await applyKojeAssignmentsV241(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -7241,7 +7242,34 @@ const KOJE_ASSIGNMENT_BATCH_V240 = [
     { typ: "Skladový L", oznaceni: "220621", najemce: "Cygal Dominik", vlastnik: "Kontejnery Ostrava", popis: "12m HC Lodní kontejn", obsazeno: true }
 ];
 
-const KOJE_ASSIGNMENT_ALL = [...KOJE_ASSIGNMENT_BATCH_V239, ...KOJE_ASSIGNMENT_BATCH_V240];
+const KOJE_ASSIGNMENT_BATCH_V241 = [
+    { typ: "Skladový L", oznaceni: "22064", najemce: "Hladká Ivana", vlastnik: "Kontejnery", popis: "Flexi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "22065", najemce: "ALL4EL service s.r.o.", vlastnik: "Kontejnery", popis: "Skladový 6m mini SKL", obsazeno: true },
+    { typ: "SK", oznaceni: "0863", najemce: "Agelon servis s.r.o.", vlastnik: "Kontejnery", popis: "L+Skladový", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "22067", najemce: "Izolace Molnár s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "Flexi", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "61633845", najemce: "Kontejnery Ostrava, s.r.o.", vlastnik: "Containex", popis: "L+Skladový", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "22063 (6240221)", najemce: "Geass Trading s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "L+Skladový", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "0721", najemce: "Kubiesa Vojtěch", vlastnik: "Kontejnery Ostrava", popis: "3m", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "23081", najemce: "Monika Holčáková", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "23080", najemce: "Beza Jiří", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "23079", najemce: "Shape Steel a.s.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "23078", najemce: "Shape Steel a.s.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23074", najemce: "Jirková SINGH Petra", vlastnik: "Kontejnery Ostrava", popis: "Vysoký HC", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23075", najemce: "Kurcin Milan", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23076", najemce: "Spice Box s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23077", najemce: "Kandráč Pavel", vlastnik: "Kontejnery Ostrava", popis: "L+Skladový", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23070", najemce: "Youcare s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23071", najemce: "Profeel agency s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23072", najemce: "Prokeš Jiří", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "23073", najemce: "Gašperáková Vanessa", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový L", oznaceni: "0753", najemce: "THIERRA Construction s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "Lodní kontejner - re", obsazeno: true },
+    { typ: "Skladový XL", oznaceni: "14104", najemce: "Geass Trading s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "", obsazeno: true },
+    { typ: "Skladový M", oznaceni: "15107", najemce: "Czech Wonder Plants s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "Lodní ISO kontejner", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "727", najemce: "COPY GENERAL TECHNOLOGY, s.r.o.", vlastnik: "Kontejnery Ostrava", popis: "materiálový", obsazeno: true },
+    { typ: "Skladový S", oznaceni: "24082", najemce: "Rollerová Světlana", vlastnik: "Kontejnery Ostrava", popis: "Vyrobený z lodního 1", obsazeno: true }
+];
+
+const KOJE_ASSIGNMENT_ALL = [...KOJE_ASSIGNMENT_BATCH_V239, ...KOJE_ASSIGNMENT_BATCH_V240, ...KOJE_ASSIGNMENT_BATCH_V241];
 
 function kojeMatchesOznaceniCode(k, code) {
     const target = String(code || '').trim();
@@ -7348,12 +7376,22 @@ async function applyKojeAssignmentsV240(onlyIfNotMigrated = true, showAlerts = f
         showAlerts
     });
 }
+async function applyKojeAssignmentsV241(onlyIfNotMigrated = true, showAlerts = false) {
+    return applyKojeAssignmentsBatch({
+        entries: KOJE_ASSIGNMENT_BATCH_V241,
+        markerId: 'ud_v241_prirazeni_koji_3',
+        localKeyPrefix: 'minisklady_koje_prirazeni_v241_',
+        versionLabel: 'v2.41',
+        onlyIfNotMigrated,
+        showAlerts
+    });
+}
 async function applyKojeAssignmentsAll(showAlerts = true) {
     return applyKojeAssignmentsBatch({
         entries: KOJE_ASSIGNMENT_ALL,
-        markerId: 'ud_v240_prirazeni_koji_2',
-        localKeyPrefix: 'minisklady_koje_prirazeni_v240_',
-        versionLabel: 'v2.40',
+        markerId: 'ud_v241_prirazeni_koji_3',
+        localKeyPrefix: 'minisklady_koje_prirazeni_v241_',
+        versionLabel: 'v2.41',
         onlyIfNotMigrated: false,
         showAlerts
     });
@@ -8173,7 +8211,8 @@ let areaMapPlacingId = null;
 
 function shortKojeSizeCode(typ) {
     const raw = String(typ || 'M').trim().toUpperCase();
-    const stripped = raw.replace(/^(?:SKLAD(?:OV[ÝY]?)?\s+|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
+    const stripped = raw.replace(/^(?:SKLAD(?:OV[ÝY]?)?\s*|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
+    if (stripped === 'SK') return 'SK';
     if (stripped.startsWith('XL')) return 'XL';
     if (stripped.startsWith('XS')) return 'XS';
     if (stripped.startsWith('L+')) return 'L+';

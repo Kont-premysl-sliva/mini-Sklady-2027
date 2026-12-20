@@ -1520,6 +1520,22 @@ class MiniskladyRepository(
         uzivatel = uzivatel
     )
 
+    /**
+     * Jednorázově (hlídáno cloudovým dokumentem `udalosti/ud_v241_prirazeni_koji_3`) přiřadí
+     * 3. dávku 24 červených (obsazených) řádků ze třetí přílohy bez přepsání předchozích úprav.
+     */
+    suspend fun priraditZakaznikyDoKojiDlePrilohyV241(
+        onlyIfNotMigratedV241: Boolean = true,
+        uzivatel: String = "Správce"
+    ): Result<Int> = priraditZakaznikyDoKojiBatch(
+        entries = KOJE_ASSIGNMENT_BATCH_V241,
+        markerDocId = "ud_v241_prirazeni_koji_3",
+        localFlagPrefix = "koje_prirazeni_v241_",
+        versionLabel = "v2.41",
+        onlyIfNotMigrated = onlyIfNotMigratedV241,
+        uzivatel = uzivatel
+    )
+
     private suspend fun priraditZakaznikyDoKojiBatch(
         entries: List<KojeAssignmentEntry>,
         markerDocId: String,

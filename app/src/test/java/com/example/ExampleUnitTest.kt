@@ -742,7 +742,7 @@ class ExampleUnitTest {
     @Test
     fun kojeAssignmentsV240_mapsAll44NewRowsAndMatchesCatalogVariants() {
         assertEquals(44, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.size)
-        assertEquals(80, com.example.data.KOJE_ASSIGNMENT_ALL.size)
+        assertEquals(104, com.example.data.KOJE_ASSIGNMENT_ALL.size)
         assertEquals(42, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.count { it.obsazeno })
         assertEquals(2, com.example.data.KOJE_ASSIGNMENT_BATCH_V240.count { !it.obsazeno })
 
@@ -783,6 +783,46 @@ class ExampleUnitTest {
         assertFalse(row20042.obsazeno)
         assertEquals("Volná", row20042.stav)
         assertEquals("Kontejnery Ostrava – vyrobený", row20042.popisKoje)
+    }
+
+    @Test
+    fun kojeAssignmentsV241_mapsOnly24RedRowsAndMatchesCatalogVariants() {
+        assertEquals(24, com.example.data.KOJE_ASSIGNMENT_BATCH_V241.size)
+        assertTrue(com.example.data.KOJE_ASSIGNMENT_BATCH_V241.all { it.obsazeno && it.najemce.isNotBlank() })
+
+        // Verify white (volný) rows from attachment are excluded
+        val excludedCodes = listOf("22066", "22068", "22069", "130236", "62261163", "868", "061510509", "0726", "0720", "0868", "0875", "1201853", "61758328", "2118951", "864", "200918-5", "201365-2")
+        assertTrue(excludedCodes.none { code -> com.example.data.KOJE_ASSIGNMENT_BATCH_V241.any { it.oznaceniCislo == code } })
+
+        // Verify matching against existing catalog names including SK0863, L22063 (6240221), S0721, L0753, XL14104, M15107, S727, S24082
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "SK0863"), "0863"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "L22063 (6240221)"), "22063 (6240221)"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "S0721"), "0721"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "L0753"), "0753"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "XL14104"), "14104"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "M15107"), "15107"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "S727"), "727"))
+        assertTrue(com.example.data.kojeMatchesOznaceniCode(com.example.data.Koje(znaceni = "S24082"), "24082"))
+
+        // Verify shortKojeSizeCode handles SK and SkladovýXL
+        assertEquals("SK", com.example.data.shortKojeSizeCode("SK"))
+        assertEquals("XL", com.example.data.shortKojeSizeCode("SkladovýXL"))
+
+        // Verify specific rows
+        val row0863 = com.example.data.KOJE_ASSIGNMENT_BATCH_V241.first { it.oznaceniCislo == "0863" }
+        assertEquals("SK", row0863.typ)
+        assertEquals("Koje 0863", row0863.kojeZnaceni)
+        assertEquals("Agelon servis s.r.o.", row0863.najemce)
+        assertEquals("Kontejnery – L+Skladový", row0863.popisKoje)
+
+        val row22063 = com.example.data.KOJE_ASSIGNMENT_BATCH_V241.first { it.oznaceniCislo == "22063 (6240221)" }
+        assertEquals("Koje 22063 (6240221)", row22063.kojeZnaceni)
+        assertEquals("Geass Trading s.r.o.", row22063.najemce)
+        assertEquals("Kontejnery Ostrava – L+Skladový", row22063.popisKoje)
+
+        val row24082 = com.example.data.KOJE_ASSIGNMENT_BATCH_V241.first { it.oznaceniCislo == "24082" }
+        assertEquals("Rollerová Světlana", row24082.najemce)
+        assertEquals("Kontejnery Ostrava – Vyrobený z lodního 1", row24082.popisKoje)
     }
 }
 
