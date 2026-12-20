@@ -25,14 +25,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.BookmarkAdded
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Send
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -738,7 +742,7 @@ fun SmlouvyScreen(
                                         rezervace = selectedRezervace,
                                         includeLetterhead = includeLetterheadBg,
                                         attachVop = attachVop,
-                                        stav = "Uložena",
+                                        stav = if (loadedContractId.isNotBlank()) "Upravena" else "Uložena",
                                         poznamka = poznamka,
                                         existingId = loadedContractId,
                                         existingCislo = loadedContractCislo
@@ -759,7 +763,109 @@ fun SmlouvyScreen(
                             ) {
                                 Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Uložit smlouvu do sekce Uložené")
+                                Text(if (loadedContractId.isNotBlank()) "Uložit změny smlouvy $loadedContractCislo" else "Uložit smlouvu do sekce Uložené")
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = {
+                                        val email = currentContractData.najemceEmail
+                                        if (currentContractData.najemceJmeno.isNotBlank()) {
+                                            viewModel.saveContractSnapshotFromData(
+                                                data = currentContractData,
+                                                koje = selectedKoje,
+                                                rezervace = selectedRezervace,
+                                                includeLetterhead = includeLetterheadBg,
+                                                attachVop = attachVop,
+                                                stav = "Odeslána",
+                                                poznamka = poznamka,
+                                                existingId = loadedContractId,
+                                                existingCislo = loadedContractCislo
+                                            ) { ok, savedId ->
+                                                if (ok && !savedId.isNullOrBlank()) {
+                                                    val savedDoc = viewModel.ulozeneSmlouvy.value.firstOrNull { it.id == savedId }
+                                                    if (savedDoc != null) {
+                                                        viewModel.recordSavedContractDispatch(savedDoc, "E-mail", email.ifBlank { currentContractData.najemceJmeno })
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        PdfGenerator.generateRentalContractPdf(
+                                            context = context,
+                                            data = currentContractData,
+                                            signatureBitmap = null,
+                                            includeLetterhead = includeLetterheadBg,
+                                            attachVop = attachVop,
+                                            contractTemplate = contractTemplate,
+                                            vopTemplate = vopTemplate,
+                                            deliveryMode = "email",
+                                            recipientEmail = email,
+                                            emailSubject = "Nájemní smlouva MiniSklady – ${currentContractData.oznaceniKontejneru}",
+                                            messageBody = "Dobrý den,\n\nv příloze zasíláme nájemní smlouvu MiniSklady${if (attachVop) " včetně VOP" else ""}.\n\nS pozdravem\nmini SKLADY, s.r.o."
+                                        )
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0369A1)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("smlouvy_send_email_button"),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("E-mail", maxLines = 1)
+                                }
+
+                                Button(
+                                    onClick = {
+                                        val phone = currentContractData.najemceTelefon
+                                        if (currentContractData.najemceJmeno.isNotBlank()) {
+                                            viewModel.saveContractSnapshotFromData(
+                                                data = currentContractData,
+                                                koje = selectedKoje,
+                                                rezervace = selectedRezervace,
+                                                includeLetterhead = includeLetterheadBg,
+                                                attachVop = attachVop,
+                                                stav = "Odeslána",
+                                                poznamka = poznamka,
+                                                existingId = loadedContractId,
+                                                existingCislo = loadedContractCislo
+                                            ) { ok, savedId ->
+                                                if (ok && !savedId.isNullOrBlank()) {
+                                                    val savedDoc = viewModel.ulozeneSmlouvy.value.firstOrNull { it.id == savedId }
+                                                    if (savedDoc != null) {
+                                                        viewModel.recordSavedContractDispatch(savedDoc, "WhatsApp", phone.ifBlank { currentContractData.najemceJmeno })
+                                                    }
+                                                }
+                                            }
+                                        }
+                                        PdfGenerator.generateRentalContractPdf(
+                                            context = context,
+                                            data = currentContractData,
+                                            signatureBitmap = null,
+                                            includeLetterhead = includeLetterheadBg,
+                                            attachVop = attachVop,
+                                            contractTemplate = contractTemplate,
+                                            vopTemplate = vopTemplate,
+                                            deliveryMode = "whatsapp",
+                                            recipientPhone = phone,
+                                            messageBody = "Dobrý den, zasíláme nájemní smlouvu MiniSklady (${currentContractData.oznaceniKontejneru})."
+                                        )
+                                    },
+                                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .defaultMinSize(minHeight = 48.dp)
+                                        .testTag("smlouvy_send_whatsapp_button"),
+                                    shape = RoundedCornerShape(10.dp)
+                                ) {
+                                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text("WhatsApp", maxLines = 1)
+                                }
                             }
 
                             Button(
@@ -808,7 +914,7 @@ fun SmlouvyScreen(
                             ) {
                                 Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (attachVop) "Uložit a odeslat smlouvu + VOP (PDF)" else "Uložit a odeslat smlouvu (2 str. PDF)")
+                                Text(if (attachVop) "Sdílet smlouvu + VOP (PDF)" else "Sdílet smlouvu (2 str. PDF)")
                             }
                         }
                     }
@@ -1111,6 +1217,28 @@ fun SmlouvyScreen(
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    if (!item.odeslanoKdy.isNullOrBlank()) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Icon(Icons.Default.MarkEmailRead, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(15.dp))
+                                            Text(
+                                                text = "Odesláno: ${item.odeslanoKdy} • ${item.odeslanoKanal.orEmpty()} (${item.odeslanoKam.orEmpty()})",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFF0369A1),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
+                                    if (!item.podepsanoKdy.isNullOrBlank()) {
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF15803D), modifier = Modifier.size(15.dp))
+                                            Text(
+                                                text = "Podepsáno: ${item.podepsanoKdy}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = Color(0xFF15803D),
+                                                fontWeight = FontWeight.SemiBold
+                                            )
+                                        }
+                                    }
                                     if (!item.poznamka.isNullOrBlank()) {
                                         Text(
                                             text = "Poznámka: ${item.poznamka}",
@@ -1123,7 +1251,7 @@ fun SmlouvyScreen(
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
@@ -1150,13 +1278,82 @@ fun SmlouvyScreen(
                                                 .weight(1f)
                                                 .defaultMinSize(minHeight = 48.dp),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                            contentPadding = PaddingValues(horizontal = 6.dp)
                                         ) {
-                                            Icon(Icons.Default.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("Načíst", maxLines = 1)
+                                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text("Upravit", maxLines = 1)
                                         }
                                         Button(
+                                            onClick = {
+                                                val snapContractTpl = if (!item.vzorSmlouvyJson.isNullOrBlank()) {
+                                                    EditableContractTemplate.fromJson(item.vzorSmlouvyJson)
+                                                } else contractTemplate
+                                                val snapVopTpl = if (!item.vzorVopJson.isNullOrBlank()) {
+                                                    EditableVopTemplate.fromJson(item.vzorVopJson)
+                                                } else vopTemplate
+                                                val email = item.najemceEmail.orEmpty()
+                                                viewModel.recordSavedContractDispatch(item, "E-mail", email.ifBlank { item.najemceJmeno })
+                                                PdfGenerator.generateRentalContractPdf(
+                                                    context = context,
+                                                    data = item.toRentalContractData(),
+                                                    signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    includeLetterhead = item.includeLetterhead,
+                                                    attachVop = item.attachVop,
+                                                    contractTemplate = snapContractTpl,
+                                                    vopTemplate = snapVopTpl,
+                                                    deliveryMode = "email",
+                                                    recipientEmail = email,
+                                                    emailSubject = "Nájemní smlouva ${item.cisloSmlouvy} – MiniSklady",
+                                                    messageBody = "Dobrý den,\n\nv příloze zasíláme nájemní smlouvu ${item.cisloSmlouvy}${if (item.attachVop) " včetně VOP" else ""}.\n\nS pozdravem\nmini SKLADY, s.r.o."
+                                                )
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0369A1)),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp)
+                                        ) {
+                                            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text("E-mail", maxLines = 1)
+                                        }
+                                        Button(
+                                            onClick = {
+                                                val snapContractTpl = if (!item.vzorSmlouvyJson.isNullOrBlank()) {
+                                                    EditableContractTemplate.fromJson(item.vzorSmlouvyJson)
+                                                } else contractTemplate
+                                                val snapVopTpl = if (!item.vzorVopJson.isNullOrBlank()) {
+                                                    EditableVopTemplate.fromJson(item.vzorVopJson)
+                                                } else vopTemplate
+                                                val phone = item.najemceTelefon.orEmpty()
+                                                viewModel.recordSavedContractDispatch(item, "WhatsApp", phone.ifBlank { item.najemceJmeno })
+                                                PdfGenerator.generateRentalContractPdf(
+                                                    context = context,
+                                                    data = item.toRentalContractData(),
+                                                    signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    includeLetterhead = item.includeLetterhead,
+                                                    attachVop = item.attachVop,
+                                                    contractTemplate = snapContractTpl,
+                                                    vopTemplate = snapVopTpl,
+                                                    deliveryMode = "whatsapp",
+                                                    recipientPhone = phone,
+                                                    messageBody = "Dobrý den, zasíláme nájemní smlouvu ${item.cisloSmlouvy} MiniSklady."
+                                                )
+                                            },
+                                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .defaultMinSize(minHeight = 48.dp),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 6.dp)
+                                        ) {
+                                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(15.dp))
+                                            Spacer(modifier = Modifier.width(3.dp))
+                                            Text("WA", maxLines = 1)
+                                        }
+                                        IconButton(
                                             onClick = {
                                                 val snapContractTpl = if (!item.vzorSmlouvyJson.isNullOrBlank()) {
                                                     EditableContractTemplate.fromJson(item.vzorSmlouvyJson)
@@ -1174,15 +1371,13 @@ fun SmlouvyScreen(
                                                     vopTemplate = snapVopTpl
                                                 )
                                             },
-                                            modifier = Modifier
-                                                .weight(1f)
-                                                .defaultMinSize(minHeight = 48.dp),
-                                            shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 8.dp)
+                                            modifier = Modifier.testTag("pdf_saved_contract_${item.id}")
                                         ) {
-                                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(4.dp))
-                                            Text("PDF", maxLines = 1)
+                                            Icon(
+                                                Icons.Default.PictureAsPdf,
+                                                contentDescription = "Náhled PDF",
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
                                         }
                                         IconButton(
                                             onClick = { contractToDelete = item },

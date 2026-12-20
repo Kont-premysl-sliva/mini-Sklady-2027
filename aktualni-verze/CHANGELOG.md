@@ -1,5 +1,15 @@
 # Přehled změn – Minisklady
 
+## v2.38 (20. 12. 2026)
+
+- **Nová sekce ZAKÁZKY (Android i PC/webová PWA, živě synchronizováno přes Firestore `/users/{uid}/zakazky`):**
+  - Přehled zakázek rozdělený do 3 stavových záložek **NOVÉ**, **AKTUÁLNÍ** (platné) a **UKONČENÉ** s vyhledáváním, vytvořením zakázky ze zákazníka/kóje i přímými rychlými akcemi (**Detail**, **E-mail**, **WhatsApp**, **Smlouva**).
+  - Kompletní detail zakázky dle firemní předlohy: hlavička s číslem zakázky a splatností, údaje zákazníka (včetně e-mailu na faktury, telefonu, lokality, osoby k převzetí a poznámek), období nájmu (`Od`, `Do`, `Dodáno`, `Vráceno`, `Přeprava 1`, `Zpět 1`, `Fakturace`, `Čip`), sekce **Dokumenty** a **Kauce**, interaktivní tabulka položek s automatickým výpočtem **Cena bez DPH**, **DPH %**, **Sleva %** a **Cena s DPH** (včetně odkazu na **Mapu**) a spodní přehled **Fakturace – datum / období** s generováním měsíčních období.
+  - **Generování smlouvy, trvalá historie odeslání a potvrzení podpisu:** přímo ze zakázky lze vygenerovat smlouvu do sekce **SMLOUVY** a odeslat ji **e-mailem** nebo přes **WhatsApp** (s volbou hlavičkového papíru a přiložení VOP); datum, kanál i příjemce odeslání zůstávají trvale uložené u zakázky i u smlouvy. Tlačítko **Potvrdit podpis** uloží čas podpisu a u zakázky ve stavu **Nová** nabídne automatický přesun do **AKTUÁLNÍ**.
+- **Sjednocený 5krokový pracovní postup a rozšíření sekce SMLOUVY:**
+  - Hlavní navigace na Androidu i PC je sjednocena podle postupu **1. ZÁKAZNÍCI → 2. KÓJE → 3. ZAKÁZKY → 4. SMLOUVY → 5. MAPA** s přímým tlačítkem pro vytvoření zakázky z detailu zákazníka i detailu kóje.
+  - V sekci **SMLOUVY** přibyla možnost **editace uložených smluv** (přepis existujícího záznamu bez duplicity), odeslání uložené i rozpracované smlouvy **e-mailem i přes WhatsApp** a zobrazení uloženého stavu odeslání a podpisu.
+
 ## v2.37 (20. 12. 2026)
 
 - **Editovatelný vzor nájemní smlouvy i VOP (Android i PC/webová PWA, synchronizováno přes Firestore):**

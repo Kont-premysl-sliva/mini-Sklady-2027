@@ -20,10 +20,13 @@ import com.example.data.GitHubVersionChecker
 import com.example.data.GitHubVersionInfo
 import com.example.data.Koje
 import com.example.data.MiniskladyRepository
+import com.example.data.OdeslaniZaznam
 import com.example.data.Rezervace
+import com.example.data.STAV_ZAKAZKY_AKTUALNI
 import com.example.data.Sklad
 import com.example.data.Udalost
 import com.example.data.UlozenaSmlouva
+import com.example.data.Zakazka
 import com.example.utils.PdfGenerator
 import com.example.utils.RentalContractData
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -120,6 +123,7 @@ class AppViewModel(
     val vsechnySklady: StateFlow<List<Sklad>> = repository.vsechnySklady.toSafeListState()
     val vsechnyDokumenty: StateFlow<List<DokumentSablona>> = repository.vsechnyDokumenty.toSafeListState()
     val ulozeneSmlouvy: StateFlow<List<UlozenaSmlouva>> = repository.vsechnyUlozeneSmlouvy.toSafeListState()
+    val vsechnyZakazky: StateFlow<List<Zakazka>> = repository.vsechnyZakazky.toSafeListState()
 
     val contractTemplate: StateFlow<EditableContractTemplate> = vsechnyDokumenty
         .map { docs ->
@@ -391,21 +395,26 @@ class AppViewModel(
         poznamka: String = "",
         existingId: String = "",
         existingCislo: String = "",
+        zakazkaId: String? = null,
         onResult: (Boolean, String?) -> Unit = { _, _ -> }
     ) = viewModelScope.launch {
         val now = System.currentTimeMillis()
+        val existingDoc = if (existingId.isNotBlank()) ulozeneSmlouvy.value.firstOrNull { it.id == existingId } else null
         val cislo = existingCislo.trim().ifBlank {
-            UlozenaSmlouva.generateContractNumber(koje?.kod.orEmpty().ifBlank { data.oznaceniKontejneru }, now)
+            existingDoc?.cisloSmlouvy?.takeIf { it.isNotBlank() }
+                ?: UlozenaSmlouva.generateContractNumber(koje?.kod.orEmpty().ifBlank { data.oznaceniKontejneru }, now)
         }
         val cTpl = contractTemplate.value
         val vTpl = vopTemplate.value
+        val signedNow = signatureBitmap != null || existingDoc?.podepsano == true || stav.equals("Podepsána", ignoreCase = true)
         val record = UlozenaSmlouva(
             id = existingId,
             cisloSmlouvy = cislo,
-            kojeId = koje?.id?.takeIf { it.isNotBlank() },
+            kojeId = koje?.id?.takeIf { it.isNotBlank() } ?: existingDoc?.kojeId,
             kojeOznaceni = data.oznaceniKontejneru.ifBlank { koje?.znaceni.orEmpty() },
             kojeTyp = data.velikostKontejneru.ifBlank { koje?.typ.orEmpty() },
-            rezervaceId = rezervace?.id?.takeIf { it.isNotBlank() },
+            rezervaceId = rezervace?.id?.takeIf { it.isNotBlank() } ?: existingDoc?.rezervaceId,
+            zakazkaId = zakazkaId?.takeIf { it.isNotBlank() } ?: existingDoc?.zakazkaId,
             najemceJmeno = data.najemceJmeno.ifBlank { "Nájemce" },
             najemceAdresa = data.najemceAdresa.takeIf { it.isNotBlank() },
             najemceIco = data.najemceIco.takeIf { it.isNotBlank() },
@@ -420,16 +429,21 @@ class AppViewModel(
             smsCode = data.smsCode.takeIf { it.isNotBlank() },
             includeLetterhead = includeLetterhead,
             attachVop = attachVop,
-            podepsano = signatureBitmap != null,
-            podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap),
+            podepsano = signedNow,
+            podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap) ?: existingDoc?.podpisBase64,
             stav = stav,
             poznamka = poznamka.trim().takeIf { it.isNotBlank() },
-            vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else null,
-            vzorVopJson = if (attachVop && vTpl.isCustomized()) vTpl.toJson() else null,
-            datumVytvoreni = now
+            vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else existingDoc?.vzorSmlouvyJson,
+            vzorVopJson = if (attachVop && vTpl.isCustomized()) vTpl.toJson() else existingDoc?.vzorVopJson,
+            odeslanoKdy = existingDoc?.odeslanoKdy,
+            odeslanoKanal = existingDoc?.odeslanoKanal,
+            odeslanoKam = existingDoc?.odeslanoKam,
+            podepsanoKdy = if (signedNow) (existingDoc?.podepsanoKdy ?: Zakazka.nowShortDateTimeString(now)) else existingDoc?.podepsanoKdy,
+            historieOdeslani = existingDoc?.historieOdeslani ?: emptyList(),
+            datumVytvoreni = existingDoc?.datumVytvoreni ?: now
         )
         val res = repository.saveUlozenaSmlouva(record, aktualniUzivatel)
-        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+        onResult(res.isSuccess, res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage)
     }
 
     fun deleteUlozenaSmlouva(
@@ -437,6 +451,180 @@ class AppViewModel(
         onResult: (Boolean, String?) -> Unit = { _, _ -> }
     ) = viewModelScope.launch {
         val res = repository.deleteUlozenaSmlouva(smlouva, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun saveZakazka(
+        zakazka: Zakazka,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.saveZakazka(zakazka, aktualniUzivatel)
+        onResult(res.isSuccess, res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun deleteZakazka(
+        zakazka: Zakazka,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.deleteZakazka(zakazka, aktualniUzivatel)
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun generateAndSaveContractForZakazka(
+        zakazka: Zakazka,
+        signatureBitmap: android.graphics.Bitmap? = null,
+        dispatchChannel: String? = null,
+        dispatchRecipient: String? = null,
+        markSigned: Boolean = false,
+        promoteToAktualni: Boolean = false,
+        onResult: (Boolean, Zakazka?, UlozenaSmlouva?, String?) -> Unit = { _, _, _, _ -> }
+    ) = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val nowShort = Zakazka.nowShortDateTimeString(now)
+        val matchedKoje = zakazka.kojeId?.let { kid -> vsechnyKoje.value.firstOrNull { it.id == kid } }
+            ?: zakazka.polozky.firstOrNull()?.kojeId?.let { kid -> vsechnyKoje.value.firstOrNull { it.id == kid } }
+        val contractData = zakazka.toRentalContractData(matchedKoje)
+        val existingContract = zakazka.smlouvaId?.let { sid -> ulozeneSmlouvy.value.firstOrNull { it.id == sid } }
+        val contractNo = zakazka.smlouvaCislo?.takeIf { it.isNotBlank() }
+            ?: existingContract?.cisloSmlouvy?.takeIf { it.isNotBlank() }
+            ?: "SML-${zakazka.cisloZakazky.ifBlank { now.toString().takeLast(4) }}"
+
+        val newEntry = if (!dispatchChannel.isNullOrBlank()) {
+            OdeslaniZaznam(
+                datumCas = nowShort,
+                kanal = dispatchChannel,
+                prijemce = dispatchRecipient.orEmpty(),
+                prilozenyVop = zakazka.vopPrilozeny,
+                poznamka = "Odesláno ze zakázky č. ${zakazka.cisloZakazky}"
+            )
+        } else null
+
+        val nextHistory = if (newEntry != null) listOf(newEntry) + zakazka.historieOdeslani else zakazka.historieOdeslani
+        val isSigned = markSigned || signatureBitmap != null || zakazka.smlouvaPodepsana || existingContract?.podepsano == true
+        val signedAt = if (isSigned) (zakazka.smlouvaPodepsanaKdy ?: existingContract?.podepsanoKdy ?: nowShort) else null
+        val isSent = newEntry != null || zakazka.smlouvaOdeslana || !existingContract?.odeslanoKdy.isNullOrBlank()
+        val sentAt = newEntry?.datumCas ?: zakazka.smlouvaOdeslanaKdy ?: existingContract?.odeslanoKdy
+        val sentChannel = newEntry?.kanal ?: zakazka.smlouvaOdeslanaKanal ?: existingContract?.odeslanoKanal
+        val sentTo = newEntry?.prijemce ?: zakazka.smlouvaOdeslanaKam ?: existingContract?.odeslanoKam
+
+        // Ensure Zakazka itself is saved first so we have a stable zakazkaId
+        val savedZakIdRes = if (zakazka.id.isBlank()) {
+            repository.saveZakazka(zakazka, aktualniUzivatel)
+        } else {
+            Result.success(zakazka.id)
+        }
+        val stableZakId = savedZakIdRes.getOrNull()
+        if (stableZakId == null) {
+            onResult(false, null, null, savedZakIdRes.exceptionOrNull()?.localizedMessage)
+            return@launch
+        }
+
+        val cTpl = contractTemplate.value
+        val vTpl = vopTemplate.value
+        val contractStav = when {
+            isSigned -> "Podepsána"
+            isSent -> "Odeslána"
+            else -> "Uložena"
+        }
+        val contractRecord = UlozenaSmlouva(
+            id = existingContract?.id ?: zakazka.smlouvaId.orEmpty(),
+            cisloSmlouvy = contractNo,
+            kojeId = matchedKoje?.id ?: zakazka.kojeId,
+            kojeOznaceni = contractData.oznaceniKontejneru,
+            kojeTyp = contractData.velikostKontejneru,
+            rezervaceId = zakazka.rezervaceId,
+            zakazkaId = stableZakId,
+            najemceJmeno = contractData.najemceJmeno.ifBlank { "Nájemce" },
+            najemceAdresa = contractData.najemceAdresa.takeIf { it.isNotBlank() },
+            najemceIco = contractData.najemceIco.takeIf { it.isNotBlank() },
+            najemceTelefon = contractData.najemceTelefon.takeIf { it.isNotBlank() },
+            najemceEmail = contractData.najemceEmail.takeIf { it.isNotBlank() },
+            cipCislo = contractData.cipCislo.takeIf { it.isNotBlank() },
+            cipPocetKs = contractData.cipPocetKs.takeIf { it.isNotBlank() },
+            dobaNajmu = contractData.dobaNajmu,
+            cenaNajmu = contractData.cenaNajmu,
+            kauce = contractData.kauce,
+            datumPodpisu = contractData.datumPodpisu,
+            smsCode = existingContract?.smsCode,
+            includeLetterhead = zakazka.includeLetterhead,
+            attachVop = zakazka.vopPrilozeny,
+            podepsano = isSigned,
+            podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap) ?: existingContract?.podpisBase64,
+            stav = contractStav,
+            poznamka = zakazka.poznamkaObjednavka.takeIf { it.isNotBlank() } ?: existingContract?.poznamka,
+            vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else existingContract?.vzorSmlouvyJson,
+            vzorVopJson = if (zakazka.vopPrilozeny && vTpl.isCustomized()) vTpl.toJson() else existingContract?.vzorVopJson,
+            odeslanoKdy = sentAt,
+            odeslanoKanal = sentChannel,
+            odeslanoKam = sentTo,
+            podepsanoKdy = signedAt,
+            historieOdeslani = nextHistory,
+            datumVytvoreni = existingContract?.datumVytvoreni ?: now
+        )
+        val savedSmlRes = repository.saveUlozenaSmlouva(contractRecord, aktualniUzivatel)
+        val stableSmlId = savedSmlRes.getOrNull()
+        if (stableSmlId == null) {
+            onResult(false, null, null, savedSmlRes.exceptionOrNull()?.localizedMessage)
+            return@launch
+        }
+
+        val updatedZak = zakazka.copy(
+            id = stableZakId,
+            smlouvaId = stableSmlId,
+            smlouvaCislo = contractNo,
+            smlouvaOdeslana = isSent,
+            smlouvaOdeslanaKdy = sentAt,
+            smlouvaOdeslanaKanal = sentChannel,
+            smlouvaOdeslanaKam = sentTo,
+            smlouvaPodepsana = isSigned,
+            smlouvaPodepsanaKdy = signedAt,
+            stav = if (promoteToAktualni && zakazka.stav == com.example.data.STAV_ZAKAZKY_NOVA) STAV_ZAKAZKY_AKTUALNI else zakazka.stav,
+            historieOdeslani = nextHistory
+        )
+        val finalZakRes = repository.saveZakazka(updatedZak, aktualniUzivatel)
+        onResult(
+            finalZakRes.isSuccess,
+            updatedZak,
+            contractRecord.copy(id = stableSmlId),
+            finalZakRes.exceptionOrNull()?.localizedMessage
+        )
+    }
+
+    fun recordSavedContractDispatch(
+        smlouva: UlozenaSmlouva,
+        channel: String,
+        recipient: String,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val nowShort = Zakazka.nowShortDateTimeString()
+        val entry = OdeslaniZaznam(
+            datumCas = nowShort,
+            kanal = channel,
+            prijemce = recipient,
+            prilozenyVop = smlouva.attachVop,
+            poznamka = "Odesláno ze sekce Smlouvy"
+        )
+        val updatedSml = smlouva.copy(
+            stav = if (smlouva.podepsano) "Podepsána" else "Odeslána",
+            odeslanoKdy = nowShort,
+            odeslanoKanal = channel,
+            odeslanoKam = recipient,
+            historieOdeslani = listOf(entry) + smlouva.historieOdeslani
+        )
+        val res = repository.saveUlozenaSmlouva(updatedSml, aktualniUzivatel)
+        val linkedZak = smlouva.zakazkaId?.let { zid -> vsechnyZakazky.value.firstOrNull { it.id == zid } }
+        if (linkedZak != null) {
+            repository.saveZakazka(
+                linkedZak.copy(
+                    smlouvaOdeslana = true,
+                    smlouvaOdeslanaKdy = nowShort,
+                    smlouvaOdeslanaKanal = channel,
+                    smlouvaOdeslanaKam = recipient,
+                    historieOdeslani = listOf(entry) + linkedZak.historieOdeslani
+                ),
+                aktualniUzivatel
+            )
+        }
         onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
     }
 

@@ -59,6 +59,12 @@ data class UlozenaSmlouva(
     val poznamka: String? = null,
     val vzorSmlouvyJson: String? = null,
     val vzorVopJson: String? = null,
+    val zakazkaId: String? = null,
+    val odeslanoKdy: String? = null,
+    val odeslanoKanal: String? = null,
+    val odeslanoKam: String? = null,
+    val podepsanoKdy: String? = null,
+    val historieOdeslani: List<OdeslaniZaznam> = emptyList(),
     val datumVytvoreni: Long = System.currentTimeMillis(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null

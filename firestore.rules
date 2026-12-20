@@ -123,12 +123,17 @@ service cloud.firestore {
              isValidTimestamp(data.updatedAt);
     }
 
+    function isValidOptionalList(data, field, maxSize) {
+      return !(field in data) || data[field] == null || (data[field] is list && data[field].size() <= maxSize);
+    }
+
     function isValidUlozenaSmlouva(data) {
       return data.cisloSmlouvy is string && data.cisloSmlouvy.size() <= 100 &&
              isValidOptionalString(data, 'kojeId', 128) &&
              data.kojeOznaceni is string && data.kojeOznaceni.size() <= 120 &&
              data.kojeTyp is string && data.kojeTyp.size() <= 50 &&
              isValidOptionalString(data, 'rezervaceId', 128) &&
+             isValidOptionalString(data, 'zakazkaId', 128) &&
              data.najemceJmeno is string && data.najemceJmeno.size() >= 1 && data.najemceJmeno.size() <= 200 &&
              isValidOptionalString(data, 'najemceAdresa', 300) &&
              isValidOptionalString(data, 'najemceIco', 30) &&
@@ -149,6 +154,34 @@ service cloud.firestore {
              isValidOptionalString(data, 'poznamka', 2000) &&
              isValidOptionalString(data, 'vzorSmlouvyJson', 120000) &&
              isValidOptionalString(data, 'vzorVopJson', 120000) &&
+             isValidOptionalString(data, 'odeslanoKdy', 80) &&
+             isValidOptionalString(data, 'odeslanoKanal', 50) &&
+             isValidOptionalString(data, 'odeslanoKam', 200) &&
+             isValidOptionalString(data, 'podepsanoKdy', 80) &&
+             isValidOptionalList(data, 'historieOdeslani', 100) &&
+             data.datumVytvoreni is int &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidZakazka(data) {
+      return data.cisloZakazky is string && data.cisloZakazky.size() >= 1 && data.cisloZakazky.size() <= 60 &&
+             data.stav is string && data.stav in ['Nová', 'Aktuální', 'Ukončená'] &&
+             data.zakaznikJmeno is string && data.zakaznikJmeno.size() >= 1 && data.zakaznikJmeno.size() <= 200 &&
+             data.splatnostDni is int && data.splatnostDni >= 0 && data.splatnostDni <= 365 &&
+             data.smlouvaOdeslana is bool &&
+             data.smlouvaPodepsana is bool &&
+             data.vopPrilozeny is bool &&
+             data.includeLetterhead is bool &&
+             data.cipPredan is bool &&
+             data.kauceSlozena is bool &&
+             isValidOptionalString(data, 'zakaznikEmail', 200) &&
+             isValidOptionalString(data, 'zakaznikTelefon', 100) &&
+             isValidOptionalString(data, 'poznamkaObjednavka', 4000) &&
+             isValidOptionalString(data, 'interniPoznamka', 4000) &&
+             isValidOptionalList(data, 'polozky', 50) &&
+             isValidOptionalList(data, 'fakturaceZaznamy', 200) &&
+             isValidOptionalList(data, 'historieOdeslani', 100) &&
              data.datumVytvoreni is int &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
@@ -244,15 +277,32 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(smlouvaId) &&
                          incoming().keys().hasAll(['cisloSmlouvy', 'kojeOznaceni', 'kojeTyp', 'najemceJmeno', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'includeLetterhead', 'attachVop', 'podepsano', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          isValidUlozenaSmlouva(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(smlouvaId) &&
                          isValidUlozenaSmlouva(incoming()) &&
-                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'datumVytvoreni', 'updatedAt']);
+                         incoming().diff(existing()).affectedKeys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'updatedAt']);
         allow delete: if isOwner(userId) && isValidId(smlouvaId);
+      }
+
+      match /zakazky/{zakazkaId} {
+        allow get: if isOwner(userId) && isValidId(zakazkaId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) &&
+                         isValidId(zakazkaId) &&
+                         incoming().keys().hasAll(['cisloZakazky', 'stav', 'zakaznikJmeno', 'splatnostDni', 'smlouvaOdeslana', 'smlouvaPodepsana', 'vopPrilozeny', 'includeLetterhead', 'cipPredan', 'kauceSlozena', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['cisloZakazky', 'stav', 'rezervaceId', 'kojeId', 'smlouvaId', 'smlouvaCislo', 'zakaznikJmeno', 'zakaznikEmail', 'zakaznikEmailFaktura', 'zakaznikTelefon', 'zakaznikIco', 'zakaznikDic', 'lokalita', 'osobaKPrevzeti', 'kontakt', 'poznamkaObjednavka', 'interniPoznamka', 'splatnostDni', 'obdobiOd', 'obdobiDo', 'dodano', 'vraceno', 'preprava1', 'zpet1', 'fakturaceDatum', 'cipCislo', 'cipPocetKs', 'cenovaNabidka', 'protokolTam', 'protokolZpet', 'kauceDatum', 'kauceCastka', 'kauceVraceniDatum', 'kauceVraceniCastka', 'smlouvaOdeslana', 'smlouvaOdeslanaKdy', 'smlouvaOdeslanaKanal', 'smlouvaOdeslanaKam', 'smlouvaPodepsana', 'smlouvaPodepsanaKdy', 'vopPrilozeny', 'includeLetterhead', 'cipPredan', 'kauceSlozena', 'polozky', 'fakturaceZaznamy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         isValidZakazka(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(zakazkaId) &&
+                         isValidZakazka(incoming()) &&
+                         incoming().keys().hasOnly(['cisloZakazky', 'stav', 'rezervaceId', 'kojeId', 'smlouvaId', 'smlouvaCislo', 'zakaznikJmeno', 'zakaznikEmail', 'zakaznikEmailFaktura', 'zakaznikTelefon', 'zakaznikIco', 'zakaznikDic', 'lokalita', 'osobaKPrevzeti', 'kontakt', 'poznamkaObjednavka', 'interniPoznamka', 'splatnostDni', 'obdobiOd', 'obdobiDo', 'dodano', 'vraceno', 'preprava1', 'zpet1', 'fakturaceDatum', 'cipCislo', 'cipPocetKs', 'cenovaNabidka', 'protokolTam', 'protokolZpet', 'kauceDatum', 'kauceCastka', 'kauceVraceniDatum', 'kauceVraceniCastka', 'smlouvaOdeslana', 'smlouvaOdeslanaKdy', 'smlouvaOdeslanaKanal', 'smlouvaOdeslanaKam', 'smlouvaPodepsana', 'smlouvaPodepsanaKdy', 'vopPrilozeny', 'includeLetterhead', 'cipPredan', 'kauceSlozena', 'polozky', 'fakturaceZaznamy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['cisloZakazky', 'stav', 'rezervaceId', 'kojeId', 'smlouvaId', 'smlouvaCislo', 'zakaznikJmeno', 'zakaznikEmail', 'zakaznikEmailFaktura', 'zakaznikTelefon', 'zakaznikIco', 'zakaznikDic', 'lokalita', 'osobaKPrevzeti', 'kontakt', 'poznamkaObjednavka', 'interniPoznamka', 'splatnostDni', 'obdobiOd', 'obdobiDo', 'dodano', 'vraceno', 'preprava1', 'zpet1', 'fakturaceDatum', 'cipCislo', 'cipPocetKs', 'cenovaNabidka', 'protokolTam', 'protokolZpet', 'kauceDatum', 'kauceCastka', 'kauceVraceniDatum', 'kauceVraceniCastka', 'smlouvaOdeslana', 'smlouvaOdeslanaKdy', 'smlouvaOdeslanaKanal', 'smlouvaOdeslanaKam', 'smlouvaPodepsana', 'smlouvaPodepsanaKdy', 'vopPrilozeny', 'includeLetterhead', 'cipPredan', 'kauceSlozena', 'polozky', 'fakturaceZaznamy', 'historieOdeslani', 'datumVytvoreni', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(zakazkaId);
       }
     }
   }

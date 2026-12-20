@@ -37,13 +37,14 @@ fun DashboardScreen(
     onNavigateToSklady: () -> Unit,
     onNavigateToFloorPlan: () -> Unit = {},
     onNavigateToSmlouvy: (String?) -> Unit = {},
+    onNavigateToZakazky: () -> Unit = {},
     onLogout: () -> Unit = {}
 ) {
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val currentUser by viewModel.currentUser.collectAsStateWithLifecycle()
     var selectedTabIndex by remember { mutableIntStateOf(0) }
-    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "MAPA", "SMLOUVY")
+    val tabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA", "ZAKÁZKY", "SMLOUVY", "MAPA")
 
     val filteredList = when (selectedTabIndex) {
         1 -> kojeList.filter { it.stav.equals("Volná", ignoreCase = true) }
@@ -671,42 +672,50 @@ fun DashboardScreen(
                             onDismissRequest = { menuExpanded = false }
                         ) {
                             DropdownMenuItem(
-                                text = { Text("ÚČET & BIOMETRIKA") },
-                                onClick = {
-                                    menuExpanded = false
-                                    showProfileDialog = true
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("KOJE") },
-                                onClick = { menuExpanded = false }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("MAPA") },
-                                onClick = {
-                                    menuExpanded = false
-                                    onNavigateToFloorPlan()
-                                }
-                            )
-                            DropdownMenuItem(
-                                text = { Text("ZÁKAZNÍCI") },
+                                text = { Text("1. ZÁKAZNÍCI") },
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToRezervace()
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("SMLOUVY & VOP") },
+                                text = { Text("2. KÓJE") },
+                                onClick = { menuExpanded = false }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("3. ZAKÁZKY") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToZakazky()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("4. SMLOUVY & VOP") },
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToSmlouvy(null)
                                 }
                             )
                             DropdownMenuItem(
+                                text = { Text("5. MAPA") },
+                                onClick = {
+                                    menuExpanded = false
+                                    onNavigateToFloorPlan()
+                                }
+                            )
+                            HorizontalDivider()
+                            DropdownMenuItem(
                                 text = { Text("UDÁLOSTI") },
                                 onClick = {
                                     menuExpanded = false
                                     onNavigateToUdalosti()
+                                }
+                            )
+                            DropdownMenuItem(
+                                text = { Text("ÚČET & BIOMETRIKA") },
+                                onClick = {
+                                    menuExpanded = false
+                                    showProfileDialog = true
                                 }
                             )
                             DropdownMenuItem(
@@ -740,18 +749,21 @@ fun DashboardScreen(
                     tabs.forEachIndexed { index, title ->
                         val isMapaTab = title == "MAPA"
                         val isSmlouvyTab = title == "SMLOUVY"
+                        val isZakazkyTab = title == "ZAKÁZKY"
                         Tab(
-                            selected = !isMapaTab && !isSmlouvyTab && selectedTabIndex == index,
+                            selected = !isMapaTab && !isSmlouvyTab && !isZakazkyTab && selectedTabIndex == index,
                             onClick = {
                                 when {
                                     isMapaTab -> onNavigateToFloorPlan()
                                     isSmlouvyTab -> onNavigateToSmlouvy(null)
+                                    isZakazkyTab -> onNavigateToZakazky()
                                     else -> selectedTabIndex = index
                                 }
                             },
                             modifier = when {
                                 isMapaTab -> Modifier.testTag("dashboard_tab_mapa")
                                 isSmlouvyTab -> Modifier.testTag("dashboard_tab_smlouvy")
+                                isZakazkyTab -> Modifier.testTag("dashboard_tab_zakazky")
                                 else -> Modifier
                             },
                             text = {
@@ -766,7 +778,10 @@ fun DashboardScreen(
                                         Text(title, fontWeight = FontWeight.Bold)
                                     }
                                 } else {
-                                    Text(title, fontWeight = if (isSmlouvyTab) FontWeight.Bold else FontWeight.Normal)
+                                    Text(
+                                        title,
+                                        fontWeight = if (isSmlouvyTab || isZakazkyTab) FontWeight.Bold else FontWeight.Normal
+                                    )
                                 }
                             }
                         )

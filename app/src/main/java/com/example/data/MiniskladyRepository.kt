@@ -273,6 +273,34 @@ class MiniskladyRepository(
         )
     }
 
+    val vsechnyZakazky: Flow<List<Zakazka>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "users/$uid/zakazky"
+        emitAll(
+            userCollection(uid, "zakazky")
+                .snapshots()
+                .map { snapshot ->
+                    FirebaseManager.updateFirestoreStatus(true, null)
+                    snapshot.documents.map { doc ->
+                        parseZakazkaFromDoc(doc)
+                    }.sortedByDescending { it.datumVytvoreni }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val ex = firestoreError ?: (error as? Exception)
+                    if (ex != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(ex, OperationType.LIST, path)
+                    }
+                    throw error
+                }
+        )
+    }
+
     fun getKoje(id: String): Flow<Koje?> = vsechnyKoje.map { list -> list.find { it.id == id } }
 
     fun getSklad(id: String): Flow<Sklad?> = vsechnySklady.map { list -> list.find { it.id == id } }
@@ -837,6 +865,48 @@ class MiniskladyRepository(
         }
     }
 
+    private fun serializeOdeslani(list: List<OdeslaniZaznam>): List<Map<String, Any>> {
+        return list.take(100).map { o ->
+            mapOf(
+                "datumCas" to o.datumCas.trim().take(80),
+                "kanal" to o.kanal.trim().ifBlank { "E-mail" }.take(50),
+                "prijemce" to o.prijemce.trim().take(200),
+                "prilozenyVop" to o.prilozenyVop,
+                "poznamka" to o.poznamka.trim().take(500)
+            )
+        }
+    }
+
+    private fun serializePolozky(list: List<ZakazkaPolozka>): List<Map<String, Any>> {
+        return list.take(50).map { p ->
+            mapOf(
+                "kojeId" to p.kojeId.trim().take(128),
+                "popis" to p.popis.trim().take(200),
+                "pocet" to p.pocet,
+                "jednotka" to p.jednotka.trim().ifBlank { "ks" }.take(30),
+                "jednotkovaCena" to p.jednotkovaCena,
+                "dph" to p.dph.coerceIn(0, 100),
+                "sleva" to p.sleva.coerceIn(0.0, 100.0),
+                "komentar" to p.komentar.trim().take(300),
+                "stav" to p.stav.trim().ifBlank { "Předán" }.take(50),
+                "datumPredani" to p.datumPredani.trim().take(50),
+                "datumVraceni" to p.datumVraceni.trim().take(50),
+                "predkontace" to p.predkontace.trim().ifBlank { "minisklady" }.take(80)
+            )
+        }
+    }
+
+    private fun serializeFakturace(list: List<ZakazkaFakturace>): List<Map<String, String>> {
+        return list.take(200).map { f ->
+            mapOf(
+                "datum" to f.datum.trim().take(60),
+                "obdobi" to f.obdobi.trim().take(80),
+                "castka" to f.castka.trim().take(60),
+                "poznamka" to f.poznamka.trim().take(200)
+            )
+        }
+    }
+
     private fun smlouvaCreatePayload(s: UlozenaSmlouva): Map<String, Any> {
         val raw = mutableMapOf<String, Any?>(
             "cisloSmlouvy" to s.cisloSmlouvy.trim().ifBlank { UlozenaSmlouva.generateContractNumber() }.take(100),
@@ -844,6 +914,7 @@ class MiniskladyRepository(
             "kojeOznaceni" to s.kojeOznaceni.trim().take(120),
             "kojeTyp" to s.kojeTyp.trim().take(50),
             "rezervaceId" to s.rezervaceId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+            "zakazkaId" to s.zakazkaId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
             "najemceJmeno" to s.najemceJmeno.trim().ifBlank { "Nájemce" }.take(200),
             "najemceAdresa" to s.najemceAdresa?.trim()?.takeIf { it.isNotBlank() }?.take(300),
             "najemceIco" to s.najemceIco?.trim()?.takeIf { it.isNotBlank() }?.take(30),
@@ -864,6 +935,11 @@ class MiniskladyRepository(
             "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
             "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
             "vzorVopJson" to s.vzorVopJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+            "odeslanoKdy" to s.odeslanoKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+            "odeslanoKanal" to s.odeslanoKanal?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+            "odeslanoKam" to s.odeslanoKam?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+            "podepsanoKdy" to s.podepsanoKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+            "historieOdeslani" to serializeOdeslani(s.historieOdeslani),
             "datumVytvoreni" to s.datumVytvoreni,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -877,6 +953,7 @@ class MiniskladyRepository(
         "kojeOznaceni" to s.kojeOznaceni.trim().take(120),
         "kojeTyp" to s.kojeTyp.trim().take(50),
         "rezervaceId" to s.rezervaceId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "zakazkaId" to s.zakazkaId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
         "najemceJmeno" to s.najemceJmeno.trim().ifBlank { "Nájemce" }.take(200),
         "najemceAdresa" to s.najemceAdresa?.trim()?.takeIf { it.isNotBlank() }?.take(300),
         "najemceIco" to s.najemceIco?.trim()?.takeIf { it.isNotBlank() }?.take(30),
@@ -897,6 +974,11 @@ class MiniskladyRepository(
         "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
         "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
         "vzorVopJson" to s.vzorVopJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+        "odeslanoKdy" to s.odeslanoKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+        "odeslanoKanal" to s.odeslanoKanal?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+        "odeslanoKam" to s.odeslanoKam?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+        "podepsanoKdy" to s.podepsanoKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+        "historieOdeslani" to serializeOdeslani(s.historieOdeslani),
         "datumVytvoreni" to s.datumVytvoreni,
         "updatedAt" to FieldValue.serverTimestamp()
     )
@@ -955,6 +1037,138 @@ class MiniskladyRepository(
             runCatching {
                 withTimeoutOrNull(4_000L) {
                     zaznamenejUdalost("Smlouva", "Smazána uložená smlouva ${smlouva.cisloSmlouvy}", uzivatel)
+                }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    // --- Zakazky (Orders: Nová / Aktuální / Ukončená) ---
+
+    private fun zakazkaBaseMap(z: Zakazka): MutableMap<String, Any?> = mutableMapOf(
+        "cisloZakazky" to z.cisloZakazky.trim().ifBlank { "1" }.take(60),
+        "stav" to Zakazka.normalizeStav(z.stav),
+        "rezervaceId" to z.rezervaceId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "kojeId" to z.kojeId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "smlouvaId" to z.smlouvaId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+        "smlouvaCislo" to z.smlouvaCislo?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+        "zakaznikJmeno" to z.zakaznikJmeno.trim().ifBlank { "Zákazník" }.take(200),
+        "zakaznikEmail" to z.zakaznikEmail.trim().take(200),
+        "zakaznikEmailFaktura" to z.zakaznikEmailFaktura.trim().take(200),
+        "zakaznikTelefon" to z.zakaznikTelefon.trim().take(100),
+        "zakaznikIco" to z.zakaznikIco.trim().take(30),
+        "zakaznikDic" to z.zakaznikDic.trim().take(30),
+        "lokalita" to z.lokalita.trim().take(1000),
+        "osobaKPrevzeti" to z.osobaKPrevzeti.trim().take(200),
+        "kontakt" to z.kontakt.trim().take(200),
+        "poznamkaObjednavka" to z.poznamkaObjednavka.trim().take(4000),
+        "interniPoznamka" to z.interniPoznamka.trim().take(4000),
+        "splatnostDni" to z.splatnostDni.coerceIn(0, 365),
+        "obdobiOd" to z.obdobiOd.trim().take(50),
+        "obdobiDo" to z.obdobiDo.trim().take(50),
+        "dodano" to z.dodano.trim().take(50),
+        "vraceno" to z.vraceno.trim().take(50),
+        "preprava1" to z.preprava1.trim().take(100),
+        "zpet1" to z.zpet1.trim().take(100),
+        "fakturaceDatum" to z.fakturaceDatum.trim().take(50),
+        "cipCislo" to z.cipCislo.trim().take(100),
+        "cipPocetKs" to z.cipPocetKs.trim().ifBlank { "1" }.take(50),
+        "cenovaNabidka" to z.cenovaNabidka.trim().take(150),
+        "protokolTam" to z.protokolTam.trim().take(150),
+        "protokolZpet" to z.protokolZpet.trim().take(150),
+        "kauceDatum" to z.kauceDatum.trim().take(50),
+        "kauceCastka" to z.kauceCastka.trim().take(60),
+        "kauceVraceniDatum" to z.kauceVraceniDatum.trim().take(50),
+        "kauceVraceniCastka" to z.kauceVraceniCastka.trim().take(60),
+        "smlouvaOdeslana" to z.smlouvaOdeslana,
+        "smlouvaOdeslanaKdy" to z.smlouvaOdeslanaKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+        "smlouvaOdeslanaKanal" to z.smlouvaOdeslanaKanal?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+        "smlouvaOdeslanaKam" to z.smlouvaOdeslanaKam?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+        "smlouvaPodepsana" to z.smlouvaPodepsana,
+        "smlouvaPodepsanaKdy" to z.smlouvaPodepsanaKdy?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+        "vopPrilozeny" to z.vopPrilozeny,
+        "includeLetterhead" to z.includeLetterhead,
+        "cipPredan" to z.cipPredan,
+        "kauceSlozena" to z.kauceSlozena,
+        "polozky" to serializePolozky(z.polozky),
+        "fakturaceZaznamy" to serializeFakturace(z.fakturaceZaznamy),
+        "historieOdeslani" to serializeOdeslani(z.historieOdeslani),
+        "datumVytvoreni" to z.datumVytvoreni
+    )
+
+    private fun zakazkaCreatePayload(z: Zakazka): Map<String, Any> {
+        val raw = zakazkaBaseMap(z)
+        raw["createdAt"] = FieldValue.serverTimestamp()
+        raw["updatedAt"] = FieldValue.serverTimestamp()
+        return raw.filterValues { it != null }.mapValues { it.value!! }
+    }
+
+    private fun zakazkaUpdatePayload(z: Zakazka): Map<String, Any?> {
+        val raw = zakazkaBaseMap(z)
+        raw["updatedAt"] = FieldValue.serverTimestamp()
+        return raw
+    }
+
+    suspend fun saveZakazka(zakazka: Zakazka, uzivatel: String): Result<String> {
+        var path = "users/unauthenticated/zakazky"
+        return try {
+            val uid = requireUserId()
+            val isNew = zakazka.id.isBlank()
+            val docId = sanitizeDocId(zakazka.id, "zak")
+            val docRef = userCollection(uid, "zakazky").document(docId)
+            path = docRef.path
+            if (isNew) {
+                awaitWriteWithOfflineFallback(docRef.set(zakazkaCreatePayload(zakazka)))
+            } else {
+                try {
+                    awaitWriteWithOfflineFallback(docRef.update(zakazkaUpdatePayload(zakazka)))
+                } catch (updErr: FirebaseFirestoreException) {
+                    if (updErr.code == FirebaseFirestoreException.Code.NOT_FOUND) {
+                        awaitWriteWithOfflineFallback(docRef.set(zakazkaCreatePayload(zakazka)))
+                    } else {
+                        throw updErr
+                    }
+                }
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost(
+                        "Zakázka",
+                        "${if (isNew) "Vytvořena" else "Uložena"} zakázka č. ${zakazka.cisloZakazky} (${zakazka.zakaznikJmeno}, stav: ${zakazka.stav})",
+                        uzivatel
+                    )
+                }
+            }
+            Result.success(docId)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteZakazka(zakazka: Zakazka, uzivatel: String): Result<Unit> {
+        var path = "users/unauthenticated/zakazky/${zakazka.id}"
+        return try {
+            val uid = requireUserId()
+            if (zakazka.id.isBlank()) return Result.success(Unit)
+            val docId = sanitizeDocId(zakazka.id, "zak")
+            val docRef = userCollection(uid, "zakazky").document(docId)
+            path = docRef.path
+            awaitWriteWithOfflineFallback(docRef.delete())
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost("Zakázka", "Smazána zakázka č. ${zakazka.cisloZakazky} (${zakazka.zakaznikJmeno})", uzivatel)
                 }
             }
             Result.success(Unit)
@@ -1375,6 +1589,20 @@ class MiniskladyRepository(
         upraveno = doc.getBoolean("upraveno") ?: false
     )
 
+    private fun parseOdeslaniFromRaw(raw: Any?): List<OdeslaniZaznam> {
+        val list = raw as? List<*> ?: return emptyList()
+        return list.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            OdeslaniZaznam(
+                datumCas = m["datumCas"]?.toString() ?: "",
+                kanal = m["kanal"]?.toString() ?: "E-mail",
+                prijemce = m["prijemce"]?.toString() ?: "",
+                prilozenyVop = (m["prilozenyVop"] as? Boolean) ?: false,
+                poznamka = m["poznamka"]?.toString() ?: ""
+            )
+        }
+    }
+
     private fun parseUlozenaSmlouvaFromDoc(doc: DocumentSnapshot): UlozenaSmlouva {
         val data = doc.data ?: emptyMap()
         return UlozenaSmlouva(
@@ -1404,6 +1632,95 @@ class MiniskladyRepository(
             poznamka = doc.getString("poznamka"),
             vzorSmlouvyJson = doc.getString("vzorSmlouvyJson"),
             vzorVopJson = doc.getString("vzorVopJson"),
+            zakazkaId = doc.getString("zakazkaId"),
+            odeslanoKdy = doc.getString("odeslanoKdy"),
+            odeslanoKanal = doc.getString("odeslanoKanal"),
+            odeslanoKam = doc.getString("odeslanoKam"),
+            podepsanoKdy = doc.getString("podepsanoKdy"),
+            historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
+            datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
+        )
+    }
+
+    private fun parseZakazkaFromDoc(doc: DocumentSnapshot): Zakazka {
+        val data = doc.data ?: emptyMap()
+        val polozkyRaw = data["polozky"] as? List<*> ?: emptyList<Any>()
+        val polozky = polozkyRaw.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            ZakazkaPolozka(
+                kojeId = m["kojeId"]?.toString() ?: "",
+                popis = m["popis"]?.toString() ?: "",
+                pocet = (m["pocet"] as? Number)?.toDouble() ?: 1.0,
+                jednotka = m["jednotka"]?.toString() ?: "ks",
+                jednotkovaCena = (m["jednotkovaCena"] as? Number)?.toDouble() ?: 0.0,
+                dph = (m["dph"] as? Number)?.toInt() ?: 21,
+                sleva = (m["sleva"] as? Number)?.toDouble() ?: 0.0,
+                komentar = m["komentar"]?.toString() ?: "",
+                stav = m["stav"]?.toString() ?: "Předán",
+                datumPredani = m["datumPredani"]?.toString() ?: "",
+                datumVraceni = m["datumVraceni"]?.toString() ?: "",
+                predkontace = m["predkontace"]?.toString() ?: "minisklady"
+            )
+        }
+        val faktRaw = data["fakturaceZaznamy"] as? List<*> ?: emptyList<Any>()
+        val fakturace = faktRaw.mapNotNull { entry ->
+            val m = entry as? Map<*, *> ?: return@mapNotNull null
+            ZakazkaFakturace(
+                datum = m["datum"]?.toString() ?: "",
+                obdobi = m["obdobi"]?.toString() ?: "",
+                castka = m["castka"]?.toString() ?: "",
+                poznamka = m["poznamka"]?.toString() ?: ""
+            )
+        }
+        return Zakazka(
+            id = doc.id,
+            cisloZakazky = doc.getString("cisloZakazky") ?: "",
+            stav = Zakazka.normalizeStav(doc.getString("stav")),
+            rezervaceId = doc.getString("rezervaceId"),
+            kojeId = doc.getString("kojeId"),
+            smlouvaId = doc.getString("smlouvaId"),
+            smlouvaCislo = doc.getString("smlouvaCislo"),
+            zakaznikJmeno = doc.getString("zakaznikJmeno") ?: "",
+            zakaznikEmail = doc.getString("zakaznikEmail") ?: "",
+            zakaznikEmailFaktura = doc.getString("zakaznikEmailFaktura") ?: "",
+            zakaznikTelefon = doc.getString("zakaznikTelefon") ?: "",
+            zakaznikIco = doc.getString("zakaznikIco") ?: "",
+            zakaznikDic = doc.getString("zakaznikDic") ?: "",
+            lokalita = doc.getString("lokalita") ?: "",
+            osobaKPrevzeti = doc.getString("osobaKPrevzeti") ?: "",
+            kontakt = doc.getString("kontakt") ?: "",
+            poznamkaObjednavka = doc.getString("poznamkaObjednavka") ?: "",
+            interniPoznamka = doc.getString("interniPoznamka") ?: "",
+            splatnostDni = (data["splatnostDni"] as? Number)?.toInt() ?: 14,
+            obdobiOd = doc.getString("obdobiOd") ?: "",
+            obdobiDo = doc.getString("obdobiDo") ?: "",
+            dodano = doc.getString("dodano") ?: "",
+            vraceno = doc.getString("vraceno") ?: "",
+            preprava1 = doc.getString("preprava1") ?: "",
+            zpet1 = doc.getString("zpet1") ?: "",
+            fakturaceDatum = doc.getString("fakturaceDatum") ?: "",
+            cipCislo = doc.getString("cipCislo") ?: "",
+            cipPocetKs = doc.getString("cipPocetKs") ?: "1",
+            cenovaNabidka = doc.getString("cenovaNabidka") ?: "",
+            protokolTam = doc.getString("protokolTam") ?: "",
+            protokolZpet = doc.getString("protokolZpet") ?: "",
+            kauceDatum = doc.getString("kauceDatum") ?: "",
+            kauceCastka = doc.getString("kauceCastka") ?: "5000",
+            kauceVraceniDatum = doc.getString("kauceVraceniDatum") ?: "",
+            kauceVraceniCastka = doc.getString("kauceVraceniCastka") ?: "",
+            smlouvaOdeslana = doc.getBoolean("smlouvaOdeslana") ?: false,
+            smlouvaOdeslanaKdy = doc.getString("smlouvaOdeslanaKdy"),
+            smlouvaOdeslanaKanal = doc.getString("smlouvaOdeslanaKanal"),
+            smlouvaOdeslanaKam = doc.getString("smlouvaOdeslanaKam"),
+            smlouvaPodepsana = doc.getBoolean("smlouvaPodepsana") ?: false,
+            smlouvaPodepsanaKdy = doc.getString("smlouvaPodepsanaKdy"),
+            vopPrilozeny = doc.getBoolean("vopPrilozeny") ?: false,
+            includeLetterhead = doc.getBoolean("includeLetterhead") ?: true,
+            cipPredan = doc.getBoolean("cipPredan") ?: false,
+            kauceSlozena = doc.getBoolean("kauceSlozena") ?: false,
+            polozky = polozky,
+            fakturaceZaznamy = fakturace,
+            historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
             datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
         )
     }

@@ -603,5 +603,75 @@ class ExampleUnitTest {
         assertEquals("420608123456", com.example.ui.formatWhatsAppDigits("00420 608 123 456"))
         assertNull(com.example.ui.formatWhatsAppDigits("12345"))
     }
+
+    @Test
+    fun zakazkaPolozka_computesDiscountedPriceExclAndInclVat() {
+        val item = com.example.data.ZakazkaPolozka(
+            kojeId = "k_24084",
+            popis = "Skladový S 24084",
+            pocet = 1.0,
+            jednotka = "ks",
+            jednotkovaCena = 2388.43,
+            dph = 21,
+            sleva = 15.0,
+            stav = "Předán",
+            datumPredani = "01.07.2026",
+            predkontace = "minisklady"
+        )
+        assertEquals(2030.17, item.cenaBezDph, 0.005)
+        assertEquals(2456.51, item.cenaSDph, 0.005)
+    }
+
+    @Test
+    fun zakazka_nextOrderNumberContractMappingAndBillingScheduleWork() {
+        assertEquals("453", com.example.data.Zakazka.nextOrderNumber(emptyList()))
+        val existing = listOf(
+            com.example.data.Zakazka(id = "z1", cisloZakazky = "453"),
+            com.example.data.Zakazka(id = "z2", cisloZakazky = "460")
+        )
+        assertEquals("461", com.example.data.Zakazka.nextOrderNumber(existing))
+
+        val unit = com.example.data.Koje(id = "k1", kod = "084", znaceni = "24084", typ = "S")
+        val order = com.example.data.Zakazka(
+            id = "z_453",
+            cisloZakazky = "453",
+            stav = com.example.data.STAV_ZAKAZKY_AKTUALNI,
+            kojeId = "k1",
+            zakaznikJmeno = "Pavel Štok",
+            zakaznikTelefon = "731614623",
+            zakaznikEmail = "pavel@example.cz",
+            lokalita = "Ostrava",
+            obdobiOd = "01.07.2026",
+            obdobiDo = "31.12.2026",
+            kauceCastka = "5000",
+            polozky = listOf(
+                com.example.data.ZakazkaPolozka(
+                    kojeId = "k1",
+                    popis = "Skladový S 24084",
+                    pocet = 1.0,
+                    jednotkovaCena = 2388.43,
+                    dph = 21,
+                    sleva = 15.0
+                )
+            )
+        )
+        val contractData = order.toRentalContractData(unit)
+        assertEquals("Pavel Štok", contractData.najemceJmeno)
+        assertEquals("S", contractData.velikostKontejneru)
+        assertEquals("24084 (#084)", contractData.oznaceniKontejneru)
+        assertEquals("01.07.2026 – 31.12.2026", contractData.dobaNajmu)
+        assertEquals("5.000,- Kč", contractData.kauce)
+        assertTrue(contractData.cenaNajmu.contains("2 456,51"))
+
+        val schedule = com.example.data.Zakazka.generateMonthlyBillingSchedule(
+            obdobiOd = "01.07.2026",
+            obdobiDo = "31.12.2026",
+            monthlyAmountLabel = order.formattedPriceWithVat()
+        )
+        assertEquals(6, schedule.size)
+        assertEquals("01.12.2026 - 31.12.2026", schedule.first().obdobi)
+        assertEquals("01.07.2026 - 31.07.2026", schedule.last().obdobi)
+    }
 }
+
 

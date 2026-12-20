@@ -27,6 +27,8 @@ import com.example.ui.SkladDetailScreen
 import com.example.ui.SkladyScreen
 import com.example.ui.SmlouvyScreen
 import com.example.ui.UdalostiScreen
+import com.example.ui.ZakazkaDetailScreen
+import com.example.ui.ZakazkyScreen
 import com.example.ui.theme.AppTheme
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -130,6 +132,9 @@ private fun AuthenticatedAppNavigation(
                         navController.navigate("smlouvy/$kojeId")
                     }
                 },
+                onNavigateToZakazky = {
+                    navController.navigate("zakazky")
+                },
                 onLogout = onSignOut
             )
         }
@@ -194,6 +199,11 @@ private fun AuthenticatedAppNavigation(
             KojeDetailScreen(
                 kojeId = cleanId,
                 viewModel = viewModel,
+                onNavigateToCreateZakazka = { kId, rId ->
+                    val kParam = kId.orEmpty()
+                    val rParam = rId.orEmpty()
+                    navController.navigate("zakazka_new?kojeId=$kParam&rezervaceId=$rParam")
+                },
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -246,6 +256,60 @@ private fun AuthenticatedAppNavigation(
                 onNavigateToKojeDetail = { kojeId ->
                     navController.navigate("detail/$kojeId")
                 },
+                onNavigateToCreateZakazka = { kId, rId ->
+                    val kParam = kId.orEmpty()
+                    val rParam = rId.orEmpty()
+                    navController.navigate("zakazka_new?kojeId=$kParam&rezervaceId=$rParam")
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable("zakazky") {
+            ZakazkyScreen(
+                viewModel = viewModel,
+                onNavigateToDetail = { zakId ->
+                    navController.navigate("zakazka_detail/$zakId")
+                },
+                onNavigateToNewZakazka = { kId, rId ->
+                    val kParam = kId.orEmpty()
+                    val rParam = rId.orEmpty()
+                    navController.navigate("zakazka_new?kojeId=$kParam&rezervaceId=$rParam")
+                },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "zakazka_detail/{zakazkaId}",
+            arguments = listOf(navArgument("zakazkaId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val zId = backStackEntry.arguments?.getString("zakazkaId")
+            ZakazkaDetailScreen(
+                zakazkaId = zId,
+                viewModel = viewModel,
+                onNavigateToMap = { navController.navigate("floor_plan") },
+                onNavigateToSmlouvy = { navController.navigate("smlouvy") },
+                onNavigateBack = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            "zakazka_new?kojeId={kojeId}&rezervaceId={rezervaceId}",
+            arguments = listOf(
+                navArgument("kojeId") { type = NavType.StringType; defaultValue = "" },
+                navArgument("rezervaceId") { type = NavType.StringType; defaultValue = "" }
+            )
+        ) { backStackEntry ->
+            val kId = backStackEntry.arguments?.getString("kojeId")?.takeIf { it.isNotBlank() }
+            val rId = backStackEntry.arguments?.getString("rezervaceId")?.takeIf { it.isNotBlank() }
+            ZakazkaDetailScreen(
+                zakazkaId = null,
+                initialKojeId = kId,
+                initialRezervaceId = rId,
+                viewModel = viewModel,
+                onNavigateToMap = { navController.navigate("floor_plan") },
+                onNavigateToSmlouvy = { navController.navigate("smlouvy") },
                 onNavigateBack = { navController.popBackStack() }
             )
         }

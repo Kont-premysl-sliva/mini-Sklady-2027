@@ -175,7 +175,12 @@ object PdfGenerator {
         includeLetterhead: Boolean = true,
         attachVop: Boolean = false,
         contractTemplate: EditableContractTemplate = EditableContractTemplate.default(),
-        vopTemplate: EditableVopTemplate? = null
+        vopTemplate: EditableVopTemplate? = null,
+        deliveryMode: String = "share",
+        recipientEmail: String = "",
+        recipientPhone: String = "",
+        emailSubject: String = "",
+        messageBody: String = ""
     ) {
         val doc = PdfDocument()
         val metrics = computeLayoutMetrics(includeLetterhead)
@@ -512,12 +517,39 @@ object PdfGenerator {
         } else {
             "Odeslat / uložit nájemní smlouvu (2 strany PDF)"
         }
-        saveAndSharePdf(
-            context = context,
-            doc = doc,
-            fileName = "smlouva_${safeUnit}${fileSuffix}_${System.currentTimeMillis()}.pdf",
-            chooserTitle = chooserTitle
-        )
+        val fileName = "smlouva_${safeUnit}${fileSuffix}_${System.currentTimeMillis()}.pdf"
+        when (deliveryMode.lowercase()) {
+            "email" -> saveAndSendPdfViaEmail(
+                context = context,
+                doc = doc,
+                fileName = fileName,
+                recipientEmail = recipientEmail.ifBlank { data.najemceEmail },
+                subject = emailSubject.ifBlank { "Nájemní smlouva MiniSklady – ${data.oznaceniKontejneru}" },
+                body = messageBody.ifBlank {
+                    buildDefaultContractMessage(data, attachVop)
+                }
+            )
+            "whatsapp" -> saveAndSendPdfViaWhatsApp(
+                context = context,
+                doc = doc,
+                fileName = fileName,
+                recipientPhone = recipientPhone.ifBlank { data.najemceTelefon },
+                body = messageBody.ifBlank {
+                    buildDefaultContractMessage(data, attachVop)
+                }
+            )
+            else -> saveAndSharePdf(
+                context = context,
+                doc = doc,
+                fileName = fileName,
+                chooserTitle = chooserTitle
+            )
+        }
+    }
+
+    private fun buildDefaultContractMessage(data: RentalContractData, attachVop: Boolean): String {
+        val vopNote = if (attachVop) " včetně Všeobecných obchodních podmínek (VOP)" else ""
+        return "Dobrý den ${data.najemceJmeno},\n\nv příloze zasíláme nájemní smlouvu MiniSklady Ostrava$vopNote pro kóji ${data.oznaceniKontejneru} (${data.velikostKontejneru}), období ${data.dobaNajmu}, nájemné ${data.cenaNajmu}, vratná kauce ${data.kauce}.\n\nS pozdravem\nmini SKLADY, s.r.o.\n+420 608 813 484"
     }
 
     private fun appendCustomVopPages(
@@ -753,6 +785,90 @@ object PdfGenerator {
         } catch (e: Exception) {
             try { doc.close() } catch (_: Exception) {}
             Toast.makeText(context, "Nepodařilo se vytvořit PDF: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun saveAndSendPdfViaEmail(
+        context: Context,
+        doc: PdfDocument,
+        fileName: String,
+        recipientEmail: String,
+        subject: String,
+        body: String
+    ) {
+        try {
+            val file = File(context.cacheDir, fileName)
+            FileOutputStream(file).use { out -> doc.writeTo(out) }
+            doc.close()
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                if (recipientEmail.isNotBlank()) {
+                    putExtra(Intent.EXTRA_EMAIL, arrayOf(recipientEmail.trim()))
+                }
+                putExtra(Intent.EXTRA_SUBJECT, subject)
+                putExtra(Intent.EXTRA_TEXT, body)
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(intent, "Odeslat smlouvu e-mailem"))
+        } catch (e: Exception) {
+            try { doc.close() } catch (_: Exception) {}
+            Toast.makeText(context, "Nepodařilo se připravit e-mail se smlouvou: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun saveAndSendPdfViaWhatsApp(
+        context: Context,
+        doc: PdfDocument,
+        fileName: String,
+        recipientPhone: String,
+        body: String
+    ) {
+        try {
+            val file = File(context.cacheDir, fileName)
+            FileOutputStream(file).use { out -> doc.writeTo(out) }
+            doc.close()
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val waIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                setPackage("com.whatsapp")
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_TEXT, body)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            if (waIntent.resolveActivity(context.packageManager) != null) {
+                context.startActivity(waIntent)
+            } else {
+                val waBizIntent = Intent(waIntent).apply { setPackage("com.whatsapp.w4b") }
+                if (waBizIntent.resolveActivity(context.packageManager) != null) {
+                    context.startActivity(waBizIntent)
+                } else {
+                    // Fallback: generic share sheet with PDF + message
+                    val fallback = Intent(Intent.ACTION_SEND).apply {
+                        type = "application/pdf"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        putExtra(Intent.EXTRA_TEXT, body)
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    context.startActivity(Intent.createChooser(fallback, "Odeslat smlouvu (WhatsApp / PDF)"))
+                }
+            }
+        } catch (e: Exception) {
+            try { doc.close() } catch (_: Exception) {}
+            val digits = recipientPhone.replace(Regex("[^0-9]"), "").let { d ->
+                when {
+                    d.startsWith("00") -> d.drop(2)
+                    d.length == 9 -> "420$d"
+                    else -> d
+                }
+            }
+            if (digits.length >= 9) {
+                val url = "https://wa.me/$digits?text=${android.net.Uri.encode(body)}"
+                runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))) }
+            } else {
+                Toast.makeText(context, "Nepodařilo se otevřít WhatsApp: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+            }
         }
     }
 }

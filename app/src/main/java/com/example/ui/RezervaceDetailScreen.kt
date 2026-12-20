@@ -55,6 +55,7 @@ fun RezervaceDetailScreen(
     rezervaceId: String?,
     viewModel: AppViewModel,
     onNavigateToKojeDetail: (String) -> Unit = {},
+    onNavigateToCreateZakazka: (String?, String?) -> Unit = { _, _ -> },
     onNavigateBack: () -> Unit
 ) {
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
@@ -543,6 +544,21 @@ fun RezervaceDetailScreen(
                             if (assignedKoje.isEmpty()) "Přiřadit volnou kóji (${freeKojeList.size})"
                             else "Přiřadit další volnou kóji (${freeKojeList.size})"
                         )
+                    }
+
+                    Button(
+                        onClick = {
+                            onNavigateToCreateZakazka(assignedKoje.firstOrNull()?.id, rezervace.id)
+                        },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("customer_create_zakazka_button"),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(Icons.Default.Save, contentDescription = null)
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text("Vytvořit zakázku (krok 3)")
                     }
 
                     Row(

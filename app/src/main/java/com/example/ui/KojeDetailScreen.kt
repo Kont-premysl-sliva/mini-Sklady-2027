@@ -81,6 +81,7 @@ private class TakePictureWithGrantsContract : ActivityResultContract<Uri, Boolea
 fun KojeDetailScreen(
     kojeId: String?,
     viewModel: AppViewModel,
+    onNavigateToCreateZakazka: (String?, String?) -> Unit = { _, _ -> },
     onNavigateBack: () -> Unit
 ) {
     val isNew = (kojeId == null || kojeId == "-1" || kojeId == "new" || kojeId.isBlank())
@@ -1004,6 +1005,17 @@ fun KojeDetailScreen(
                 },
                 actions = {
                     if (!isNew && koje != null) {
+                        IconButton(
+                            onClick = {
+                                val matchedRez = najemceJmeno.trim().takeIf { it.isNotBlank() }?.let { tenant ->
+                                    rezervaceList.firstOrNull { it.jmeno.trim().equals(tenant, ignoreCase = true) }
+                                }
+                                onNavigateToCreateZakazka(koje.id, matchedRez?.id)
+                            },
+                            modifier = Modifier.testTag("koje_create_zakazka_button")
+                        ) {
+                            Icon(Icons.Default.ReceiptLong, contentDescription = "Vytvořit zakázku")
+                        }
                         IconButton(
                             onClick = {
                                 koje?.let { target ->

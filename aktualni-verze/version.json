@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.37",
-  "versionName": "2.37",
-  "versionCode": 38,
+  "version": "v2.38",
+  "versionName": "2.38",
+  "versionCode": 39,
   "releaseDate": "2026-12-20",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Editovatelný vzor nájemní smlouvy i VOP se synchronizací přes Firestore, samostatná sekce Uložené smlouvy, nová grafika karty kóje s přímými akcemi (Mapa, Smlouva, WhatsApp, E-mail, smazání) a opravená automatická aktualizace Android aplikace přímo z GitHub Releases."
+  "notes": "Nová sekce ZAKÁZKY (NOVÉ / AKTUÁLNÍ / UKONČENÉ) s přehledným detailem zakázky, položkami cen s DPH a slevou, generováním a odesláním smlouvy e-mailem či přes WhatsApp s uloženou historií odeslání, potvrzením podpisu smlouvy a plánem fakturace. Sjednocený 5krokový postup (Zákazník → Kóje → Zakázka → Smlouvy → Mapa) i editace a odesílání uložených smluv na Androidu i PC."
 }

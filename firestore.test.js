@@ -548,3 +548,109 @@ test("Owner can create, list, update, and delete saved contracts; guards reject 
   await assertFails(bobView.doc("sml_1700000001").delete());
   await assertSucceeds(aliceSmlouvy.doc("sml_1700000001").delete());
 });
+
+// --- 9. Zakazky (orders: Nová, Aktuální, Ukončená) & contract dispatch/signature tracking ---
+test("Owner can create, list, update, and delete Zakazka; invalid stav, bad payloads, and cross-user denied", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceZakazky = aliceDb.collection("users").doc(ALICE_UID).collection("zakazky");
+  const bobView = bobDb.collection("users").doc(ALICE_UID).collection("zakazky");
+  const created = nowPast(10000);
+
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("zakazky").get());
+  await assertSucceeds(aliceZakazky.get());
+
+  await assertSucceeds(
+    aliceZakazky.doc("zak_453").set({
+      cisloZakazky: "453",
+      stav: "Nová",
+      rezervaceId: "rez_1",
+      kojeId: "koje_001",
+      smlouvaId: "sml_453",
+      smlouvaCislo: "SML-2026-453",
+      zakaznikJmeno: "Štok Pavel",
+      zakaznikEmail: "pavel.stok@example.cz",
+      zakaznikEmailFaktura: "fakturace@stok.cz",
+      zakaznikTelefon: "731614623",
+      lokalita: "Ostrava – Vítkovice",
+      osobaKPrevzeti: "Štok Pavel",
+      kontakt: "731614623",
+      poznamkaObjednavka: "Měsíční fakturace",
+      interniPoznamka: "POHODA 2026",
+      splatnostDni: 14,
+      obdobiOd: "01.07.2026",
+      obdobiDo: "31.05.2027",
+      dodano: "01.07.2026",
+      vraceno: "",
+      fakturaceDatum: "31.12.2026",
+      cipCislo: "4821",
+      cipPocetKs: "1",
+      kauceDatum: "01.07.2026",
+      kauceCastka: "5000",
+      smlouvaOdeslana: true,
+      smlouvaOdeslanaKdy: "25.06.2026 15:10",
+      smlouvaOdeslanaKanal: "E-mail",
+      smlouvaOdeslanaKam: "pavel.stok@example.cz",
+      smlouvaPodepsana: false,
+      vopPrilozeny: true,
+      includeLetterhead: true,
+      cipPredan: true,
+      kauceSlozena: true,
+      polozky: [
+        {
+          kojeId: "koje_001",
+          popis: "Skladový S 24084",
+          pocet: 1,
+          jednotka: "ks",
+          jednotkovaCena: 2388.43,
+          dph: 21,
+          sleva: 15,
+          komentar: "",
+          stav: "Předán",
+          datumPredani: "01.07.2026",
+          datumVraceni: "",
+          predkontace: "minisklady",
+        },
+      ],
+      fakturaceZaznamy: [
+        { datum: "30.06.2026, 09:54:42", obdobi: "01.07.2026 - 31.07.2026", castka: "2456.51 Kč", poznamka: "" },
+      ],
+      historieOdeslani: [
+        { datumCas: "25.06.2026 15:10", kanal: "E-mail", prijemce: "pavel.stok@example.cz", prilozenyVop: true, poznamka: "" },
+      ],
+      datumVytvoreni: Date.now() - 2000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Confirm contract signature and promote Zakazka to Aktuální
+  await assertSucceeds(
+    aliceZakazky.doc("zak_453").update({
+      stav: "Aktuální",
+      smlouvaPodepsana: true,
+      smlouvaPodepsanaKdy: "26.06.2026 10:00",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Reject invalid stav value
+  await assertFails(
+    aliceZakazky.doc("zak_453").update({
+      stav: "NeznámýStav",
+      updatedAt: nowPast(500),
+    })
+  );
+
+  // Reject mutating createdAt or cross-user access
+  await assertFails(
+    aliceZakazky.doc("zak_453").update({
+      createdAt: nowPast(500),
+      updatedAt: nowPast(500),
+    })
+  );
+  await assertFails(bobView.get());
+  await assertFails(bobView.doc("zak_453").delete());
+  await assertSucceeds(aliceZakazky.doc("zak_453").delete());
+});

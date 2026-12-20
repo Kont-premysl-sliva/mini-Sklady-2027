@@ -2407,6 +2407,203 @@ tbody tr:hover td { background: #f8e8ed; }
     }
 }
 
+/* ===== ERP ZAKÁZKY SECTION ===== */
+.erp-topbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    background: #1f2937;
+    padding: 8px 12px;
+    border-radius: 10px 10px 0 0;
+    margin-bottom: 0;
+}
+.erp-btn {
+    border: none;
+    border-radius: 5px;
+    padding: 8px 14px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+}
+.erp-btn-blue { background: #1d62c2; }
+.erp-btn-blue:hover { background: #174fa0; }
+.erp-btn-purple { background: #6d28d9; }
+.erp-btn-purple:hover { background: #5b21b6; }
+.erp-btn-green { background: #16a34a; }
+.erp-btn-green:hover { background: #15803d; }
+.erp-btn-amber { background: #b45309; }
+.erp-btn-amber:hover { background: #92400e; }
+.erp-btn-gray { background: #4b5563; }
+.erp-btn-gray:hover { background: #374151; }
+.erp-btn-red { background: #b91c1c; }
+.erp-btn-red:hover { background: #991b1b; }
+
+.erp-sheet {
+    background: #fff;
+    border: 1px solid #d1d5db;
+    border-top: none;
+    border-radius: 0 0 10px 10px;
+    padding: 14px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+}
+.erp-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: start;
+}
+@media (max-width: 960px) {
+    .erp-grid-2 { grid-template-columns: 1fr; }
+}
+.erp-col {
+    border: 1px solid #e5e7eb;
+    border-radius: 4px;
+    overflow: hidden;
+    background: #fff;
+}
+.erp-sec-head {
+    background: #eceff2;
+    border-bottom: 1px solid #d8dee4;
+    padding: 6px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #2c3440;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+.erp-row {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    align-items: center;
+    border-bottom: 1px solid #eef0f3;
+    padding: 4px 8px;
+    gap: 8px;
+}
+.erp-row-4 {
+    display: grid;
+    grid-template-columns: 105px 1fr 90px 1fr;
+    align-items: center;
+    border-bottom: 1px solid #eef0f3;
+    padding: 4px 8px;
+    gap: 6px;
+}
+.erp-lbl {
+    font-size: 12px;
+    color: #374151;
+    font-weight: 600;
+}
+.erp-in, .erp-sel, .erp-ta {
+    width: 100%;
+    border: 1px solid #cbd5e1;
+    border-radius: 3px;
+    padding: 4px 7px;
+    font-size: 12.5px;
+    font-family: inherit;
+    color: #111827;
+    background: #fff;
+    box-sizing: border-box;
+}
+.erp-in:focus, .erp-sel:focus, .erp-ta:focus {
+    outline: none;
+    border-color: #1d62c2;
+    box-shadow: 0 0 0 2px rgba(29,98,194,0.12);
+}
+.erp-flags-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px 8px;
+    padding: 6px 8px;
+    border-bottom: 1px solid #eef0f3;
+    background: #fafafa;
+}
+.erp-flag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #374151;
+    cursor: pointer;
+}
+.erp-table-wrap {
+    margin-top: 14px;
+    border: 1px solid #d1d5db;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+.erp-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+.erp-table th {
+    background: #eceff2;
+    color: #1f2937;
+    font-weight: 800;
+    text-align: left;
+    padding: 7px 8px;
+    border-bottom: 1px solid #cbd5e1;
+    white-space: nowrap;
+}
+.erp-table td {
+    padding: 6px 8px;
+    border-bottom: 1px solid #eef0f3;
+    vertical-align: middle;
+}
+.erp-table td.num, .erp-table th.num { text-align: right; }
+.erp-link-act {
+    color: #1d62c2;
+    text-decoration: underline;
+    cursor: pointer;
+    font-weight: 700;
+    background: none;
+    border: none;
+    padding: 2px 4px;
+    font-size: 12px;
+}
+.erp-link-act.danger { color: #b91c1c; }
+.zak-status-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+}
+.zak-status-pill.nova { background: #dbeafe; color: #1d4ed8; }
+.zak-status-pill.aktualni { background: #dcfce7; color: #15803d; }
+.zak-status-pill.ukoncena { background: #f1f5f9; color: #475569; }
+.zak-dispatch-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #e0f2fe;
+    color: #0369a1;
+}
+.zak-signed-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #dcfce7;
+    color: #15803d;
+}
+
 .hidden { display: none !important; }
 </style>
 </head>
@@ -2556,6 +2753,220 @@ tbody tr:hover td { background: #f8e8ed; }
         </div>
     </div>
 
+    <!-- VIEW: ZAKÁZKY (KROK 3 PROCESU) -->
+    <div id="view-zakazky" class="hidden">
+        <div id="zakazkyListPane">
+            <div class="panel" style="padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#f8fafc;border-color:#cbd5e1;">
+                <div>
+                    <div style="font-weight:800;font-size:13.5px;color:var(--wine-900);">3. ZAKÁZKY — Stanovení ceny, generování a odeslání smlouvy, potvrzení podpisu</div>
+                    <div style="font-size:12px;color:var(--muted);">Postup: 1. Zákazník → 2. Kóje → <strong>3. Zakázka</strong> (NOVÉ / AKTUÁLNÍ / UKONČENÉ) → 4. Smlouvy → 5. Mapa</div>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button class="btn btn-p btn-sm" onclick="createNewZakazka('', '')">+ Nová zakázka</button>
+                    <button class="btn btn-out btn-sm" onclick="switchView('rezervace')">1. Zákazníci</button>
+                    <button class="btn btn-out btn-sm" onclick="switchView('koje')">2. Kóje</button>
+                    <button class="btn btn-out btn-sm" onclick="switchView('smlouva')">4. Smlouvy</button>
+                </div>
+            </div>
+            <div id="zakazkyCardsWrap" class="pohoda-grid"></div>
+            <div id="zakazkyTableWrap" class="tbl-wrap hidden">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Č. zakázky</th>
+                            <th>Zákazník</th>
+                            <th>Kóje / Položky</th>
+                            <th>Období</th>
+                            <th>Cena s DPH</th>
+                            <th>Smlouva &amp; Odeslání</th>
+                            <th>Stav</th>
+                            <th>Akce</th>
+                        </tr>
+                    </thead>
+                    <tbody id="zakazkyTbody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="zakazkaDetailPane" class="hidden">
+            <div class="erp-topbar">
+                <button type="button" class="erp-btn erp-btn-gray" onclick="closeZakazkaDetail()">← Zpět na seznam</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="saveActiveZakazka(true)">💾 Uložit</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="openZakazkaItemPrompt(-1)">📦 Kóje / Položka</button>
+                <button type="button" class="erp-btn erp-btn-purple" onclick="generateContractFromZakazka('print')">📄 Generovat smlouvu</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="generateContractFromZakazka('email')">✉️ E-mail</button>
+                <button type="button" class="erp-btn erp-btn-green" onclick="generateContractFromZakazka('whatsapp')">💬 WhatsApp</button>
+                <button type="button" class="erp-btn erp-btn-amber" id="zakSignBtn" onclick="confirmZakazkaSignature()">✍️ Potvrdit podpis</button>
+                <button type="button" class="erp-btn erp-btn-red" style="margin-left:auto;" onclick="deleteActiveZakazka()">Smazat</button>
+            </div>
+
+            <div class="erp-sheet">
+                <div class="erp-grid-2">
+                    <!-- LEFT COLUMN: ZÁKAZNÍK / OBJEDNÁVKA -->
+                    <div class="erp-col">
+                        <div class="erp-sec-head">
+                            <span id="zakLeftHeaderTitle">Objednávka / Zákazník</span>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <select id="zakPickCustomerSel" class="erp-sel" style="width:180px;font-weight:600;" onchange="applyCustomerToActiveZakazka(this.value)">
+                                    <option value="">— Načíst zákazníka —</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="erp-row"><span class="erp-lbl">Zákazník</span><input type="text" id="zZakaznikJmeno" class="erp-in" placeholder="Jméno / Firma"></div>
+                        <div class="erp-row"><span class="erp-lbl">E-mail</span><input type="email" id="zZakaznikEmail" class="erp-in"></div>
+                        <div class="erp-row"><span class="erp-lbl">E-mail faktura</span><input type="email" id="zZakaznikEmailFaktura" class="erp-in"></div>
+                        <div class="erp-row"><span class="erp-lbl">Telefon</span><input type="text" id="zZakaznikTelefon" class="erp-in"></div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">IČO</span><input type="text" id="zZakaznikIco" class="erp-in">
+                            <span class="erp-lbl">DIČ</span><input type="text" id="zZakaznikDic" class="erp-in">
+                        </div>
+                        <div class="erp-row" style="align-items:start;"><span class="erp-lbl" style="padding-top:4px;">Lokalita</span><textarea id="zLokalita" class="erp-ta" rows="3"></textarea></div>
+                        <div class="erp-row"><span class="erp-lbl">Osoba k převzetí</span><input type="text" id="zOsobaKPrevzeti" class="erp-in"></div>
+                        <div class="erp-row"><span class="erp-lbl">Kontakt</span><input type="text" id="zKontakt" class="erp-in"></div>
+                        <div class="erp-flags-grid">
+                            <label class="erp-flag"><input type="checkbox" id="zFlagOdeslana"> Smlouva odeslána</label>
+                            <label class="erp-flag"><input type="checkbox" id="zFlagPodepsana"> Smlouva podepsána</label>
+                            <label class="erp-flag"><input type="checkbox" id="zFlagVop"> Přiložit VOP</label>
+                            <label class="erp-flag"><input type="checkbox" id="zFlagLetterhead" checked> Hlavičkový papír</label>
+                            <label class="erp-flag"><input type="checkbox" id="zFlagCip"> Čip předán</label>
+                            <label class="erp-flag"><input type="checkbox" id="zFlagKauce"> Kauce složena</label>
+                        </div>
+                        <div style="padding:6px 8px;">
+                            <div class="erp-lbl" style="margin-bottom:4px;">Poznámka z objednávky – Text do faktury</div>
+                            <textarea id="zPoznamkaObjednavka" class="erp-ta" rows="3"></textarea>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN: ZAKÁZKA / OBDOBÍ / DOKUMENTY / KAUCE -->
+                    <div class="erp-col">
+                        <div class="erp-sec-head">
+                            <span id="zakRightHeaderTitle">Zakázka č. —</span>
+                            <div style="display:flex;gap:8px;align-items:center;">
+                                <span style="font-size:11.5px;">Stav:</span>
+                                <select id="zStav" class="erp-sel" style="width:120px;font-weight:800;">
+                                    <option value="Nová">NOVÉ</option>
+                                    <option value="Aktuální">AKTUÁLNÍ</option>
+                                    <option value="Ukončená">UKONČENÉ</option>
+                                </select>
+                                <span style="font-size:11.5px;">Splatnost:</span>
+                                <input type="number" id="zSplatnostDni" class="erp-in" style="width:58px;" value="14">
+                            </div>
+                        </div>
+
+                        <div class="erp-sec-head" style="background:#f3f4f6;font-size:12px;">Období</div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Od</span><input type="text" id="zObdobiOd" class="erp-in" placeholder="dd.mm.rrrr">
+                            <span class="erp-lbl">Do</span><input type="text" id="zObdobiDo" class="erp-in" placeholder="dd.mm.rrrr">
+                        </div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Dodáno</span><input type="text" id="zDodano" class="erp-in">
+                            <span class="erp-lbl">Vráceno</span><input type="text" id="zVraceno" class="erp-in">
+                        </div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Přeprava 1</span><input type="text" id="zPreprava1" class="erp-in">
+                            <span class="erp-lbl">Zpět 1</span><input type="text" id="zZpet1" class="erp-in">
+                        </div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Fakturace</span><input type="text" id="zFakturaceDatum" class="erp-in">
+                            <span class="erp-lbl">Čip / ks</span>
+                            <div style="display:flex;gap:4px;">
+                                <input type="text" id="zCipCislo" class="erp-in" placeholder="č. čipu">
+                                <input type="text" id="zCipPocetKs" class="erp-in" style="width:46px;" value="1">
+                            </div>
+                        </div>
+
+                        <div class="erp-sec-head" style="background:#f3f4f6;font-size:12px;">Dokumenty</div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Cenová nabídka</span><input type="text" id="zCenovaNabidka" class="erp-in">
+                            <span class="erp-lbl">Protokol TAM</span><input type="text" id="zProtokolTam" class="erp-in">
+                        </div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Smlouva</span><input type="text" id="zSmlouvaCislo" class="erp-in" placeholder="číslo smlouvy">
+                            <span class="erp-lbl">Protokol ZPĚT</span><input type="text" id="zProtokolZpet" class="erp-in">
+                        </div>
+
+                        <div class="erp-sec-head" style="background:#f3f4f6;font-size:12px;">Kauce</div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Datum</span><input type="text" id="zKauceDatum" class="erp-in">
+                            <span class="erp-lbl">Částka</span><input type="text" id="zKauceCastka" class="erp-in" value="5000">
+                        </div>
+                        <div class="erp-row-4">
+                            <span class="erp-lbl">Vrácení</span><input type="text" id="zKauceVraceniDatum" class="erp-in">
+                            <span class="erp-lbl">Částka</span><input type="text" id="zKauceVraceniCastka" class="erp-in">
+                        </div>
+
+                        <div style="padding:6px 8px;">
+                            <div class="erp-lbl" style="margin-bottom:4px;">Interní poznámka – POHODA</div>
+                            <textarea id="zInterniPoznamka" class="erp-ta" rows="3"></textarea>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MIDDLE TABLE: POLOŽKY / KÓJE A CENY -->
+                <div class="erp-table-wrap">
+                    <div class="erp-sec-head">
+                        <span>Položky zakázky / Přiřazené kóje &amp; Ceny</span>
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <span id="zakTotalsBadge" style="font-size:12px;color:#1d4ed8;font-weight:800;">Celkem bez DPH: 0,00 Kč • s DPH: 0,00 Kč</span>
+                            <button type="button" class="btn btn-p btn-sm" onclick="openZakazkaItemPrompt(-1)">+ Přidat kóji / položku</button>
+                        </div>
+                    </div>
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th>Popis</th>
+                                <th class="num">Počet</th>
+                                <th>Jedn.</th>
+                                <th class="num">J. cena</th>
+                                <th class="num">Cena bez DPH</th>
+                                <th class="num">DPH</th>
+                                <th class="num">Sleva</th>
+                                <th class="num">Cena s DPH</th>
+                                <th>Komentář</th>
+                                <th>Stav</th>
+                                <th>Datum předání</th>
+                                <th>Datum vrácení</th>
+                                <th>Předkontace</th>
+                                <th>Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zakPolozkyTbody"></tbody>
+                    </table>
+                </div>
+
+                <!-- CONTRACT DISPATCH & SIGNATURE HISTORY -->
+                <div class="erp-table-wrap" style="padding:10px 12px;background:#f8fafc;">
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px;">
+                        <div style="font-weight:800;font-size:13px;color:#1f2937;">Historie odeslání smlouvy &amp; stav podpisu</div>
+                        <div id="zakContractStatusSummary" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+                    </div>
+                    <div id="zakDispatchHistoryList" style="font-size:12px;color:#475569;"></div>
+                </div>
+
+                <!-- BOTTOM TABLE: FAKTURACE - DATUM | FAKTURACE - OBDOBÍ -->
+                <div class="erp-table-wrap">
+                    <div class="erp-sec-head">
+                        <span>Fakturace</span>
+                        <div style="display:flex;gap:6px;">
+                            <button type="button" class="btn btn-out btn-sm" onclick="generateZakazkaMonthlyBilling()">⚡ Vygenerovat měsíční období</button>
+                            <button type="button" class="btn btn-p btn-sm" onclick="addZakazkaFakturacePrompt()">+ Přidat fakturaci</button>
+                        </div>
+                    </div>
+                    <table class="erp-table">
+                        <thead>
+                            <tr>
+                                <th style="width:40%;">Fakturace - datum</th>
+                                <th style="width:45%;">Fakturace - období</th>
+                                <th style="width:15%;">Akce</th>
+                            </tr>
+                        </thead>
+                        <tbody id="zakFakturaceTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- VIEW: PŘEHLED (DASHBOARD) -->
     <div id="view-dashboard" class="hidden">
         <div class="stats">
@@ -2597,9 +3008,14 @@ tbody tr:hover td { background: #f8e8ed; }
                     </label>
                     <button class="btn btn-out" id="smlouvaEditTplBtn" onclick="openContractTemplateEditor()">✏️ Upravit vzor smlouvy</button>
                     <button class="btn btn-ok" id="smlouvaSaveBtn" onclick="saveCurrentContractSnapshot(true)">💾 Uložit smlouvu</button>
-                    <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">✉️ Odeslat smlouvu</button>
+                    <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">✉️ E-mail</button>
+                    <button class="btn btn-ok" style="background:#16a34a;border-color:#15803d;" id="smlouvaSendWaBtn" onclick="sendContractWhatsApp()">💬 WhatsApp</button>
                     <button class="btn btn-p" id="smlouvaPrintBtn" onclick="printAndSaveContract()">🖨 Vytisknout / Uložit 2stranné PDF</button>
                 </div>
+            </div>
+            <div id="smlouvaEditingBanner" class="hidden" style="margin-bottom:10px;padding:8px 12px;border-radius:8px;background:#fef3c7;border:1px solid #fcd34d;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#92400e;">
+                <span id="smlouvaEditingBannerText">Upravujete uloženou smlouvu</span>
+                <button type="button" class="btn btn-out btn-sm" onclick="resetEditingContractMode()">+ Založit novou smlouvu</button>
             </div>
             <div class="form-row">
                 <div class="form-grp"><label>Kóje k pronájmu</label><select id="smlouvaKojeSel" onchange="onContractKojeChange()"></select></div>
@@ -3360,8 +3776,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.37";
-const APP_VERSION_CODE = 38;
+const APP_VERSION = "v2.38";
+const APP_VERSION_CODE = 39;
 const APP_VERSION_DATE = "20.12.2026";
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
@@ -3637,29 +4053,34 @@ let appData = {
         { id: "ud_1", datumCas: Date.now(), uzivatel: "Systém", typZmeny: "Start", popis: `Aplikace inicializována (${AREAL_KOJE_CATALOG.length} kójí areálu 001–${String(AREAL_KOJE_CATALOG.length).padStart(3, '0')})` }
     ],
     dokumenty: [],
-    smlouvy: []
+    smlouvy: [],
+    zakazky: []
 };
 
 const TAB_DEFS = {
+    rezervace: {
+        id: 'rezervace', label: 'ZÁKAZNÍCI',
+        icon: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>'
+    },
     koje: {
         id: 'koje', label: 'KÓJE',
         icon: '<svg viewBox="0 0 24 24"><path d="M21 16.5c0 .38-.21.71-.53.88l-7.9 4.44c-.16.12-.36.18-.57.18s-.41-.06-.57-.18l-7.9-4.44A.991.991 0 0 1 3 16.5v-9c0-.38.21-.71.53-.88l7.9-4.44c.16-.12.36-.18.57-.18s.41.06.57.18l7.9 4.44c.32.17.53.5.53.88v9zM12 4.15L6.04 7.5 12 10.85l5.96-3.35L12 4.15z"/></svg>'
+    },
+    zakazky: {
+        id: 'zakazky', label: 'ZAKÁZKY', isNew: true,
+        icon: '<svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14l4-4h12c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 8H7V9h10v2zm-4 3H7v-2h6v2zm4-6H7V6h10v2z"/></svg>'
+    },
+    smlouva: {
+        id: 'smlouva', label: 'SMLOUVY',
+        icon: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>'
     },
     mapa: {
         id: 'mapa', label: 'MAPA',
         icon: '<svg viewBox="0 0 24 24"><path d="M20.5 3l-.16.03L15 5.1 9 3 3.36 4.9c-.21.07-.36.25-.36.48V20.5c0 .28.22.5.5.5l.16-.03L9 18.9l6 2.1 5.64-1.9c.21-.07.36-.25.36-.48V3.5c0-.28-.22-.5-.5-.5zM15 19l-6-2.11V5l6 2.11V19z"/></svg>'
     },
-    rezervace: {
-        id: 'rezervace', label: 'ZÁKAZNÍCI',
-        icon: '<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>'
-    },
     dashboard: {
         id: 'dashboard', label: 'PŘEHLED',
         icon: '<svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>'
-    },
-    smlouva: {
-        id: 'smlouva', label: 'SMLOUVY', isNew: true,
-        icon: '<svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>'
     },
     udalosti: {
         id: 'udalosti', label: 'UDÁLOSTI',
@@ -3671,10 +4092,12 @@ const TAB_DEFS = {
     }
 };
 
-const DEFAULT_TAB_ORDER = ['koje', 'mapa', 'rezervace', 'dashboard', 'smlouva', 'udalosti', 'nastaveni'];
+const DEFAULT_TAB_ORDER = ['rezervace', 'koje', 'zakazky', 'smlouva', 'mapa', 'dashboard', 'udalosti', 'nastaveni'];
 let tabOrder = [...DEFAULT_TAB_ORDER];
 let activeView = 'koje';
-let activeSubTab = { koje: 'ALL', mapa: 'ALL', rezervace: 'ALL' };
+let activeSubTab = { koje: 'ALL', mapa: 'ALL', rezervace: 'ALL', zakazky: 'Nová' };
+let activeZakazkaId = '';
+let activeZakazkaDraft = null;
 let displayMode = 'cards';
 
 let db = null;
@@ -4559,7 +4982,7 @@ let fbAuth = null;
 let fbDb = null;
 let fbCurrentUser = null;
 let fbUnsubs = [];
-let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), udalosti: new Set(), dokumenty: new Set(), smlouvy: new Set() };
+let fbKnownIds = { sklady: new Set(), koje: new Set(), rezervace: new Set(), udalosti: new Set(), dokumenty: new Set(), smlouvy: new Set(), zakazky: new Set() };
 let isSyncBusy = false;
 let isArealSeedBusy = false;
 let fbArealAutoSeededUid = null;
@@ -4857,7 +5280,112 @@ function buildSmlouvaPayload(s, isCreate) {
         poznamka: String(s.poznamka || '').trim().slice(0, 2000),
         vzorSmlouvyJson: String(s.vzorSmlouvyJson || '').slice(0, 120000),
         vzorVopJson: String(s.vzorVopJson || '').slice(0, 120000),
+        zakazkaId: String(s.zakazkaId || '').trim().slice(0, 128),
+        odeslanoKdy: String(s.odeslanoKdy || '').trim().slice(0, 80),
+        odeslanoKanal: String(s.odeslanoKanal || '').trim().slice(0, 50),
+        odeslanoKam: String(s.odeslanoKam || '').trim().slice(0, 200),
+        podepsanoKdy: String(s.podepsanoKdy || '').trim().slice(0, 80),
+        historieOdeslani: Array.isArray(s.historieOdeslani) ? s.historieOdeslani.slice(0, 60).map(h => ({
+            datumCas: String(h?.datumCas || '').slice(0, 60),
+            kanal: String(h?.kanal || 'E-mail').slice(0, 40),
+            prijemce: String(h?.prijemce || '').slice(0, 200),
+            prilozenyVop: Boolean(h?.prilozenyVop),
+            poznamka: String(h?.poznamka || '').slice(0, 300)
+        })) : [],
         datumVytvoreni: Math.trunc(Number(s.datumVytvoreni || Date.now())),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+    if (isCreate) out.createdAt = fbSdk.serverTimestamp();
+    return out;
+}
+
+function normalizeZakazkaStav(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (s === 'aktuální' || s === 'aktualni' || s === 'platná' || s === 'aktivní') return 'Aktuální';
+    if (s === 'ukončená' || s === 'ukoncena' || s === 'ukončené' || s === 'archiv') return 'Ukončená';
+    return 'Nová';
+}
+
+function buildZakazkaPayload(z, isCreate) {
+    const stav = normalizeZakazkaStav(z.stav);
+    const splatnost = Math.min(365, Math.max(0, Math.trunc(Number(z.splatnostDni ?? 14) || 14)));
+    const polozky = Array.isArray(z.polozky) ? z.polozky.slice(0, 40).map(p => ({
+        kojeId: String(p?.kojeId || '').slice(0, 128),
+        popis: String(p?.popis || '').slice(0, 200),
+        pocet: Number(p?.pocet ?? 1) || 1,
+        jednotka: String(p?.jednotka || 'ks').slice(0, 20),
+        jednotkovaCena: Number(p?.jednotkovaCena ?? 0) || 0,
+        dph: Math.trunc(Number(p?.dph ?? 21) || 21),
+        sleva: Number(p?.sleva ?? 0) || 0,
+        komentar: String(p?.komentar || '').slice(0, 300),
+        stav: String(p?.stav || 'Předán').slice(0, 40),
+        datumPredani: String(p?.datumPredani || '').slice(0, 40),
+        datumVraceni: String(p?.datumVraceni || '').slice(0, 40),
+        predkontace: String(p?.predkontace || 'minisklady').slice(0, 80)
+    })) : [];
+    const fakturaceZaznamy = Array.isArray(z.fakturaceZaznamy) ? z.fakturaceZaznamy.slice(0, 120).map(f => ({
+        datum: String(f?.datum || '').slice(0, 60),
+        obdobi: String(f?.obdobi || '').slice(0, 80),
+        castka: String(f?.castka || '').slice(0, 60),
+        poznamka: String(f?.poznamka || '').slice(0, 200)
+    })) : [];
+    const historieOdeslani = Array.isArray(z.historieOdeslani) ? z.historieOdeslani.slice(0, 60).map(h => ({
+        datumCas: String(h?.datumCas || '').slice(0, 60),
+        kanal: String(h?.kanal || 'E-mail').slice(0, 40),
+        prijemce: String(h?.prijemce || '').slice(0, 200),
+        prilozenyVop: Boolean(h?.prilozenyVop),
+        poznamka: String(h?.poznamka || '').slice(0, 300)
+    })) : [];
+
+    const out = {
+        cisloZakazky: String(z.cisloZakazky || '1').trim().slice(0, 60) || '1',
+        stav,
+        rezervaceId: z.rezervaceId ? String(z.rezervaceId).slice(0, 128) : null,
+        kojeId: z.kojeId ? String(z.kojeId).slice(0, 128) : null,
+        smlouvaId: z.smlouvaId ? String(z.smlouvaId).slice(0, 128) : null,
+        smlouvaCislo: z.smlouvaCislo ? String(z.smlouvaCislo).slice(0, 100) : null,
+        zakaznikJmeno: String(z.zakaznikJmeno || 'Zákazník').trim().slice(0, 200) || 'Zákazník',
+        zakaznikEmail: String(z.zakaznikEmail || '').trim().slice(0, 200),
+        zakaznikEmailFaktura: String(z.zakaznikEmailFaktura || '').trim().slice(0, 200),
+        zakaznikTelefon: String(z.zakaznikTelefon || '').trim().slice(0, 100),
+        zakaznikIco: String(z.zakaznikIco || '').trim().slice(0, 30),
+        zakaznikDic: String(z.zakaznikDic || '').trim().slice(0, 30),
+        lokalita: String(z.lokalita || '').trim().slice(0, 600),
+        osobaKPrevzeti: String(z.osobaKPrevzeti || '').trim().slice(0, 200),
+        kontakt: String(z.kontakt || '').trim().slice(0, 120),
+        poznamkaObjednavka: String(z.poznamkaObjednavka || '').trim().slice(0, 3000),
+        interniPoznamka: String(z.interniPoznamka || '').trim().slice(0, 3000),
+        splatnostDni: splatnost,
+        obdobiOd: String(z.obdobiOd || '').trim().slice(0, 50),
+        obdobiDo: String(z.obdobiDo || '').trim().slice(0, 50),
+        dodano: String(z.dodano || '').trim().slice(0, 50),
+        vraceno: String(z.vraceno || '').trim().slice(0, 50),
+        preprava1: String(z.preprava1 || '').trim().slice(0, 50),
+        zpet1: String(z.zpet1 || '').trim().slice(0, 50),
+        fakturaceDatum: String(z.fakturaceDatum || '').trim().slice(0, 50),
+        cipCislo: String(z.cipCislo || '').trim().slice(0, 100),
+        cipPocetKs: String(z.cipPocetKs || '1').trim().slice(0, 40),
+        cenovaNabidka: String(z.cenovaNabidka || '').trim().slice(0, 120),
+        protokolTam: String(z.protokolTam || '').trim().slice(0, 120),
+        protokolZpet: String(z.protokolZpet || '').trim().slice(0, 120),
+        kauceDatum: String(z.kauceDatum || '').trim().slice(0, 50),
+        kauceCastka: String(z.kauceCastka || '').trim().slice(0, 80),
+        kauceVraceniDatum: String(z.kauceVraceniDatum || '').trim().slice(0, 50),
+        kauceVraceniCastka: String(z.kauceVraceniCastka || '').trim().slice(0, 80),
+        smlouvaOdeslana: Boolean(z.smlouvaOdeslana),
+        smlouvaOdeslanaKdy: z.smlouvaOdeslanaKdy ? String(z.smlouvaOdeslanaKdy).slice(0, 80) : null,
+        smlouvaOdeslanaKanal: z.smlouvaOdeslanaKanal ? String(z.smlouvaOdeslanaKanal).slice(0, 50) : null,
+        smlouvaOdeslanaKam: z.smlouvaOdeslanaKam ? String(z.smlouvaOdeslanaKam).slice(0, 200) : null,
+        smlouvaPodepsana: Boolean(z.smlouvaPodepsana),
+        smlouvaPodepsanaKdy: z.smlouvaPodepsanaKdy ? String(z.smlouvaPodepsanaKdy).slice(0, 80) : null,
+        vopPrilozeny: Boolean(z.vopPrilozeny),
+        includeLetterhead: z.includeLetterhead !== false,
+        cipPredan: Boolean(z.cipPredan),
+        kauceSlozena: Boolean(z.kauceSlozena),
+        polozky,
+        fakturaceZaznamy,
+        historieOdeslani,
+        datumVytvoreni: Math.trunc(Number(z.datumVytvoreni || Date.now())),
         updatedAt: fbSdk.serverTimestamp()
     };
     if (isCreate) out.createdAt = fbSdk.serverTimestamp();
@@ -5078,6 +5606,12 @@ function attachFirebaseListeners(uid) {
                 poznamka: String(x.poznamka || ''),
                 vzorSmlouvyJson: String(x.vzorSmlouvyJson || ''),
                 vzorVopJson: String(x.vzorVopJson || ''),
+                zakazkaId: String(x.zakazkaId || ''),
+                odeslanoKdy: String(x.odeslanoKdy || ''),
+                odeslanoKanal: String(x.odeslanoKanal || ''),
+                odeslanoKam: String(x.odeslanoKam || ''),
+                podepsanoKdy: String(x.podepsanoKdy || ''),
+                historieOdeslani: Array.isArray(x.historieOdeslani) ? x.historieOdeslani : [],
                 datumVytvoreni: Number(x.datumVytvoreni || Date.now())
             });
         });
@@ -5091,6 +5625,76 @@ function attachFirebaseListeners(uid) {
         }
         markOnline();
     }, onErr('smlouvy')));
+
+    fbUnsubs.push(fbSdk.onSnapshot(userCol('zakazky'), (snap) => {
+        const list = [];
+        const ids = new Set();
+        snap.forEach(d => {
+            ids.add(d.id);
+            const x = d.data() || {};
+            list.push({
+                id: d.id,
+                cisloZakazky: String(x.cisloZakazky || ''),
+                stav: normalizeZakazkaStav(x.stav),
+                rezervaceId: String(x.rezervaceId || ''),
+                kojeId: String(x.kojeId || ''),
+                smlouvaId: String(x.smlouvaId || ''),
+                smlouvaCislo: String(x.smlouvaCislo || ''),
+                zakaznikJmeno: String(x.zakaznikJmeno || ''),
+                zakaznikEmail: String(x.zakaznikEmail || ''),
+                zakaznikEmailFaktura: String(x.zakaznikEmailFaktura || ''),
+                zakaznikTelefon: String(x.zakaznikTelefon || ''),
+                zakaznikIco: String(x.zakaznikIco || ''),
+                zakaznikDic: String(x.zakaznikDic || ''),
+                lokalita: String(x.lokalita || ''),
+                osobaKPrevzeti: String(x.osobaKPrevzeti || ''),
+                kontakt: String(x.kontakt || ''),
+                poznamkaObjednavka: String(x.poznamkaObjednavka || ''),
+                interniPoznamka: String(x.interniPoznamka || ''),
+                splatnostDni: Number(x.splatnostDni ?? 14) || 14,
+                obdobiOd: String(x.obdobiOd || ''),
+                obdobiDo: String(x.obdobiDo || ''),
+                dodano: String(x.dodano || ''),
+                vraceno: String(x.vraceno || ''),
+                preprava1: String(x.preprava1 || ''),
+                zpet1: String(x.zpet1 || ''),
+                fakturaceDatum: String(x.fakturaceDatum || ''),
+                cipCislo: String(x.cipCislo || ''),
+                cipPocetKs: String(x.cipPocetKs || '1'),
+                cenovaNabidka: String(x.cenovaNabidka || ''),
+                protokolTam: String(x.protokolTam || ''),
+                protokolZpet: String(x.protokolZpet || ''),
+                kauceDatum: String(x.kauceDatum || ''),
+                kauceCastka: String(x.kauceCastka || '5000'),
+                kauceVraceniDatum: String(x.kauceVraceniDatum || ''),
+                kauceVraceniCastka: String(x.kauceVraceniCastka || ''),
+                smlouvaOdeslana: Boolean(x.smlouvaOdeslana),
+                smlouvaOdeslanaKdy: String(x.smlouvaOdeslanaKdy || ''),
+                smlouvaOdeslanaKanal: String(x.smlouvaOdeslanaKanal || ''),
+                smlouvaOdeslanaKam: String(x.smlouvaOdeslanaKam || ''),
+                smlouvaPodepsana: Boolean(x.smlouvaPodepsana),
+                smlouvaPodepsanaKdy: String(x.smlouvaPodepsanaKdy || ''),
+                vopPrilozeny: Boolean(x.vopPrilozeny),
+                includeLetterhead: x.includeLetterhead !== false,
+                cipPredan: Boolean(x.cipPredan),
+                kauceSlozena: Boolean(x.kauceSlozena),
+                polozky: Array.isArray(x.polozky) ? x.polozky : [],
+                fakturaceZaznamy: Array.isArray(x.fakturaceZaznamy) ? x.fakturaceZaznamy : [],
+                historieOdeslani: Array.isArray(x.historieOdeslani) ? x.historieOdeslani : [],
+                datumVytvoreni: Number(x.datumVytvoreni || Date.now())
+            });
+        });
+        fbKnownIds.zakazky = ids;
+        list.sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0));
+        if (list.length > 0 || snap.metadata.fromCache === false) {
+            appData.zakazky = list;
+            saveLocal();
+            renderMainTabs();
+            renderSubTabs();
+            if (activeView === 'zakazky' && !activeZakazkaId) renderZakazky();
+        }
+        markOnline();
+    }, onErr('zakazky')));
 }
 
 function createGoogleProvider() {
@@ -5900,6 +6504,14 @@ async function pushAllLocalToFirestore(showAlert = false) {
             const payload = buildSmlouvaPayload(sm, !isUpdate);
             ops.push(b => isUpdate ? b.update(ref, payload) : b.set(ref, payload));
         }
+        for (const zk of (appData.zakazky || [])) {
+            const id = sanitizeFsId(zk.id, 'zak');
+            zk.id = id;
+            const ref = fbSdk.doc(fbDb, 'users', uid, 'zakazky', id);
+            const isUpdate = fbKnownIds.zakazky.has(id);
+            const payload = buildZakazkaPayload(zk, !isUpdate);
+            ops.push(b => isUpdate ? b.update(ref, payload) : b.set(ref, payload));
+        }
 
         const count = ops.length;
         const CHUNK_SIZE = 350;
@@ -5914,7 +6526,7 @@ async function pushAllLocalToFirestore(showAlert = false) {
         updateSyncInfoText('Synchronizováno s Firebase v ' + nowFmt + ' (' + count + ' záznamů)');
         hideSyncBanner();
         if (showAlert) {
-            alert(`Data byla úspěšně nahrána do Firebase Firestore:\n- ${appData.koje.length} kójí\n- ${appData.sklady.length} skladů\n- ${appData.rezervace.length} zákazníků\n- ${(appData.smlouvy || []).length} uložených smluv`);
+            alert(`Data byla úspěšně nahrána do Firebase Firestore:\n- ${appData.koje.length} kójí\n- ${appData.sklady.length} skladů\n- ${appData.rezervace.length} zákazníků\n- ${(appData.zakazky || []).length} zakázek\n- ${(appData.smlouvy || []).length} uložených smluv`);
         }
         return true;
     } catch (e) {
@@ -5933,7 +6545,7 @@ async function syncSingleDoc(collectionName, item) {
     if (!fbCurrentUser || !fbSdk || !fbDb || !item) return false;
     try {
         const uid = fbCurrentUser.uid;
-        const prefixMap = { sklady: 'sklad', koje: 'koje', rezervace: 'rez', dokumenty: 'dok', smlouvy: 'sml' };
+        const prefixMap = { sklady: 'sklad', koje: 'koje', rezervace: 'rez', dokumenty: 'dok', smlouvy: 'sml', zakazky: 'zak' };
         const prefix = prefixMap[collectionName] || 'doc';
         const id = sanitizeFsId(item.id, prefix);
         item.id = id;
@@ -5943,7 +6555,8 @@ async function syncSingleDoc(collectionName, item) {
             koje: buildKojePayload,
             rezervace: buildRezervacePayload,
             dokumenty: buildDokumentPayload,
-            smlouvy: buildSmlouvaPayload
+            smlouvy: buildSmlouvaPayload,
+            zakazky: buildZakazkaPayload
         };
         const buildFn = buildMap[collectionName] || buildRezervacePayload;
 
@@ -6068,6 +6681,7 @@ function loadLocal() {
             if (!Array.isArray(appData.rezervace)) appData.rezervace = [];
             if (!Array.isArray(appData.dokumenty)) appData.dokumenty = [];
             if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
+            if (!Array.isArray(appData.zakazky)) appData.zakazky = [];
             if (localStorage.getItem('minisklady_koje_v219_volne_local') !== '1') {
                 const flippedLocal = applyLocalOccupiedToFree();
                 localStorage.setItem('minisklady_koje_v219_volne_local', '1');
@@ -6584,7 +7198,10 @@ function loadTabOrder() {
             const missing = DEFAULT_TAB_ORDER.filter(k => !filtered.includes(k));
             const merged = [...filtered];
             missing.forEach(k => {
-                if (k === 'mapa') {
+                if (k === 'zakazky') {
+                    const kojeIdx = merged.indexOf('koje');
+                    merged.splice(kojeIdx >= 0 ? kojeIdx + 1 : 0, 0, 'zakazky');
+                } else if (k === 'mapa') {
                     const kojeIdx = merged.indexOf('koje');
                     merged.splice(kojeIdx >= 0 ? kojeIdx + 1 : 0, 0, 'mapa');
                 } else {
@@ -6617,6 +7234,8 @@ function renderMainTabs() {
         koje: appData.koje.length,
         mapa: appData.koje.filter(hasMapPos).length,
         rezervace: appData.rezervace.length,
+        zakazky: (appData.zakazky || []).length,
+        smlouva: (appData.smlouvy || []).length,
         udalosti: appData.udalosti.length
     };
     bar.innerHTML = tabOrder.map(id => {
@@ -6624,7 +7243,9 @@ function renderMainTabs() {
         if (!t) return '';
         const isAct = activeView === id;
         let badgeHtml = '';
-        if (t.isNew) {
+        if (typeof counts[id] === 'number' && counts[id] > 0) {
+            badgeHtml = `<span class="tab-count">${counts[id]}</span>`;
+        } else if (t.isNew) {
             badgeHtml = '<span class="tab-count new-yellow">NOVÉ</span>';
         } else if (typeof counts[id] === 'number') {
             badgeHtml = `<span class="tab-count">${counts[id]}</span>`;
@@ -6661,6 +7282,17 @@ function renderSubTabs() {
             { key: STAV_REZ_REALIZOVANE, label: 'REALIZOVANÉ', count: dok, cls: 'green' },
             { key: 'Stornována', label: 'ZRUŠENÉ', count: sto, cls: 'muted' }
         ];
+    } else if (activeView === 'zakazky') {
+        const zList = appData.zakazky || [];
+        const nov = zList.filter(z => normalizeZakazkaStav(z.stav) === 'Nová').length;
+        const akt = zList.filter(z => normalizeZakazkaStav(z.stav) === 'Aktuální').length;
+        const uko = zList.filter(z => normalizeZakazkaStav(z.stav) === 'Ukončená').length;
+        items = [
+            { key: 'Nová', label: 'NOVÉ', count: nov, cls: '' },
+            { key: 'Aktuální', label: 'AKTUÁLNÍ', count: akt, cls: 'green' },
+            { key: 'Ukončená', label: 'UKONČENÉ', count: uko, cls: 'muted' },
+            { key: 'ALL', label: 'VŠE', count: zList.length, cls: '' }
+        ];
     } else if (activeView === 'dashboard') {
         items = [{ key: 'ALL', label: 'STATISTIKY & PŘEHLED', count: appData.koje.length, cls: '' }];
     } else if (activeView === 'smlouva') {
@@ -6676,7 +7308,7 @@ function renderSubTabs() {
         items = [{ key: 'ALL', label: 'CLOUD & ZÁLOHA DATABÁZE', count: null, cls: '' }];
     }
 
-    const cur = activeSubTab[activeView] || 'ALL';
+    const cur = activeSubTab[activeView] || (activeView === 'zakazky' ? 'Nová' : 'ALL');
     wrap.innerHTML = items.map(it => {
         const badge = it.count !== null ? `<span class="tab-count ${it.cls}">${it.count}</span>` : '';
         return `<button class="sub-tab ${cur === it.key ? 'active' : ''}" onclick="setSubTab('${it.key}')"><span>${it.label}</span>${badge}</button>`;
@@ -6685,6 +7317,10 @@ function renderSubTabs() {
 
 function setSubTab(key) {
     activeSubTab[activeView] = key;
+    if (activeView === 'zakazky') {
+        activeZakazkaId = '';
+        activeZakazkaDraft = null;
+    }
     renderSubTabs();
     renderActiveView();
 }
@@ -6692,7 +7328,7 @@ function setSubTab(key) {
 function switchView(v) {
     if (!TAB_DEFS[v]) v = 'koje';
     activeView = v;
-    ['dashboard', 'koje', 'mapa', 'rezervace', 'smlouva', 'udalosti', 'nastaveni'].forEach(x => {
+    ['dashboard', 'koje', 'mapa', 'rezervace', 'zakazky', 'smlouva', 'udalosti', 'nastaveni'].forEach(x => {
         document.getElementById('view-' + x)?.classList.add('hidden');
     });
     document.getElementById('view-' + v)?.classList.remove('hidden');
@@ -6701,6 +7337,7 @@ function switchView(v) {
         koje: 'NOVÁ KÓJE',
         mapa: 'NOVÁ KÓJE',
         rezervace: 'NOVÝ ZÁKAZNÍK',
+        zakazky: 'NOVÁ ZAKÁZKA',
         dashboard: 'NOVÁ KÓJE',
         smlouva: 'TISK / PDF',
         udalosti: 'NOVÁ KÓJE',
@@ -6740,6 +7377,7 @@ function onGlobalFilterChange() {
 
 function onPrimaryNewClick() {
     if (activeView === 'rezervace') openModal('modalRezervace');
+    else if (activeView === 'zakazky') createNewZakazka('', '');
     else if (activeView === 'smlouva') window.print();
     else if (activeView === 'nastaveni') exportDataJson();
     else openModal('modalKoje');
@@ -6749,6 +7387,7 @@ function renderActiveView() {
     if (activeView === 'koje') renderKoje();
     else if (activeView === 'mapa') renderMapaView();
     else if (activeView === 'rezervace') renderRezervace();
+    else if (activeView === 'zakazky') renderZakazky();
     else if (activeView === 'smlouva') renderSmlouvaView();
     else if (activeView === 'udalosti') renderEvents();
     else if (activeView === 'dashboard') renderStats();
@@ -6762,6 +7401,7 @@ function render() {
     renderKoje();
     renderMapaView();
     renderRezervace();
+    if (activeView === 'zakazky' && !activeZakazkaId) renderZakazky();
     renderEvents();
     if (activeView === 'smlouva') {
         applyContractTemplateToSheet();
@@ -9221,7 +9861,7 @@ function loadSigPadFromBase64(b64) {
     img.src = b64.startsWith('data:image/') ? b64 : ('data:image/png;base64,' + b64);
 }
 
-async function saveCurrentContractSnapshot(showToast = false, statusOverride = '') {
+async function saveCurrentContractSnapshot(showToast = false, statusOverride = '', dispatchMeta = null) {
     const kId = document.getElementById('smlouvaKojeSel')?.value || '';
     const k = (appData.koje || []).find(x => x.id === kId) || null;
     const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
@@ -9230,26 +9870,37 @@ async function saveCurrentContractSnapshot(showToast = false, statusOverride = '
 
     const jmeno = (r?.jmeno || k?.najemceJmeno || '').trim() || 'Nájemce';
     const sigB64 = getSigPadBase64();
-    const signed = Boolean(sigB64);
     const existing = editingContractId ? (appData.smlouvy || []).find(x => x.id === editingContractId) : null;
+    const signed = Boolean(sigB64) || Boolean(existing?.podepsano);
     const id = existing ? existing.id : ('sml_' + Date.now());
     const cisloSmlouvy = existing ? existing.cisloSmlouvy : generateContractNumber();
     const stav = statusOverride || (signed ? 'Podepsáno' : (existing?.stav || 'Uloženo'));
     const activeTpl = getActiveContractTemplate();
     const activeVop = getActiveVopTemplate();
+    const nowShort = formatNowShortCz();
+
+    const prevHistory = Array.isArray(existing?.historieOdeslani) ? existing.historieOdeslani : [];
+    const nextHistory = dispatchMeta ? [{
+        datumCas: nowShort,
+        kanal: dispatchMeta.kanal,
+        prijemce: dispatchMeta.prijemce || jmeno,
+        prilozenyVop: !!document.getElementById('smlouvaAttachVop')?.checked,
+        poznamka: 'Odesláno ze sekce Smlouvy'
+    }, ...prevHistory] : prevHistory;
 
     const item = {
         id,
         cisloSmlouvy,
-        kojeId: k?.id || '',
-        kojeOznaceni: k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : '',
-        kojeTyp: k ? (k.typ || 'M') : (r?.pozadovanyTyp || 'M'),
-        rezervaceId: r?.id || '',
+        kojeId: k?.id || existing?.kojeId || '',
+        kojeOznaceni: k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : (existing?.kojeOznaceni || ''),
+        kojeTyp: k ? (k.typ || 'M') : (r?.pozadovanyTyp || existing?.kojeTyp || 'M'),
+        rezervaceId: r?.id || existing?.rezervaceId || '',
+        zakazkaId: existing?.zakazkaId || '',
         najemceJmeno: jmeno,
-        najemceAdresa: (r?.adresa || '').trim(),
-        najemceIco: (r?.ico || '').trim(),
-        najemceTelefon: (r?.telefon || k?.najemceKontakt || '').trim(),
-        najemceEmail: (r?.email || '').trim(),
+        najemceAdresa: (r?.adresa || existing?.najemceAdresa || '').trim(),
+        najemceIco: (r?.ico || existing?.najemceIco || '').trim(),
+        najemceTelefon: (r?.telefon || k?.najemceKontakt || existing?.najemceTelefon || '').trim(),
+        najemceEmail: (r?.email || existing?.najemceEmail || '').trim(),
         cipCislo: (document.getElementById('smlouvaCip')?.value || k?.kod || '').trim(),
         cipPocetKs: (document.getElementById('smlouvaCipKs')?.value || '1').trim() || '1',
         dobaNajmu: (document.getElementById('smlouvaDoba')?.value || '').trim() || '–',
@@ -9260,11 +9911,16 @@ async function saveCurrentContractSnapshot(showToast = false, statusOverride = '
         includeLetterhead: !!document.getElementById('smlouvaIncludeBg')?.checked,
         attachVop: !!document.getElementById('smlouvaAttachVop')?.checked,
         podepsano: signed,
-        podpisBase64: sigB64,
+        podpisBase64: sigB64 || existing?.podpisBase64 || '',
         stav,
         poznamka: existing?.poznamka || '',
-        vzorSmlouvyJson: activeTpl.isCustomized ? JSON.stringify(activeTpl) : '',
-        vzorVopJson: activeVop.isCustomized ? JSON.stringify(activeVop) : '',
+        vzorSmlouvyJson: activeTpl.isCustomized ? JSON.stringify(activeTpl) : (existing?.vzorSmlouvyJson || ''),
+        vzorVopJson: activeVop.isCustomized ? JSON.stringify(activeVop) : (existing?.vzorVopJson || ''),
+        odeslanoKdy: dispatchMeta ? nowShort : (existing?.odeslanoKdy || ''),
+        odeslanoKanal: dispatchMeta ? dispatchMeta.kanal : (existing?.odeslanoKanal || ''),
+        odeslanoKam: dispatchMeta ? (dispatchMeta.prijemce || jmeno) : (existing?.odeslanoKam || ''),
+        podepsanoKdy: signed ? (existing?.podepsanoKdy || nowShort) : (existing?.podepsanoKdy || ''),
+        historieOdeslani: nextHistory,
         datumVytvoreni: existing?.datumVytvoreni || Date.now()
     };
 
@@ -9272,8 +9928,29 @@ async function saveCurrentContractSnapshot(showToast = false, statusOverride = '
     const idx = appData.smlouvy.findIndex(x => x.id === id);
     if (idx >= 0) appData.smlouvy[idx] = item; else appData.smlouvy.unshift(item);
     editingContractId = id;
+    updateEditingContractBanner();
     saveLocal();
     await syncSingleDoc('smlouvy', item);
+
+    // Mirror dispatch info back to linked Zakazka if present
+    if (item.zakazkaId && dispatchMeta) {
+        const zIdx = (appData.zakazky || []).findIndex(z => z.id === item.zakazkaId);
+        if (zIdx >= 0) {
+            const z = appData.zakazky[zIdx];
+            appData.zakazky[zIdx] = {
+                ...z,
+                smlouvaOdeslana: true,
+                smlouvaOdeslanaKdy: nowShort,
+                smlouvaOdeslanaKanal: dispatchMeta.kanal,
+                smlouvaOdeslanaKam: dispatchMeta.prijemce || jmeno,
+                historieOdeslani: [nextHistory[0], ...(Array.isArray(z.historieOdeslani) ? z.historieOdeslani : [])]
+            };
+            saveLocal();
+            await syncSingleDoc('zakazky', appData.zakazky[zIdx]);
+        }
+    }
+
+    renderMainTabs();
     renderSubTabs();
     renderSavedContracts();
     logAction("Smlouva", `Uložena smlouva ${cisloSmlouvy} (${jmeno}, ${item.kojeOznaceni || 'bez kóje'})`, currentPcActor());
@@ -9281,6 +9958,30 @@ async function saveCurrentContractSnapshot(showToast = false, statusOverride = '
         alert(`Smlouva ${cisloSmlouvy} byla uložena do sekce ULOŽENÉ SMLOUVY.`);
     }
     return item;
+}
+
+function updateEditingContractBanner() {
+    const banner = document.getElementById('smlouvaEditingBanner');
+    const txt = document.getElementById('smlouvaEditingBannerText');
+    const btn = document.getElementById('smlouvaSaveBtn');
+    const existing = editingContractId ? (appData.smlouvy || []).find(x => x.id === editingContractId) : null;
+    if (banner && txt) {
+        if (existing) {
+            banner.classList.remove('hidden');
+            txt.textContent = `Upravujete uloženou smlouvu ${existing.cisloSmlouvy || existing.id} (${existing.najemceJmeno})`;
+        } else {
+            banner.classList.add('hidden');
+        }
+    }
+    if (btn) {
+        btn.textContent = existing ? '💾 Uložit změny smlouvy' : '💾 Uložit smlouvu';
+    }
+}
+
+function resetEditingContractMode() {
+    editingContractId = '';
+    updateEditingContractBanner();
+    clearSig();
 }
 
 async function printAndSaveContract() {
@@ -9303,7 +10004,7 @@ function renderSavedContracts() {
         });
 
     if (!list.length) {
-        wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Zatím zde nejsou žádné uložené smlouvy. Vytvořte smlouvu v záložce <strong>NÁJEMNÍ SMLOUVA</strong> a klikněte na <strong>💾 Uložit smlouvu</strong> nebo <strong>🖨 Vytisknout / Uložit PDF</strong>.</div>`;
+        wrap.innerHTML = `<div class="empty-state" style="grid-column:1/-1;">Zatím zde nejsou žádné uložené smlouvy. Vytvořte smlouvu v záložce <strong>NÁJEMNÍ SMLOUVA</strong> nebo ze sekce <strong>ZAKÁZKY</strong>.</div>`;
         return;
     }
 
@@ -9316,6 +10017,13 @@ function renderSavedContracts() {
             s.podepsano ? '✍️ Podepsáno' : null
         ].filter(Boolean).join(' • ');
 
+        const dispatchHtml = s.odeslanoKdy
+            ? `<div style="margin-top:4px;"><span class="zak-dispatch-pill">✉️ Odesláno: ${escapeHtml(s.odeslanoKdy)} • ${escapeHtml(s.odeslanoKanal || '')} ${s.odeslanoKam ? '(' + escapeHtml(s.odeslanoKam) + ')' : ''}</span></div>`
+            : '';
+        const signedHtml = s.podepsanoKdy
+            ? `<div style="margin-top:4px;"><span class="zak-signed-pill">✓ Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
+            : '';
+
         return `
             <div class="saved-contract-card">
                 <div class="saved-contract-head">
@@ -9325,11 +10033,14 @@ function renderSavedContracts() {
                 <div style="font-size:15px;font-weight:800;color:var(--text);">${escapeHtml(s.najemceJmeno || 'Nájemce')}</div>
                 <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">📦 ${escapeHtml(s.kojeOznaceni || 'Bez kóje')} (${escapeHtml(s.kojeTyp || 'M')})</div>
                 <div style="font-size:12px;color:var(--muted);">Doba: ${escapeHtml(s.dobaNajmu || '–')} • Cena: ${escapeHtml(s.cenaNajmu || '–')} • Kauce: ${escapeHtml(s.kauce || '5.000,- Kč')}</div>
-                <div style="font-size:11.5px;color:var(--muted);">Datum podpisu: ${escapeHtml(s.datumPodpisu || '-')} • ${escapeHtml(flags)}</div>
+                <div style="font-size:11.5px;color:var(--muted);">Datum: ${escapeHtml(s.datumPodpisu || '-')} • ${escapeHtml(flags)}</div>
+                ${dispatchHtml}
+                ${signedHtml}
                 <div class="saved-contract-actions">
-                    <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">✏️ Otevřít</button>
-                    <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">🖨 PDF / Tisk</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">✏️ Upravit</button>
+                    <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">🖨 PDF</button>
                     <button type="button" class="btn btn-out btn-sm" onclick="emailSavedContract('${safeId}')">✉️ E-mail</button>
+                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="whatsappSavedContract('${safeId}')">💬 WA</button>
                     <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteSavedContract('${safeId}')" title="Smazat smlouvu">Smazat</button>
                 </div>
             </div>
@@ -9358,6 +10069,7 @@ function loadSavedContractIntoEditor(id) {
     toggleContractVop(Boolean(s.attachVop), false);
     applyContractTemplateToSheet();
     updateContract();
+    updateEditingContractBanner();
     if (s.podpisBase64) loadSigPadFromBase64(s.podpisBase64); else clearSig();
 }
 
@@ -9371,14 +10083,57 @@ function emailSavedContract(id) {
     setTimeout(() => sendContractEmail(false), 120);
 }
 
+function whatsappSavedContract(id) {
+    loadSavedContractIntoEditor(id);
+    setTimeout(() => sendContractWhatsApp(), 120);
+}
+
+function sendContractWhatsApp() {
+    const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
+    const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+    const k = appData.koje.find(x => x.id === kId) || null;
+    let r = zId ? (appData.rezervace || []).find(x => x.id === zId) : null;
+    if (!r && k) r = findMatchedCustomerForKoje(k);
+    const existing = editingContractId ? (appData.smlouvy || []).find(x => x.id === editingContractId) : null;
+    const rawPhone = (r?.telefon || k?.najemceKontakt || existing?.najemceTelefon || '').trim();
+    const digits = rawPhone.replace(/[^0-9]/g, '');
+    const waPhone = digits.length === 9 ? ('420' + digits) : digits;
+    const unitLabel = k ? (k.kod ? `${k.znaceni} (#${k.kod})` : k.znaceni) : (existing?.kojeOznaceni || '');
+    const doba = (document.getElementById('smlouvaDoba')?.value || '').trim() || '–';
+    const cena = (document.getElementById('smlouvaCena')?.value || '').trim() || '–';
+    const attachVop = !!document.getElementById('smlouvaAttachVop')?.checked;
+    const vopLink = new URL('./MiniSklady_VOP_2026.pdf', window.location.href).href;
+
+    saveCurrentContractSnapshot(false, 'Odesláno', { kanal: 'WhatsApp', prijemce: rawPhone || r?.jmeno || 'WhatsApp' });
+
+    const lines = [
+        'Dobrý den,',
+        `zasíláme shrnutí nájemní smlouvy MiniSklady Ostrava (${unitLabel || 'kóje'}):`,
+        `• Nájemce: ${r?.jmeno || k?.najemceJmeno || existing?.najemceJmeno || '-'}`,
+        `• Doba nájmu: ${doba}`,
+        `• Nájemné: ${cena}`
+    ];
+    if (attachVop) lines.push(`• VOP: ${vopLink}`);
+    lines.push('S pozdravem mini SKLADY, s.r.o.');
+
+    const url = waPhone
+        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(lines.join('\n'))}`
+        : `https://wa.me/?text=${encodeURIComponent(lines.join('\n'))}`;
+    window.open(url, '_blank', 'noopener');
+}
+
 async function deleteSavedContract(id) {
     const s = (appData.smlouvy || []).find(x => x.id === id);
     if (!s) return;
     if (!confirm(`Opravdu smazat uloženou smlouvu ${s.cisloSmlouvy || id} (${s.najemceJmeno})?`)) return;
     appData.smlouvy = (appData.smlouvy || []).filter(x => x.id !== id);
-    if (editingContractId === id) editingContractId = '';
+    if (editingContractId === id) {
+        editingContractId = '';
+        updateEditingContractBanner();
+    }
     saveLocal();
     await deleteFirestoreDoc('smlouvy', id);
+    renderMainTabs();
     renderSubTabs();
     renderSavedContracts();
     logAction("Smlouva", `Smazána uložená smlouva ${s.cisloSmlouvy || id}`, currentPcActor());
@@ -9438,7 +10193,7 @@ function sendContractEmail(onlyVop = false) {
     const activeVop = getActiveVopTemplate();
 
     if (!onlyVop) {
-        saveCurrentContractSnapshot(false, 'Odesláno');
+        saveCurrentContractSnapshot(false, 'Odesláno', { kanal: 'E-mail', prijemce: to || r?.jmeno || 'E-mail' });
     }
 
     let subject;
@@ -9781,6 +10536,727 @@ function toggleTenant() {
     const s = document.getElementById('fKojeStav').value;
     const el = document.getElementById('fTenant');
     if (s === 'Obsazeno') el.classList.remove('hidden'); else el.classList.add('hidden');
+}
+
+/* ===== ZAKÁZKY (ERP STEP 3) ===== */
+function formatNowShortCz() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+function formatNowFullCz() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()}, ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}
+function formatCzMoney(val) {
+    const num = Number(val || 0);
+    return num.toLocaleString('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+function calcPolozkaBezDph(p) {
+    const qty = Math.max(0, Number(p?.pocet ?? 1) || 0);
+    const unit = Math.max(0, Number(p?.jednotkovaCena ?? 0) || 0);
+    const disc = Math.min(100, Math.max(0, Number(p?.sleva ?? 0) || 0));
+    return Math.round(qty * unit * (1 - disc / 100) * 100) / 100;
+}
+function calcPolozkaSDph(p) {
+    const bez = calcPolozkaBezDph(p);
+    const vat = Math.min(100, Math.max(0, Number(p?.dph ?? 21) || 0));
+    return Math.round(bez * (1 + vat / 100) * 100) / 100;
+}
+function calcZakazkaTotals(z) {
+    const items = Array.isArray(z?.polozky) ? z.polozky : [];
+    const bez = Math.round(items.reduce((acc, p) => acc + calcPolozkaBezDph(p), 0) * 100) / 100;
+    const s = Math.round(items.reduce((acc, p) => acc + calcPolozkaSDph(p), 0) * 100) / 100;
+    return { bez, s };
+}
+function nextZakazkaNumber() {
+    const maxN = (appData.zakazky || []).reduce((m, z) => {
+        const n = parseInt(String(z.cisloZakazky || '').replace(/[^0-9]/g, ''), 10);
+        return (!isNaN(n) && n > m) ? n : m;
+    }, 452);
+    return String(maxN + 1);
+}
+function parseDefaultUnitPriceForTyp(typ, rawCena) {
+    const txt = String(rawCena || '');
+    const mBez = txt.match(/(\d[\d\s.,]*)\s*kč\s*bez\s*dph/i);
+    if (mBez) {
+        const n = parseFloat(mBez[1].replace(/\s+/g, '').replace(',', '.'));
+        if (n > 0) return n;
+    }
+    const mAny = txt.match(/(\d[\d\s.,]*)\s*(?:kč|,-)/i);
+    if (mAny) {
+        const n = parseFloat(mAny[1].replace(/\s+/g, '').replace(',', '.'));
+        if (n > 0) return /bez\s*dph/i.test(txt) ? n : Math.round((n / 1.21) * 100) / 100;
+    }
+    const map = { S: 1990, M: 2388.43, L: 2990, 'L+': 3290, XL: 3990 };
+    return map[String(typ || 'M').toUpperCase()] || 2388.43;
+}
+
+function renderZakazky() {
+    const listPane = document.getElementById('zakazkyListPane');
+    const detailPane = document.getElementById('zakazkaDetailPane');
+    if (activeZakazkaId && activeZakazkaDraft) {
+        listPane?.classList.add('hidden');
+        detailPane?.classList.remove('hidden');
+        renderZakazkaDetailForm();
+        return;
+    }
+    listPane?.classList.remove('hidden');
+    detailPane?.classList.add('hidden');
+
+    const sub = activeSubTab.zakazky || 'Nová';
+    const q = (document.getElementById('globalSearch')?.value || '').trim().toLowerCase();
+    const list = [...(appData.zakazky || [])]
+        .filter(z => sub === 'ALL' || normalizeZakazkaStav(z.stav) === sub)
+        .filter(z => {
+            if (!q) return true;
+            return String(z.cisloZakazky || '').toLowerCase().includes(q) ||
+                String(z.zakaznikJmeno || '').toLowerCase().includes(q) ||
+                String(z.zakaznikTelefon || '').toLowerCase().includes(q) ||
+                String(z.zakaznikEmail || '').toLowerCase().includes(q) ||
+                (z.polozky || []).some(p => String(p.popis || '').toLowerCase().includes(q));
+        })
+        .sort((a, b) => (b.datumVytvoreni || 0) - (a.datumVytvoreni || 0));
+
+    const cardsWrap = document.getElementById('zakazkyCardsWrap');
+    const tableWrap = document.getElementById('zakazkyTableWrap');
+    const tbody = document.getElementById('zakazkyTbody');
+    if (!cardsWrap || !tableWrap || !tbody) return;
+
+    const isTable = displayMode === 'table';
+    cardsWrap.classList.toggle('hidden', isTable);
+    tableWrap.classList.toggle('hidden', !isTable);
+
+    if (!list.length) {
+        const emptyMsg = `<div class="empty-state" style="grid-column:1/-1;">Žádné zakázky v kategorii <strong>${escapeHtml(sub === 'ALL' ? 'Vše' : sub)}</strong>. Klikněte na <strong>+ Nová zakázka</strong>.</div>`;
+        cardsWrap.innerHTML = emptyMsg;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--muted);">Žádné zakázky.</td></tr>`;
+        return;
+    }
+
+    cardsWrap.innerHTML = list.map(z => {
+        const safeId = escapeHtml(sanitizeFsId(z.id, 'zak'));
+        const st = normalizeZakazkaStav(z.stav);
+        const stCls = st === 'Aktuální' ? 'aktualni' : (st === 'Ukončená' ? 'ukoncena' : 'nova');
+        const tot = calcZakazkaTotals(z);
+        const kojeText = (z.polozky || []).map(p => p.popis).filter(Boolean).join(', ') || 'Bez přiřazené kóje';
+        const period = z.obdobiOd ? (z.obdobiDo ? `${z.obdobiOd} – ${z.obdobiDo}` : `od ${z.obdobiOd}`) : 'Období neuvedeno';
+        return `
+            <div class="saved-contract-card" style="cursor:pointer;" onclick="openZakazkaDetail('${safeId}')">
+                <div class="saved-contract-head">
+                    <span class="saved-contract-num">Zakázka č. ${escapeHtml(z.cisloZakazky || '—')}</span>
+                    <span class="zak-status-pill ${stCls}">${escapeHtml(st)}</span>
+                </div>
+                <div style="font-size:15.5px;font-weight:800;color:var(--text);">${escapeHtml(z.zakaznikJmeno || 'Bez jména')}</div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">📦 ${escapeHtml(kojeText)}</div>
+                <div style="font-size:12px;color:var(--muted);">📅 ${escapeHtml(period)} • <strong>${formatCzMoney(tot.s)} Kč s DPH</strong></div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                    ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">✉️ Odesláno ${escapeHtml(z.smlouvaOdeslanaKdy || '')} (${escapeHtml(z.smlouvaOdeslanaKanal || '')})</span>` : ''}
+                    ${z.smlouvaPodepsana ? `<span class="zak-signed-pill">✓ Podepsáno ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>` : ''}
+                </div>
+                <div class="saved-contract-actions" onclick="event.stopPropagation()">
+                    <button type="button" class="btn btn-p btn-sm" onclick="openZakazkaDetail('${safeId}')">Otevřít detail</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}', 'email')">✉️ E-mail</button>
+                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="openZakazkaDetail('${safeId}', 'whatsapp')">💬 WA</button>
+                </div>
+            </div>
+        `;
+    }).join('');
+
+    tbody.innerHTML = list.map(z => {
+        const safeId = escapeHtml(sanitizeFsId(z.id, 'zak'));
+        const st = normalizeZakazkaStav(z.stav);
+        const stCls = st === 'Aktuální' ? 'aktualni' : (st === 'Ukončená' ? 'ukoncena' : 'nova');
+        const tot = calcZakazkaTotals(z);
+        const kojeText = (z.polozky || []).map(p => p.popis).filter(Boolean).join(', ') || '—';
+        return `
+            <tr onclick="openZakazkaDetail('${safeId}')" style="cursor:pointer;">
+                <td><strong>č. ${escapeHtml(z.cisloZakazky || '—')}</strong></td>
+                <td><strong>${escapeHtml(z.zakaznikJmeno || '')}</strong><div style="font-size:11px;color:var(--muted);">${escapeHtml(z.zakaznikTelefon || z.zakaznikEmail || '')}</div></td>
+                <td>${escapeHtml(kojeText)}</td>
+                <td>${escapeHtml(z.obdobiOd || '—')} – ${escapeHtml(z.obdobiDo || '—')}</td>
+                <td><strong>${formatCzMoney(tot.s)} Kč</strong></td>
+                <td>
+                    ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">${escapeHtml(z.smlouvaOdeslanaKanal || 'Odesláno')} ${escapeHtml(z.smlouvaOdeslanaKdy || '')}</span>` : '<span style="color:var(--muted);font-size:11.5px;">Neodesláno</span>'}
+                    ${z.smlouvaPodepsana ? ` <span class="zak-signed-pill">✓ Podpis</span>` : ''}
+                </td>
+                <td><span class="zak-status-pill ${stCls}">${escapeHtml(st)}</span></td>
+                <td onclick="event.stopPropagation()"><button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}')">Detail</button></td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function createNewZakazka(kojeId, rezervaceId) {
+    const k = kojeId ? (appData.koje || []).find(x => x.id === kojeId) : null;
+    const r = rezervaceId ? (appData.rezervace || []).find(x => x.id === rezervaceId) : null;
+    const today = formatTodayCz();
+    const odStr = (r?.datumZahajeni ? formatMillisCz(r.datumZahajeni) : '') || today;
+    const doStr = r?.ukonceniPronajmu ? formatMillisCz(r.ukonceniPronajmu) : '';
+    const unitPrice = parseDefaultUnitPriceForTyp(k?.typ || r?.pozadovanyTyp || 'M', r?.cena || '');
+    const items = k ? [{
+        kojeId: k.id,
+        popis: `Skladový ${k.typ || 'M'} ${k.znaceni || ''}`.trim(),
+        pocet: 1,
+        jednotka: 'ks',
+        jednotkovaCena: unitPrice,
+        dph: 21,
+        sleva: 0,
+        komentar: k.kod ? `#${k.kod}` : '',
+        stav: k.stav === 'Obsazeno' ? 'Předán' : 'Rezervován',
+        datumPredani: odStr,
+        datumVraceni: doStr,
+        predkontace: 'minisklady'
+    }] : [];
+
+    activeZakazkaId = 'zak_' + Date.now();
+    activeZakazkaDraft = {
+        id: activeZakazkaId,
+        cisloZakazky: nextZakazkaNumber(),
+        stav: 'Nová',
+        rezervaceId: r?.id || '',
+        kojeId: k?.id || '',
+        smlouvaId: '',
+        smlouvaCislo: '',
+        zakaznikJmeno: r?.jmeno || k?.najemceJmeno || '',
+        zakaznikEmail: r?.email || '',
+        zakaznikEmailFaktura: r?.email || '',
+        zakaznikTelefon: r?.telefon || k?.najemceKontakt || '',
+        zakaznikIco: r?.ico || '',
+        zakaznikDic: r?.dic || '',
+        lokalita: r?.adresa || '',
+        osobaKPrevzeti: r?.jmeno || k?.najemceJmeno || '',
+        kontakt: r?.telefon || k?.najemceKontakt || '',
+        poznamkaObjednavka: r?.zprava || '',
+        interniPoznamka: '',
+        splatnostDni: 14,
+        obdobiOd: odStr,
+        obdobiDo: doStr,
+        dodano: odStr,
+        vraceno: '',
+        preprava1: '',
+        zpet1: '',
+        fakturaceDatum: odStr,
+        cipCislo: '',
+        cipPocetKs: '1',
+        cenovaNabidka: '',
+        protokolTam: '',
+        protokolZpet: '',
+        kauceDatum: odStr,
+        kauceCastka: '5000',
+        kauceVraceniDatum: '',
+        kauceVraceniCastka: '',
+        smlouvaOdeslana: false,
+        smlouvaOdeslanaKdy: '',
+        smlouvaOdeslanaKanal: '',
+        smlouvaOdeslanaKam: '',
+        smlouvaPodepsana: false,
+        smlouvaPodepsanaKdy: '',
+        vopPrilozeny: false,
+        includeLetterhead: true,
+        cipPredan: false,
+        kauceSlozena: false,
+        polozky: items,
+        fakturaceZaznamy: [],
+        historieOdeslani: [],
+        datumVytvoreni: Date.now()
+    };
+    if (activeView !== 'zakazky') switchView('zakazky');
+    else renderZakazky();
+}
+
+function openZakazkaDetail(id, autoAction = '') {
+    const found = (appData.zakazky || []).find(z => z.id === id);
+    if (!found) return;
+    activeZakazkaId = found.id;
+    activeZakazkaDraft = JSON.parse(JSON.stringify(found));
+    renderZakazky();
+    if (autoAction === 'email') setTimeout(() => generateContractFromZakazka('email'), 120);
+    if (autoAction === 'whatsapp') setTimeout(() => generateContractFromZakazka('whatsapp'), 120);
+}
+
+function closeZakazkaDetail() {
+    activeZakazkaId = '';
+    activeZakazkaDraft = null;
+    renderZakazky();
+}
+
+function applyCustomerToActiveZakazka(rezId) {
+    if (!rezId || !activeZakazkaDraft) return;
+    const r = (appData.rezervace || []).find(x => x.id === rezId);
+    if (!r) return;
+    readZakazkaFormIntoDraft();
+    activeZakazkaDraft.rezervaceId = r.id;
+    activeZakazkaDraft.zakaznikJmeno = r.jmeno || activeZakazkaDraft.zakaznikJmeno;
+    activeZakazkaDraft.zakaznikEmail = r.email || activeZakazkaDraft.zakaznikEmail;
+    activeZakazkaDraft.zakaznikEmailFaktura = r.email || activeZakazkaDraft.zakaznikEmailFaktura;
+    activeZakazkaDraft.zakaznikTelefon = r.telefon || activeZakazkaDraft.zakaznikTelefon;
+    activeZakazkaDraft.zakaznikIco = r.ico || activeZakazkaDraft.zakaznikIco;
+    activeZakazkaDraft.zakaznikDic = r.dic || activeZakazkaDraft.zakaznikDic;
+    activeZakazkaDraft.lokalita = r.adresa || activeZakazkaDraft.lokalita;
+    activeZakazkaDraft.osobaKPrevzeti = r.jmeno || activeZakazkaDraft.osobaKPrevzeti;
+    activeZakazkaDraft.kontakt = r.telefon || activeZakazkaDraft.kontakt;
+    activeZakazkaDraft.poznamkaObjednavka = r.zprava || activeZakazkaDraft.poznamkaObjednavka;
+    if (r.datumZahajeni) activeZakazkaDraft.obdobiOd = formatMillisCz(r.datumZahajeni);
+    if (r.ukonceniPronajmu) activeZakazkaDraft.obdobiDo = formatMillisCz(r.ukonceniPronajmu);
+    const matchedK = (appData.koje || []).find(k => normalizePersonKey(k.najemceJmeno) === normalizePersonKey(r.jmeno));
+    if (matchedK && (!activeZakazkaDraft.polozky || !activeZakazkaDraft.polozky.length)) {
+        activeZakazkaDraft.kojeId = matchedK.id;
+        activeZakazkaDraft.polozky = [{
+            kojeId: matchedK.id,
+            popis: `Skladový ${matchedK.typ || 'M'} ${matchedK.znaceni || ''}`.trim(),
+            pocet: 1, jednotka: 'ks',
+            jednotkovaCena: parseDefaultUnitPriceForTyp(matchedK.typ, r.cena),
+            dph: 21, sleva: 0,
+            komentar: matchedK.kod ? `#${matchedK.kod}` : '',
+            stav: 'Předán',
+            datumPredani: activeZakazkaDraft.obdobiOd || formatTodayCz(),
+            datumVraceni: activeZakazkaDraft.obdobiDo || '',
+            predkontace: 'minisklady'
+        }];
+    }
+    renderZakazkaDetailForm();
+}
+
+function renderZakazkaDetailForm() {
+    const z = activeZakazkaDraft;
+    if (!z) return;
+    const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
+    const setChk = (id, v) => { const el = document.getElementById(id); if (el) el.checked = Boolean(v); };
+
+    const createdFmt = new Date(z.datumVytvoreni || Date.now()).toLocaleString('cs-CZ');
+    const lh = document.getElementById('zakLeftHeaderTitle');
+    if (lh) lh.textContent = `Objednávka ze dne ${createdFmt}`;
+    const rh = document.getElementById('zakRightHeaderTitle');
+    if (rh) rh.textContent = `Zakázka č. ${z.cisloZakazky || '—'} ze dne ${createdFmt}`;
+
+    const custSel = document.getElementById('zakPickCustomerSel');
+    if (custSel) {
+        custSel.innerHTML = '<option value="">— Načíst zákazníka —</option>' +
+            (appData.rezervace || []).map(r => `<option value="${escapeHtml(r.id)}" ${r.id === z.rezervaceId ? 'selected' : ''}>${escapeHtml(r.jmeno)} (${escapeHtml(r.telefon || r.email || '')})</option>`).join('');
+    }
+
+    setVal('zZakaznikJmeno', z.zakaznikJmeno);
+    setVal('zZakaznikEmail', z.zakaznikEmail);
+    setVal('zZakaznikEmailFaktura', z.zakaznikEmailFaktura);
+    setVal('zZakaznikTelefon', z.zakaznikTelefon);
+    setVal('zZakaznikIco', z.zakaznikIco);
+    setVal('zZakaznikDic', z.zakaznikDic);
+    setVal('zLokalita', z.lokalita);
+    setVal('zOsobaKPrevzeti', z.osobaKPrevzeti);
+    setVal('zKontakt', z.kontakt);
+    setVal('zPoznamkaObjednavka', z.poznamkaObjednavka);
+
+    setChk('zFlagOdeslana', z.smlouvaOdeslana);
+    setChk('zFlagPodepsana', z.smlouvaPodepsana);
+    setChk('zFlagVop', z.vopPrilozeny);
+    setChk('zFlagLetterhead', z.includeLetterhead !== false);
+    setChk('zFlagCip', z.cipPredan);
+    setChk('zFlagKauce', z.kauceSlozena);
+
+    setVal('zStav', normalizeZakazkaStav(z.stav));
+    setVal('zSplatnostDni', z.splatnostDni ?? 14);
+    setVal('zObdobiOd', z.obdobiOd);
+    setVal('zObdobiDo', z.obdobiDo);
+    setVal('zDodano', z.dodano);
+    setVal('zVraceno', z.vraceno);
+    setVal('zPreprava1', z.preprava1);
+    setVal('zZpet1', z.zpet1);
+    setVal('zFakturaceDatum', z.fakturaceDatum);
+    setVal('zCipCislo', z.cipCislo);
+    setVal('zCipPocetKs', z.cipPocetKs || '1');
+    setVal('zCenovaNabidka', z.cenovaNabidka);
+    setVal('zProtokolTam', z.protokolTam);
+    setVal('zSmlouvaCislo', z.smlouvaCislo);
+    setVal('zProtokolZpet', z.protokolZpet);
+    setVal('zKauceDatum', z.kauceDatum);
+    setVal('zKauceCastka', z.kauceCastka || '5000');
+    setVal('zKauceVraceniDatum', z.kauceVraceniDatum);
+    setVal('zKauceVraceniCastka', z.kauceVraceniCastka);
+    setVal('zInterniPoznamka', z.interniPoznamka);
+
+    const signBtn = document.getElementById('zakSignBtn');
+    if (signBtn) {
+        signBtn.textContent = z.smlouvaPodepsana ? '✓ Smlouva podepsána' : '✍️ Potvrdit podpis';
+        signBtn.className = z.smlouvaPodepsana ? 'erp-btn erp-btn-green' : 'erp-btn erp-btn-amber';
+    }
+
+    renderZakazkaItemsTable();
+    renderZakazkaDispatchHistory();
+    renderZakazkaFakturaceTable();
+}
+
+function readZakazkaFormIntoDraft() {
+    const z = activeZakazkaDraft;
+    if (!z) return;
+    const g = id => (document.getElementById(id)?.value || '').trim();
+    const c = id => !!document.getElementById(id)?.checked;
+    z.zakaznikJmeno = g('zZakaznikJmeno');
+    z.zakaznikEmail = g('zZakaznikEmail');
+    z.zakaznikEmailFaktura = g('zZakaznikEmailFaktura');
+    z.zakaznikTelefon = g('zZakaznikTelefon');
+    z.zakaznikIco = g('zZakaznikIco');
+    z.zakaznikDic = g('zZakaznikDic');
+    z.lokalita = g('zLokalita');
+    z.osobaKPrevzeti = g('zOsobaKPrevzeti');
+    z.kontakt = g('zKontakt');
+    z.poznamkaObjednavka = g('zPoznamkaObjednavka');
+    z.smlouvaOdeslana = c('zFlagOdeslana');
+    z.smlouvaPodepsana = c('zFlagPodepsana');
+    z.vopPrilozeny = c('zFlagVop');
+    z.includeLetterhead = c('zFlagLetterhead');
+    z.cipPredan = c('zFlagCip');
+    z.kauceSlozena = c('zFlagKauce');
+    z.stav = normalizeZakazkaStav(g('zStav'));
+    z.splatnostDni = parseInt(g('zSplatnostDni'), 10) || 14;
+    z.obdobiOd = g('zObdobiOd');
+    z.obdobiDo = g('zObdobiDo');
+    z.dodano = g('zDodano');
+    z.vraceno = g('zVraceno');
+    z.preprava1 = g('zPreprava1');
+    z.zpet1 = g('zZpet1');
+    z.fakturaceDatum = g('zFakturaceDatum');
+    z.cipCislo = g('zCipCislo');
+    z.cipPocetKs = g('zCipPocetKs') || '1';
+    z.cenovaNabidka = g('zCenovaNabidka');
+    z.protokolTam = g('zProtokolTam');
+    z.smlouvaCislo = g('zSmlouvaCislo');
+    z.protokolZpet = g('zProtokolZpet');
+    z.kauceDatum = g('zKauceDatum');
+    z.kauceCastka = g('zKauceCastka');
+    z.kauceVraceniDatum = g('zKauceVraceniDatum');
+    z.kauceVraceniCastka = g('zKauceVraceniCastka');
+    z.interniPoznamka = g('zInterniPoznamka');
+}
+
+function renderZakazkaItemsTable() {
+    const z = activeZakazkaDraft;
+    const tb = document.getElementById('zakPolozkyTbody');
+    const badge = document.getElementById('zakTotalsBadge');
+    if (!tb || !z) return;
+    const items = Array.isArray(z.polozky) ? z.polozky : [];
+    const tot = calcZakazkaTotals(z);
+    if (badge) badge.textContent = `Celkem bez DPH: ${formatCzMoney(tot.bez)} Kč • s DPH: ${formatCzMoney(tot.s)} Kč`;
+
+    if (!items.length) {
+        tb.innerHTML = `<tr><td colspan="14" style="text-align:center;color:var(--muted);padding:14px;">Zatím bez položky – klikněte na „+ Přidat kóji / položku“.</td></tr>`;
+        return;
+    }
+    tb.innerHTML = items.map((p, i) => `
+        <tr>
+            <td><strong>${escapeHtml(p.popis || '')}</strong></td>
+            <td class="num">${escapeHtml(p.pocet ?? 1)}</td>
+            <td>${escapeHtml(p.jednotka || 'ks')}</td>
+            <td class="num">${formatCzMoney(p.jednotkovaCena)}</td>
+            <td class="num"><strong>${formatCzMoney(calcPolozkaBezDph(p))}</strong></td>
+            <td class="num">${escapeHtml(p.dph ?? 21)}</td>
+            <td class="num">${escapeHtml(p.sleva ?? 0)}</td>
+            <td class="num"><strong>${formatCzMoney(calcPolozkaSDph(p))}</strong></td>
+            <td>${escapeHtml(p.komentar || '')}</td>
+            <td>${escapeHtml(p.stav || 'Předán')}</td>
+            <td>${escapeHtml(p.datumPredani || '')}</td>
+            <td>${escapeHtml(p.datumVraceni || '')}</td>
+            <td>${escapeHtml(p.predkontace || 'minisklady')}</td>
+            <td style="white-space:nowrap;">
+                <button type="button" class="erp-link-act" onclick="switchView('mapa')">Mapa</button>
+                <button type="button" class="erp-link-act" onclick="openZakazkaItemPrompt(${i})">Edit</button>
+                <button type="button" class="erp-link-act danger" onclick="deleteZakazkaItem(${i})">Smazat</button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function openZakazkaItemPrompt(idx) {
+    if (!activeZakazkaDraft) return;
+    readZakazkaFormIntoDraft();
+    const cur = idx >= 0 ? activeZakazkaDraft.polozky[idx] : null;
+    const popis = prompt('Popis kóje / položky (např. Skladový S 24084):', cur ? cur.popis : 'Skladový M ');
+    if (popis === null) return;
+    const unitPriceRaw = prompt('Jednotková cena bez DPH (Kč / měsíc):', cur ? String(cur.jednotkovaCena) : '2388.43');
+    if (unitPriceRaw === null) return;
+    const slevaRaw = prompt('Sleva (%):', cur ? String(cur.sleva) : '0');
+    if (slevaRaw === null) return;
+    const dphRaw = prompt('DPH (%):', cur ? String(cur.dph) : '21');
+    if (dphRaw === null) return;
+    const stav = prompt('Stav položky (Předán / Rezervován / Vrácen):', cur ? cur.stav : 'Předán');
+    if (stav === null) return;
+
+    const matchedK = (appData.koje || []).find(k => popis.toLowerCase().includes(String(k.znaceni || '').toLowerCase()) && k.znaceni);
+    const item = {
+        kojeId: cur?.kojeId || matchedK?.id || '',
+        popis: popis.trim() || 'Skladová kóje',
+        pocet: Number(cur?.pocet ?? 1) || 1,
+        jednotka: cur?.jednotka || 'ks',
+        jednotkovaCena: parseFloat(String(unitPriceRaw).replace(',', '.')) || 0,
+        dph: parseInt(dphRaw, 10) || 21,
+        sleva: parseFloat(String(slevaRaw).replace(',', '.')) || 0,
+        komentar: cur?.komentar || (matchedK?.kod ? '#' + matchedK.kod : ''),
+        stav: stav.trim() || 'Předán',
+        datumPredani: cur?.datumPredani || activeZakazkaDraft.obdobiOd || formatTodayCz(),
+        datumVraceni: cur?.datumVraceni || activeZakazkaDraft.obdobiDo || '',
+        predkontace: cur?.predkontace || 'minisklady'
+    };
+    if (!Array.isArray(activeZakazkaDraft.polozky)) activeZakazkaDraft.polozky = [];
+    if (idx >= 0) activeZakazkaDraft.polozky[idx] = item; else activeZakazkaDraft.polozky.push(item);
+    if (!activeZakazkaDraft.kojeId && item.kojeId) activeZakazkaDraft.kojeId = item.kojeId;
+    renderZakazkaItemsTable();
+}
+
+function deleteZakazkaItem(idx) {
+    if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.polozky)) return;
+    activeZakazkaDraft.polozky.splice(idx, 1);
+    renderZakazkaItemsTable();
+}
+
+function renderZakazkaDispatchHistory() {
+    const z = activeZakazkaDraft;
+    const sum = document.getElementById('zakContractStatusSummary');
+    const listEl = document.getElementById('zakDispatchHistoryList');
+    if (!z || !sum || !listEl) return;
+
+    const pills = [];
+    if (z.smlouvaCislo) pills.push(`<span class="zak-status-pill nova">Smlouva: ${escapeHtml(z.smlouvaCislo)}</span>`);
+    if (z.smlouvaOdeslana) pills.push(`<span class="zak-dispatch-pill">✉️ Odesláno: ${escapeHtml(z.smlouvaOdeslanaKdy || '')} • ${escapeHtml(z.smlouvaOdeslanaKanal || '')}</span>`);
+    if (z.smlouvaPodepsana) pills.push(`<span class="zak-signed-pill">✓ Podepsáno: ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>`);
+    sum.innerHTML = pills.join('');
+
+    const hist = Array.isArray(z.historieOdeslani) ? z.historieOdeslani : [];
+    if (!hist.length) {
+        listEl.innerHTML = 'Smlouva zatím nebyla odeslána. Každé odeslání e-mailem nebo přes WhatsApp zůstává zde uloženo.';
+        return;
+    }
+    listEl.innerHTML = hist.map(h =>
+        `<div>• <strong>${escapeHtml(h.datumCas || '')}</strong> — ${escapeHtml(h.kanal || '')}: ${escapeHtml(h.prijemce || '')}${h.prilozenyVop ? ' <strong>(+ VOP)</strong>' : ''}</div>`
+    ).join('');
+}
+
+function renderZakazkaFakturaceTable() {
+    const z = activeZakazkaDraft;
+    const tb = document.getElementById('zakFakturaceTbody');
+    if (!tb || !z) return;
+    const rows = Array.isArray(z.fakturaceZaznamy) ? z.fakturaceZaznamy : [];
+    if (!rows.length) {
+        tb.innerHTML = `<tr><td colspan="3" style="text-align:center;color:var(--muted);padding:12px;">Zatím žádné záznamy fakturace.</td></tr>`;
+        return;
+    }
+    tb.innerHTML = rows.map((f, i) => `
+        <tr>
+            <td>${escapeHtml(f.datum || '')}</td>
+            <td><strong>${escapeHtml(f.obdobi || '')}</strong>${f.castka ? ` <span style="color:var(--muted);">(${escapeHtml(f.castka)})</span>` : ''}</td>
+            <td><button type="button" class="erp-link-act danger" onclick="deleteZakazkaFakturace(${i})">Smazat</button></td>
+        </tr>
+    `).join('');
+}
+
+function addZakazkaFakturacePrompt() {
+    if (!activeZakazkaDraft) return;
+    readZakazkaFormIntoDraft();
+    const obdobi = prompt('Fakturace – období (např. 01.07.2026 - 31.07.2026):', `${activeZakazkaDraft.obdobiOd || formatTodayCz()} - ${activeZakazkaDraft.obdobiDo || ''}`);
+    if (obdobi === null || !obdobi.trim()) return;
+    const tot = calcZakazkaTotals(activeZakazkaDraft);
+    const entry = {
+        datum: formatNowFullCz(),
+        obdobi: obdobi.trim(),
+        castka: tot.s > 0 ? `${formatCzMoney(tot.s)} Kč` : '',
+        poznamka: ''
+    };
+    if (!Array.isArray(activeZakazkaDraft.fakturaceZaznamy)) activeZakazkaDraft.fakturaceZaznamy = [];
+    activeZakazkaDraft.fakturaceZaznamy.unshift(entry);
+    renderZakazkaFakturaceTable();
+}
+
+function deleteZakazkaFakturace(idx) {
+    if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.fakturaceZaznamy)) return;
+    activeZakazkaDraft.fakturaceZaznamy.splice(idx, 1);
+    renderZakazkaFakturaceTable();
+}
+
+function generateZakazkaMonthlyBilling() {
+    if (!activeZakazkaDraft) return;
+    readZakazkaFormIntoDraft();
+    const parseCzDate = (str) => {
+        const m = String(str || '').trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+        if (!m) return null;
+        return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+    };
+    const fmtDate = (d) => `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
+    const start = parseCzDate(activeZakazkaDraft.obdobiOd) || new Date();
+    let end = parseCzDate(activeZakazkaDraft.obdobiDo);
+    if (!end || end < start) {
+        end = new Date(start.getFullYear(), start.getMonth() + 6, start.getDate() - 1);
+    }
+    const tot = calcZakazkaTotals(activeZakazkaDraft);
+    const amt = tot.s > 0 ? `${formatCzMoney(tot.s)} Kč` : '';
+    const nowTime = new Date().toLocaleTimeString('cs-CZ');
+    const out = [];
+    let cur = new Date(start.getTime());
+    let guard = 0;
+    while (cur <= end && guard < 24) {
+        const pStart = fmtDate(cur);
+        const nextM = new Date(cur.getFullYear(), cur.getMonth() + 1, cur.getDate() - 1);
+        const pEndDate = nextM > end ? end : nextM;
+        const invDate = new Date(cur.getFullYear(), cur.getMonth(), cur.getDate() - 1);
+        out.push({ datum: `${fmtDate(invDate)}, ${nowTime}`, obdobi: `${pStart} - ${fmtDate(pEndDate)}`, castka: amt, poznamka: '' });
+        cur = new Date(cur.getFullYear(), cur.getMonth() + 1, cur.getDate());
+        guard++;
+    }
+    activeZakazkaDraft.fakturaceZaznamy = out.reverse();
+    renderZakazkaFakturaceTable();
+}
+
+async function saveActiveZakazka(showToast = false) {
+    if (!activeZakazkaDraft) return null;
+    readZakazkaFormIntoDraft();
+    const z = activeZakazkaDraft;
+    if (!z.cisloZakazky) z.cisloZakazky = nextZakazkaNumber();
+    if (!z.zakaznikJmeno) z.zakaznikJmeno = 'Nový zákazník';
+    if (!Array.isArray(appData.zakazky)) appData.zakazky = [];
+    const idx = appData.zakazky.findIndex(x => x.id === z.id);
+    const copy = JSON.parse(JSON.stringify(z));
+    if (idx >= 0) appData.zakazky[idx] = copy; else appData.zakazky.unshift(copy);
+    saveLocal();
+    await syncSingleDoc('zakazky', copy);
+    renderMainTabs();
+    renderSubTabs();
+    logAction("Zakázka", `Uložena zakázka č. ${copy.cisloZakazky} (${copy.zakaznikJmeno}, ${copy.stav})`, currentPcActor());
+    if (showToast) alert(`Zakázka č. ${copy.cisloZakazky} byla uložena a synchronizována.`);
+    return copy;
+}
+
+async function deleteActiveZakazka() {
+    if (!activeZakazkaDraft) return;
+    if (!confirm(`Opravdu smazat zakázku č. ${activeZakazkaDraft.cisloZakazky} (${activeZakazkaDraft.zakaznikJmeno})?`)) return;
+    const id = activeZakazkaDraft.id;
+    appData.zakazky = (appData.zakazky || []).filter(z => z.id !== id);
+    saveLocal();
+    await deleteFirestoreDoc('zakazky', id);
+    activeZakazkaId = '';
+    activeZakazkaDraft = null;
+    renderMainTabs();
+    renderSubTabs();
+    renderZakazky();
+}
+
+async function generateContractFromZakazka(mode) {
+    if (!activeZakazkaDraft) return;
+    const z = await saveActiveZakazka(false);
+    if (!z) return;
+
+    const nowShort = formatNowShortCz();
+    const tot = calcZakazkaTotals(z);
+    const firstItem = (z.polozky || [])[0] || null;
+    const matchedK = (appData.koje || []).find(k => k.id === (z.kojeId || firstItem?.kojeId)) || null;
+    const contractNo = z.smlouvaCislo || `SML-${z.cisloZakazky}`;
+    const existingSml = z.smlouvaId ? (appData.smlouvy || []).find(s => s.id === z.smlouvaId) : null;
+    const smlId = existingSml ? existingSml.id : ('sml_' + Date.now());
+
+    let dispatchEntry = null;
+    if (mode === 'email' || mode === 'whatsapp') {
+        const channel = mode === 'email' ? 'E-mail' : 'WhatsApp';
+        const recipient = mode === 'email' ? (z.zakaznikEmail || z.zakaznikEmailFaktura || z.zakaznikJmeno) : (z.zakaznikTelefon || z.kontakt || z.zakaznikJmeno);
+        dispatchEntry = { datumCas: nowShort, kanal: channel, prijemce: recipient, prilozenyVop: Boolean(z.vopPrilozeny), poznamka: `Odesláno ze zakázky č. ${z.cisloZakazky}` };
+        z.smlouvaOdeslana = true;
+        z.smlouvaOdeslanaKdy = nowShort;
+        z.smlouvaOdeslanaKanal = channel;
+        z.smlouvaOdeslanaKam = recipient;
+        z.historieOdeslani = [dispatchEntry, ...(Array.isArray(z.historieOdeslani) ? z.historieOdeslani : [])];
+    }
+
+    const periodStr = z.obdobiOd ? (z.obdobiDo ? `${z.obdobiOd} – ${z.obdobiDo}` : `od ${z.obdobiOd}`) : '–';
+    const priceStr = tot.s > 0 ? `${formatCzMoney(tot.s)} Kč` : 'dle ceníku';
+    const smlItem = {
+        id: smlId,
+        cisloSmlouvy: contractNo,
+        kojeId: matchedK?.id || z.kojeId || '',
+        kojeOznaceni: matchedK ? (matchedK.kod ? `${matchedK.znaceni} (#${matchedK.kod})` : matchedK.znaceni) : (firstItem?.popis || '-'),
+        kojeTyp: matchedK?.typ || 'M',
+        rezervaceId: z.rezervaceId || '',
+        zakazkaId: z.id,
+        najemceJmeno: z.zakaznikJmeno || 'Nájemce',
+        najemceAdresa: z.lokalita || '',
+        najemceIco: z.zakaznikIco || '',
+        najemceTelefon: z.zakaznikTelefon || z.kontakt || '',
+        najemceEmail: z.zakaznikEmail || z.zakaznikEmailFaktura || '',
+        cipCislo: z.cipCislo || '',
+        cipPocetKs: z.cipPocetKs || '1',
+        dobaNajmu: periodStr,
+        cenaNajmu: priceStr,
+        kauce: z.kauceCastka ? `${z.kauceCastka},- Kč` : '5.000,- Kč',
+        datumPodpisu: formatTodayCz(),
+        smsCode: existingSml?.smsCode || '',
+        includeLetterhead: z.includeLetterhead !== false,
+        attachVop: Boolean(z.vopPrilozeny),
+        podepsano: Boolean(z.smlouvaPodepsana),
+        podpisBase64: existingSml?.podpisBase64 || '',
+        stav: z.smlouvaPodepsana ? 'Podepsáno' : (z.smlouvaOdeslana ? 'Odesláno' : 'Uloženo'),
+        poznamka: z.poznamkaObjednavka || '',
+        vzorSmlouvyJson: existingSml?.vzorSmlouvyJson || '',
+        vzorVopJson: existingSml?.vzorVopJson || '',
+        odeslanoKdy: z.smlouvaOdeslanaKdy || '',
+        odeslanoKanal: z.smlouvaOdeslanaKanal || '',
+        odeslanoKam: z.smlouvaOdeslanaKam || '',
+        podepsanoKdy: z.smlouvaPodepsanaKdy || '',
+        historieOdeslani: z.historieOdeslani || [],
+        datumVytvoreni: existingSml?.datumVytvoreni || Date.now()
+    };
+
+    if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
+    const sIdx = appData.smlouvy.findIndex(x => x.id === smlId);
+    if (sIdx >= 0) appData.smlouvy[sIdx] = smlItem; else appData.smlouvy.unshift(smlItem);
+    z.smlouvaId = smlId;
+    z.smlouvaCislo = contractNo;
+    activeZakazkaDraft = JSON.parse(JSON.stringify(z));
+    const zIdx = (appData.zakazky || []).findIndex(x => x.id === z.id);
+    if (zIdx >= 0) appData.zakazky[zIdx] = JSON.parse(JSON.stringify(z));
+    saveLocal();
+    await syncSingleDoc('smlouvy', smlItem);
+    await syncSingleDoc('zakazky', z);
+    renderMainTabs();
+    renderSubTabs();
+    renderZakazkaDetailForm();
+
+    if (mode === 'email') {
+        const to = z.zakaznikEmail || z.zakaznikEmailFaktura || '';
+        const subj = `Nájemní smlouva MiniSklady – zakázka č. ${z.cisloZakazky}${z.vopPrilozeny ? ' + VOP' : ''}`;
+        const vopLink = new URL('./MiniSklady_VOP_2026.pdf', window.location.href).href;
+        const body = [
+            'Dobrý den,',
+            '',
+            `zasíláme nájemní smlouvu ${contractNo} k zakázce č. ${z.cisloZakazky}:`,
+            `• Nájemce: ${z.zakaznikJmeno}`,
+            `• Kóje: ${smlItem.kojeOznaceni}`,
+            `• Doba nájmu: ${periodStr}`,
+            `• Cena: ${priceStr} • Kauce: ${smlItem.kauce}`,
+            z.vopPrilozeny ? `• VOP PDF: ${vopLink}` : '',
+            '',
+            'S pozdravem',
+            'mini SKLADY, s.r.o.'
+        ].filter(Boolean).join('\n');
+        window.location.href = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}`;
+    } else if (mode === 'whatsapp') {
+        const digits = String(z.zakaznikTelefon || z.kontakt || '').replace(/[^0-9]/g, '');
+        const waPhone = digits.length === 9 ? ('420' + digits) : digits;
+        const msg = `Dobrý den, zasíláme nájemní smlouvu ${contractNo} k zakázce č. ${z.cisloZakazky} (${smlItem.kojeOznaceni}, ${periodStr}, ${priceStr}). S pozdravem mini SKLADY, s.r.o.`;
+        window.open(waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    } else if (mode === 'print') {
+        switchView('smlouva');
+        loadSavedContractIntoEditor(smlId);
+    }
+}
+
+async function confirmZakazkaSignature() {
+    if (!activeZakazkaDraft) return;
+    readZakazkaFormIntoDraft();
+    const isNova = normalizeZakazkaStav(activeZakazkaDraft.stav) === 'Nová';
+    const promote = isNova && confirm(`Potvrdit podpis smlouvy k zakázce č. ${activeZakazkaDraft.cisloZakazky} a přesunout ji z NOVÉ do AKTUÁLNÍ?`);
+    if (!isNova && !confirm(`Potvrdit podpis smlouvy k zakázce č. ${activeZakazkaDraft.cisloZakazky}?`)) return;
+    const nowShort = formatNowShortCz();
+    activeZakazkaDraft.smlouvaPodepsana = true;
+    activeZakazkaDraft.smlouvaPodepsanaKdy = nowShort;
+    if (promote) activeZakazkaDraft.stav = 'Aktuální';
+    await generateContractFromZakazka('save_only');
+    alert(`Podpis smlouvy k zakázce č. ${activeZakazkaDraft.cisloZakazky} byl potvrzen a uložen.`);
 }
 </script>
 </body>

@@ -289,11 +289,78 @@
         "poznamka": { "type": "string" },
         "vzorSmlouvyJson": { "type": "string" },
         "vzorVopJson": { "type": "string" },
+        "zakazkaId": { "type": "string" },
+        "odeslanoKdy": { "type": "string" },
+        "odeslanoKanal": { "type": "string" },
+        "odeslanoKam": { "type": "string" },
+        "podepsanoKdy": { "type": "string" },
+        "historieOdeslani": {
+          "type": "array",
+          "items": { "type": "object" }
+        },
         "datumVytvoreni": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["cisloSmlouvy", "kojeOznaceni", "kojeTyp", "najemceJmeno", "dobaNajmu", "cenaNajmu", "kauce", "datumPodpisu", "includeLetterhead", "attachVop", "podepsano", "stav", "datumVytvoreni", "createdAt", "updatedAt"]
+    },
+    "Zakazka": {
+      "title": "Zakazka",
+      "description": "Zakázka pronájmu kóje (Nová, Aktuální, Ukončená) s cenotvorbou, položkami, fakturací, odesláním a potvrzením podpisu smlouvy.",
+      "type": "object",
+      "properties": {
+        "cisloZakazky": { "type": "string" },
+        "stav": { "type": "string", "description": "Nová, Aktuální nebo Ukončená." },
+        "rezervaceId": { "type": "string" },
+        "kojeId": { "type": "string" },
+        "smlouvaId": { "type": "string" },
+        "smlouvaCislo": { "type": "string" },
+        "zakaznikJmeno": { "type": "string" },
+        "zakaznikEmail": { "type": "string" },
+        "zakaznikEmailFaktura": { "type": "string" },
+        "zakaznikTelefon": { "type": "string" },
+        "zakaznikIco": { "type": "string" },
+        "zakaznikDic": { "type": "string" },
+        "lokalita": { "type": "string" },
+        "osobaKPrevzeti": { "type": "string" },
+        "kontakt": { "type": "string" },
+        "poznamkaObjednavka": { "type": "string" },
+        "interniPoznamka": { "type": "string" },
+        "splatnostDni": { "type": "integer" },
+        "obdobiOd": { "type": "string" },
+        "obdobiDo": { "type": "string" },
+        "dodano": { "type": "string" },
+        "vraceno": { "type": "string" },
+        "preprava1": { "type": "string" },
+        "zpet1": { "type": "string" },
+        "fakturaceDatum": { "type": "string" },
+        "cipCislo": { "type": "string" },
+        "cipPocetKs": { "type": "string" },
+        "cenovaNabidka": { "type": "string" },
+        "protokolTam": { "type": "string" },
+        "protokolZpet": { "type": "string" },
+        "kauceDatum": { "type": "string" },
+        "kauceCastka": { "type": "string" },
+        "kauceVraceniDatum": { "type": "string" },
+        "kauceVraceniCastka": { "type": "string" },
+        "smlouvaOdeslana": { "type": "boolean" },
+        "smlouvaOdeslanaKdy": { "type": "string" },
+        "smlouvaOdeslanaKanal": { "type": "string" },
+        "smlouvaOdeslanaKam": { "type": "string" },
+        "smlouvaPodepsana": { "type": "boolean" },
+        "smlouvaPodepsanaKdy": { "type": "string" },
+        "vopPrilozeny": { "type": "boolean" },
+        "includeLetterhead": { "type": "boolean" },
+        "cipPredan": { "type": "boolean" },
+        "kauceSlozena": { "type": "boolean" },
+        "polozky": { "type": "array", "items": { "type": "object" } },
+        "fakturaceZaznamy": { "type": "array", "items": { "type": "object" } },
+        "historieOdeslani": { "type": "array", "items": { "type": "object" } },
+        "datumVytvoreni": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["cisloZakazky", "stav", "zakaznikJmeno", "splatnostDni", "smlouvaOdeslana", "smlouvaPodepsana", "vopPrilozeny", "includeLetterhead", "cipPredan", "kauceSlozena", "datumVytvoreni", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -320,6 +387,10 @@
     "/users/{userId}/smlouvy/{smlouvaId}": {
       "schema": { "$ref": "#/entities/UlozenaSmlouva" },
       "description": "Vytvořené a uložené nájemní smlouvy v samostatné sekci."
+    },
+    "/users/{userId}/zakazky/{zakazkaId}": {
+      "schema": { "$ref": "#/entities/Zakazka" },
+      "description": "Zakázky (Nové, Aktuální, Ukončené) s cenami, fakturací, odesláním a podpisem smlouvy."
     }
   }
 }
