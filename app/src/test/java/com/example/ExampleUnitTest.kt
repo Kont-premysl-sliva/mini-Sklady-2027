@@ -678,7 +678,7 @@ class ExampleUnitTest {
         assertEquals(36, com.example.data.KOJE_ASSIGNMENT_BATCH_V239.size)
         val first = com.example.data.KOJE_ASSIGNMENT_BATCH_V239.first()
         assertEquals("Skladový S", first.typ)
-        assertEquals("Koje 18019", first.kojeZnaceni)
+        assertEquals("18019", first.kojeZnaceni)
         assertEquals("Kontejnery Ostrava, s.r.o.", first.najemce)
         assertEquals("Kontejnery – 8m kontejner u brány", first.popisKoje)
         assertEquals("Obsazeno", first.stav)
@@ -707,7 +707,7 @@ class ExampleUnitTest {
         assertEquals(200, updated.mapaX)
         assertEquals(2000, updated.mapaY)
         assertEquals("Skladový S", updated.typ)
-        assertEquals("Koje 18019", updated.znaceni)
+        assertEquals("18019", updated.znaceni)
         assertEquals("Kontejnery Ostrava, s.r.o.", updated.najemceJmeno)
         assertEquals("Kontejnery – 8m kontejner u brány", updated.popis)
         assertEquals("Obsazeno", updated.stav)
@@ -765,7 +765,7 @@ class ExampleUnitTest {
 
         // Verify rows with empty Popis fall back cleanly to Vlastník
         val row862 = com.example.data.KOJE_ASSIGNMENT_BATCH_V240.first { it.oznaceniCislo == "862" }
-        assertEquals("Koje 862", row862.kojeZnaceni)
+        assertEquals("862", row862.kojeZnaceni)
         assertEquals("Akcičky smích. radost. odpočinek, z. s.", row862.najemce)
         assertEquals("Kontejnery Ostrava", row862.popisKoje)
         assertEquals("Obsazeno", row862.stav)
@@ -811,12 +811,12 @@ class ExampleUnitTest {
         // Verify specific rows
         val row0863 = com.example.data.KOJE_ASSIGNMENT_BATCH_V241.first { it.oznaceniCislo == "0863" }
         assertEquals("SK", row0863.typ)
-        assertEquals("Koje 0863", row0863.kojeZnaceni)
+        assertEquals("0863", row0863.kojeZnaceni)
         assertEquals("Agelon servis s.r.o.", row0863.najemce)
         assertEquals("Kontejnery – L+Skladový", row0863.popisKoje)
 
         val row22063 = com.example.data.KOJE_ASSIGNMENT_BATCH_V241.first { it.oznaceniCislo == "22063 (6240221)" }
-        assertEquals("Koje 22063 (6240221)", row22063.kojeZnaceni)
+        assertEquals("22063 (6240221)", row22063.kojeZnaceni)
         assertEquals("Geass Trading s.r.o.", row22063.najemce)
         assertEquals("Kontejnery Ostrava – L+Skladový", row22063.popisKoje)
 
@@ -853,7 +853,7 @@ class ExampleUnitTest {
 
         // Verify specific rows
         val row190 = com.example.data.KOJE_ASSIGNMENT_BATCH_V242.first { it.oznaceniCislo.startsWith("XHCU") }
-        assertEquals("Koje XHCU 272804-8 pronájem plochy", row190.kojeZnaceni)
+        assertEquals("XHCU 272804-8 pronájem plochy", row190.kojeZnaceni)
         assertEquals("Škuta Matěj", row190.najemce)
         assertEquals("Škuta – Antracit Nový", row190.popisKoje)
 
@@ -907,6 +907,8 @@ class ExampleUnitTest {
         assertEquals(2, builtVoltik.polozky.size)
         assertEquals("04.08.2026", builtVoltik.polozky[0].datumPredani)
         assertEquals("03.08.2027", builtVoltik.polozky[0].datumVraceni)
+        assertEquals("Sklad L 26104", builtVoltik.polozky[0].popis)
+        assertEquals("Sklad L 26105", builtVoltik.polozky[1].popis)
 
         val unlinkedEntry = batch.first { it.cisloZakazky == "454" }
         val builtUnlinked = com.example.data.buildZakazkaFromImportEntry(
@@ -921,6 +923,26 @@ class ExampleUnitTest {
 
         val allBuilt = batch.map { com.example.data.buildZakazkaFromImportEntry(it, emptyList(), null, 1_700_000_000_000L) }
         assertEquals("473", com.example.data.Zakazka.nextOrderNumber(allBuilt))
+    }
+
+    @Test
+    fun zakazkyPairingAndStripWordKoje_v247() {
+        assertEquals("15105", com.example.data.stripWordKojeFromText("Koje 15105"))
+        assertEquals("15105", com.example.data.stripWordKojeFromText("Kóje 15105"))
+        assertEquals("15105", com.example.data.stripWordKojeFromText("Koje. 15105"))
+        assertEquals("Skladový M 15105", com.example.data.stripWordKojeFromText("Skladový M Koje 15105"))
+        assertEquals(
+            "Kontejnery – 12m bez zateplení",
+            com.example.data.stripWordKojeFromText("Kontejnery – 12m bez zateplení")
+        )
+
+        assertTrue(com.example.data.personNamesMatch("Petra Jirková Singh", "Jirková SINGH Petra"))
+        assertTrue(com.example.data.personNamesMatch("Zdenković Jan", "Zdenkovič Jan"))
+        assertFalse(com.example.data.personNamesMatch("Novák Petr", "Svoboda Jan"))
+
+        val entry230 = com.example.data.ZAKAZKY_IMPORT_BATCH_V243.first { it.cisloZakazky == "230" }
+        assertEquals("Zdenković Jan", entry230.zakaznikJmeno)
+        assertTrue(com.example.data.personNamesMatch(entry230.zakaznikJmeno, "Zdenkovič Jan"))
     }
 }
 

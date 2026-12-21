@@ -1124,8 +1124,8 @@ fun SmlouvyScreen(
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                             ) {
                                 Column(
-                                    modifier = Modifier.padding(14.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(0.dp)
                                 ) {
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
@@ -1134,7 +1134,7 @@ fun SmlouvyScreen(
                                     ) {
                                         Text(
                                             text = item.cisloSmlouvy.ifBlank { "Smlouva" },
-                                            style = MaterialTheme.typography.labelLarge,
+                                            style = MaterialTheme.typography.labelLarge.singleLineSpaced(),
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.primary
                                         )
@@ -1146,9 +1146,9 @@ fun SmlouvyScreen(
                                                 ) {
                                                     Text(
                                                         text = "+ VOP",
-                                                        style = MaterialTheme.typography.labelSmall,
+                                                        style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                                                         fontWeight = FontWeight.Bold,
-                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
                                                     )
                                                 }
                                             }
@@ -1159,9 +1159,9 @@ fun SmlouvyScreen(
                                                 Text(
                                                     text = item.stav,
                                                     color = badgeColor,
-                                                    style = MaterialTheme.typography.labelSmall,
+                                                    style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                                                     fontWeight = FontWeight.Bold,
-                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 1.dp)
                                                 )
                                             }
                                         }
@@ -1169,24 +1169,24 @@ fun SmlouvyScreen(
 
                                     Text(
                                         text = item.najemceJmeno,
-                                        style = MaterialTheme.typography.titleMedium,
+                                        style = MaterialTheme.typography.titleMedium.singleLineSpaced(),
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
                                         text = "Kóje: ${item.kojeOznaceni} (${item.kojeTyp}) • Doba: ${item.dobaNajmu}",
-                                        style = MaterialTheme.typography.bodySmall
+                                        style = MaterialTheme.typography.bodySmall.singleLineSpaced()
                                     )
                                     Text(
                                         text = "Cena: ${item.cenaNajmu} • Kauce: ${item.kauce} • Datum: ${item.datumPodpisu}",
-                                        style = MaterialTheme.typography.bodySmall,
+                                        style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                     if (!item.odeslanoKdy.isNullOrBlank()) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Icons.Default.MarkEmailRead, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Default.MarkEmailRead, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(14.dp))
                                             Text(
                                                 text = "Odesláno: ${item.odeslanoKdy} • ${item.odeslanoKanal.orEmpty()} (${item.odeslanoKam.orEmpty()})",
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                                                 color = Color(0xFF0369A1),
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -1194,10 +1194,10 @@ fun SmlouvyScreen(
                                     }
                                     if (!item.podepsanoKdy.isNullOrBlank()) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF15803D), modifier = Modifier.size(15.dp))
+                                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = Color(0xFF15803D), modifier = Modifier.size(14.dp))
                                             Text(
                                                 text = "Podepsáno: ${item.podepsanoKdy}",
-                                                style = MaterialTheme.typography.labelSmall,
+                                                style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                                                 color = Color(0xFF15803D),
                                                 fontWeight = FontWeight.SemiBold
                                             )
@@ -1206,12 +1206,12 @@ fun SmlouvyScreen(
                                     if (!item.poznamka.isNullOrBlank()) {
                                         Text(
                                             text = "Poznámka: ${item.poznamka}",
-                                            style = MaterialTheme.typography.bodySmall,
+                                            style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                     }
 
-                                    HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                                    HorizontalDivider(modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),

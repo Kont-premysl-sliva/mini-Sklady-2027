@@ -612,11 +612,11 @@ body {
 .p-hdr-sel.status option { background: #ffffff; color: #1c191d; text-transform: none; }
 
 .p-card-body {
-    padding: 13px 14px 12px 14px;
+    padding: 11px 13px 10px 13px;
     flex: 1;
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 0;
 }
 
 .p-card-photo {
@@ -652,7 +652,9 @@ body {
     color: var(--wine-700);
     font-size: 14.5px;
     font-weight: 800;
-    line-height: 1.3;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -663,14 +665,18 @@ body {
     font-size: 13px;
     font-weight: 700;
     color: #1f1a1d;
-    line-height: 1.35;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
 }
 
 .p-card-sub {
     color: var(--wine-700);
     font-size: 12.5px;
     font-weight: 700;
-    line-height: 1.35;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -862,13 +868,15 @@ body {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 6px;
+    gap: 0;
 }
 .koje-info-l1 {
     color: #7f102f;
     font-size: 16px;
     font-weight: 800;
-    line-height: 1.25;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -877,12 +885,14 @@ body {
     color: #0284c7;
     font-size: 13.5px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
     text-decoration: underline;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    display: inline-block;
+    display: block;
     max-width: 100%;
 }
 .koje-info-phone:hover { color: #0369a1; }
@@ -895,7 +905,9 @@ body {
     color: #334155;
     font-size: 12.5px;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -949,11 +961,16 @@ body {
     border: 1.5px solid var(--border);
     border-left: 4px solid #7f102f;
     border-radius: 10px;
-    padding: 13px 14px;
+    padding: 11px 13px;
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 0;
+    line-height: 1.08;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+.saved-contract-card > div:not(.saved-contract-actions) {
+    line-height: 1.1;
+    margin: 0;
 }
 .saved-contract-head {
     display: flex;
@@ -964,12 +981,13 @@ body {
 .saved-contract-num {
     font-weight: 800;
     font-size: 13.5px;
+    line-height: 1.08;
     color: #7f102f;
 }
 .saved-contract-badge {
     font-size: 11px;
     font-weight: 800;
-    padding: 2px 8px;
+    padding: 1px 7px;
     border-radius: 999px;
     background: #e2e8f0;
     color: #334155;
@@ -980,8 +998,8 @@ body {
     display: flex;
     gap: 6px;
     flex-wrap: wrap;
-    margin-top: 4px;
-    padding-top: 8px;
+    margin-top: 6px;
+    padding-top: 7px;
     border-top: 1px solid var(--border-light);
 }
 .tpl-custom-pill {
@@ -2607,7 +2625,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.44 • Připojování...</span>
+            <span id="syncText">v2.47 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -3245,7 +3263,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button class="btn btn-success" onclick="syncAllToCloud()">Nahrát lokální data do Firebase</button>
                 <button class="btn btn-out" onclick="seedArealKojeToFirestore(true)">Nahrát / obnovit 144 kójí areálu (001–144)</button>
                 <button class="btn btn-out" onclick="applyKojeAssignmentsAll(true)">Přiřadit zákazníky do kójí dle přílohy (135)</button>
-                <button class="btn btn-out" onclick="applyZakazkyImportV243(false, true)">Vytvořit / doplnit zakázky dle přílohy (114)</button>
+                <button class="btn btn-out" onclick="applyZakazkyImportV247(false, true)">Vytvořit / spárovat zakázky a opravit označení (114)</button>
                 <button class="btn btn-out" onclick="markAllCustomersAsNew(false, true)">Označit všechny zákazníky jako Nové</button>
                 <button class="btn btn-out" onclick="markAllOccupiedKojeAsFree(false, true)">Označit všechny obsazené kóje jako volné</button>
                 <button class="btn btn-out" onclick="checkGitHubLatestVersion(true)">Načíst nejnovější verzi z GitHubu</button>
@@ -3790,8 +3808,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.44";
-const APP_VERSION_CODE = 45;
+const APP_VERSION = "v2.47";
+const APP_VERSION_CODE = 48;
 const APP_VERSION_DATE = "21.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -6452,7 +6470,7 @@ async function initFirebaseWeb() {
                     await applyKojeAssignmentsV240(true, false);
                     await applyKojeAssignmentsV241(true, false);
                     await applyKojeAssignmentsV242(true, false);
-                    await applyZakazkyImportV243(true, false);
+                    await applyZakazkyImportV247(true, false);
                 } catch (e) {
                     console.warn('Initial cloud check notice:', e);
                     const msg = e?.message || String(e);
@@ -7414,6 +7432,15 @@ const KOJE_ASSIGNMENT_BATCH_V242 = [
 
 const KOJE_ASSIGNMENT_ALL = [...KOJE_ASSIGNMENT_BATCH_V239, ...KOJE_ASSIGNMENT_BATCH_V240, ...KOJE_ASSIGNMENT_BATCH_V241, ...KOJE_ASSIGNMENT_BATCH_V242];
 
+function stripWordKoje(raw) {
+    const trimmed = String(raw || '').trim();
+    if (!trimmed) return '';
+    return trimmed
+        .replace(/(?:^|\s)k[oó]je\.?(?=\s|$)/giu, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+}
+
 function kojeMatchesOznaceniCode(k, code) {
     const target = String(code || '').trim();
     if (!target || !k) return false;
@@ -7443,10 +7470,11 @@ function buildImportRezDocId(name) {
 }
 
 function buildAssignmentKojeRecord(existing, entry, todayCz, fallbackKod, matchedContact) {
-    const kojeZnaceni = 'Koje ' + entry.oznaceni;
-    const popisKoje = (entry.vlastnik && entry.popis)
+    const kojeZnaceni = stripWordKoje(entry.oznaceni) || String(entry.oznaceni || '').trim();
+    const rawPopis = (entry.vlastnik && entry.popis)
         ? `${entry.vlastnik} – ${entry.popis}`
         : (entry.vlastnik || entry.popis || '');
+    const popisKoje = stripWordKoje(rawPopis);
     const base = existing ? { ...existing } : {
         id: 'koje_imp_' + entry.oznaceni.replace(/[^a-zA-Z0-9_-]/g, ''),
         kod: fallbackKod,
@@ -7826,7 +7854,7 @@ const ZAKAZKY_IMPORT_BATCH_V243 = [
     { cislo: '240', jmeno: 'IRISS velkoobchod s.r.o.', od: '19.03.2023', do_: '15.12.2023' },
     { cislo: '236', jmeno: 'Takenaka Europe GmbH', od: '21.02.2023', do_: '31.12.2023' },
     { cislo: '235', jmeno: 'Drážní revize s.r.o.', od: '20.02.2023', do_: '' },
-    { cislo: '230', jmeno: 'Zdenkovič Jan', od: '01.02.2023', do_: '01.02.2024' },
+    { cislo: '230', jmeno: 'Zdenković Jan', od: '01.02.2023', do_: '01.02.2024' },
     { cislo: '229', jmeno: 'Jarolím Marek', od: '15.01.2023', do_: '' },
     { cislo: '226', jmeno: 'ALL4EL service s.r.o.', od: '12.01.2023', do_: '30.06.2023' },
     { cislo: '216', jmeno: 'Šimková Andrea', od: '01.11.2022', do_: '' },
@@ -7874,9 +7902,11 @@ function zakazkaNumberSortKey(cislo) {
 function buildZakazkaPolozkyFromKojeList(matchedKojeList, matchedRez, obdobiOd, obdobiDo) {
     return (matchedKojeList || []).map(k => {
         const typLabel = String(k.typ || 'M').trim() || 'M';
-        const popis = (/^sklad/i.test(typLabel) || /^sk$/i.test(typLabel))
-            ? `${typLabel} ${k.znaceni || ''}`.trim()
-            : `Skladový ${typLabel} ${k.znaceni || ''}`.trim();
+        const cleanZn = stripWordKoje(k.znaceni) || String(k.znaceni || '').trim();
+        const rawPopis = (/^sklad/i.test(typLabel) || /^sk$/i.test(typLabel))
+            ? `${typLabel} ${cleanZn}`.trim()
+            : `Skladový ${typLabel} ${cleanZn}`.trim();
+        const popis = stripWordKoje(rawPopis) || rawPopis;
         return {
             kojeId: k.id || '',
             popis,
@@ -7953,72 +7983,235 @@ function buildZakazkaFromImportEntry(entry, matchedKojeList, matchedRez, nowMs) 
 }
 
 let isImportZakazkyBusy = false;
-async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = false) {
-    if (isImportZakazkyBusy) return 0;
-    const markerId = 'ud_v243_zakazky_import';
-    const localKeyPrefix = 'minisklady_zakazky_import_v243_';
+function parseCzDateToNoonMillisPc(str) {
+    const s = String(str || '').trim();
+    if (!s) return null;
+    const cz = /^(\d{1,2})\.\s*(\d{1,2})\.\s*(\d{4})$/.exec(s);
+    if (cz) {
+        const y = Number(cz[3]), m = Number(cz[2]), d = Number(cz[1]);
+        if (y >= 1970 && y <= 2100 && m >= 1 && m <= 12 && d >= 1 && d <= 31) {
+            return Date.UTC(y, m - 1, d, 12, 0, 0);
+        }
+    }
+    return parseCzDateToMillis(s);
+}
+
+async function applyZakazkyImportV247(onlyIfNotMigrated = true, showAlerts = false) {
+    if (isImportZakazkyBusy) {
+        if (showAlerts) alert('Vytváření a párování zakázek již probíhá...');
+        return 0;
+    }
+    const markerId = 'ud_v247_zakazky_pair_and_strip_koje';
+    const localKeyPrefix = 'minisklady_zakazky_pair_strip_v247_';
     const localOfflineKey = localKeyPrefix + 'local';
     const nowMs = Date.now();
 
     const findMatchingKojeInList = (customerName, kojeList) => {
-        const key = normalizePersonKey(customerName);
-        if (!key) return [];
-        return (kojeList || []).filter(k => {
-            const activeKey = normalizePersonKey(resolveActiveTenantForKoje(k));
-            return activeKey && activeKey === key;
-        }).sort((a, b) => {
-            const ka = parseInt(String(a.kod || '').trim(), 10);
-            const kb = parseInt(String(b.kod || '').trim(), 10);
-            const na = isNaN(ka) ? 999999 : ka;
-            const nb = isNaN(kb) ? 999999 : kb;
-            return na - nb || String(a.znaceni || '').localeCompare(String(b.znaceni || ''), 'cs');
-        });
+        if (!normalizePersonKey(customerName)) return [];
+        return (kojeList || []).filter(k => personNamesMatch(resolveActiveTenantForKoje(k), customerName))
+            .sort((a, b) => {
+                const ka = parseInt(String(a.kod || '').trim(), 10);
+                const kb = parseInt(String(b.kod || '').trim(), 10);
+                const na = isNaN(ka) ? 999999 : ka;
+                const nb = isNaN(kb) ? 999999 : kb;
+                return na - nb || String(a.znaceni || '').localeCompare(String(b.znaceni || ''), 'cs');
+            });
     };
 
-    const pickBestRezForKey = (rezList, key) => {
-        if (!key) return null;
-        const matches = (rezList || []).filter(r => normalizePersonKey(r.jmeno) === key);
-        if (!matches.length) return null;
-        matches.sort((a, b) => {
-            const sa = (isRealizovaneStav(a.stav) ? 10 : 0) + (a.email ? 3 : 0) + (a.telefon ? 3 : 0) + (a.ico ? 2 : 0);
-            const sb = (isRealizovaneStav(b.stav) ? 10 : 0) + (b.email ? 3 : 0) + (b.telefon ? 3 : 0) + (b.ico ? 2 : 0);
-            return sb - sa;
+    const scoreRezItem = (r) =>
+        (isRealizovaneStav(r.stav) ? 10 : 0) +
+        (r.email ? 3 : 0) +
+        (r.telefon ? 3 : 0) +
+        (r.ico ? 2 : 0) +
+        (r.datumZahajeni ? 1 : 0);
+
+    const buildRezLookup = (rezItems) => {
+        const byId = new Map();
+        const byExact = new Map();
+        const bySorted = new Map();
+        const register = (item) => {
+            const data = item.data || item;
+            if (data.id) byId.set(data.id, item);
+            const ek = normalizePersonKey(data.jmeno);
+            if (ek) {
+                const arr = (byExact.get(ek) || []).filter(x => (x.data || x).id !== data.id);
+                arr.push(item);
+                arr.sort((a, b) => scoreRezItem(b.data || b) - scoreRezItem(a.data || a));
+                byExact.set(ek, arr);
+            }
+            const sk = normalizePersonSortedKey(data.jmeno);
+            if (sk) {
+                const arr = (bySorted.get(sk) || []).filter(x => (x.data || x).id !== data.id);
+                arr.push(item);
+                arr.sort((a, b) => scoreRezItem(b.data || b) - scoreRezItem(a.data || a));
+                bySorted.set(sk, arr);
+            }
+        };
+        (rezItems || []).forEach(register);
+        const findBest = (name) => {
+            const ek = normalizePersonKey(name);
+            if (ek && byExact.has(ek) && byExact.get(ek).length) return byExact.get(ek)[0];
+            const sk = normalizePersonSortedKey(name);
+            if (sk && bySorted.has(sk) && bySorted.get(sk).length) return bySorted.get(sk)[0];
+            return null;
+        };
+        return { byId, register, findBest };
+    };
+
+    const cleanPolozkyList = (polozky) => {
+        if (!Array.isArray(polozky)) return { list: [], changed: false };
+        let changed = false;
+        const list = polozky.map(p => {
+            const oldP = String(p?.popis || '');
+            const cleanP = stripWordKoje(oldP) || oldP.trim();
+            if (cleanP !== oldP) changed = true;
+            return { ...p, popis: cleanP };
         });
-        return matches[0];
+        return { list, changed };
     };
 
     if (!fbReady || !fbUser || !fbDb || !fbSdk) {
         if (onlyIfNotMigrated && localStorage.getItem(localOfflineKey) === '1') return 0;
         if (!Array.isArray(appData.zakazky)) appData.zakazky = [];
+        if (!Array.isArray(appData.rezervace)) appData.rezervace = [];
+        if (!Array.isArray(appData.koje)) appData.koje = [];
+        if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
+
         let affected = 0;
+
+        // Krok A1: odstranit slovo Koje z kójí
+        appData.koje = appData.koje.map(k => {
+            const cleanZn = stripWordKoje(k.znaceni) || String(k.znaceni || k.kod || 'Kóje').trim();
+            const cleanPop = stripWordKoje(k.popis);
+            const prevNaj = Array.isArray(k.najemci) ? k.najemci : [];
+            let najChanged = false;
+            const nextNaj = prevNaj.map(n => {
+                const ck = stripWordKoje(n?.kontejner || '');
+                if (ck !== String(n?.kontejner || '')) {
+                    najChanged = true;
+                    return { ...n, kontejner: ck };
+                }
+                return n;
+            });
+            if (cleanZn !== k.znaceni || cleanPop !== String(k.popis || '') || najChanged) {
+                affected++;
+                return { ...k, znaceni: cleanZn, popis: cleanPop, najemci: nextNaj };
+            }
+            return k;
+        });
+
+        // Krok A2: odstranit slovo Koje z uložených smluv
+        appData.smlouvy = appData.smlouvy.map(s => {
+            const cleanOzn = stripWordKoje(s.kojeOznaceni) || String(s.kojeOznaceni || '').trim();
+            if (cleanOzn !== s.kojeOznaceni) {
+                affected++;
+                return { ...s, kojeOznaceni: cleanOzn };
+            }
+            return s;
+        });
+
+        const rezLookup = buildRezLookup(appData.rezervace);
+        const processedZakIds = new Set();
+
         ZAKAZKY_IMPORT_BATCH_V243.forEach(entry => {
             const docId = sanitizeFsId(buildImportZakazkaDocId(entry.cislo), 'zak_imp');
             const existingIdx = appData.zakazky.findIndex(z => String(z.cisloZakazky || '').trim() === entry.cislo || z.id === docId);
-            const matchedKoje = findMatchingKojeInList(entry.jmeno, appData.koje || []);
-            const matchedRez = pickBestRezForKey(appData.rezervace || [], normalizePersonKey(entry.jmeno));
+            const matchedKoje = findMatchingKojeInList(entry.jmeno, appData.koje);
+            const odMs = parseCzDateToNoonMillisPc(entry.od);
+            const doMs = parseCzDateToNoonMillisPc(entry.do_);
+
+            let matchedRez = rezLookup.findBest(entry.jmeno);
+            if (!matchedRez) {
+                const newRezId = sanitizeFsId(buildImportRezDocId(entry.jmeno), 'rez_imp');
+                matchedRez = {
+                    id: newRezId,
+                    jmeno: entry.jmeno,
+                    adresa: '', ico: '', dic: '', email: '', telefon: '',
+                    pozadovanyTyp: matchedKoje[0]?.typ || 'M',
+                    delkaNajmu: '', cena: '', zprava: '',
+                    datumZahajeni: odMs,
+                    ukonceniPronajmu: doMs,
+                    op: '',
+                    platceDph: /\b(s\.?\s*r\.?\s*o\.?|a\.?\s*s\.?|gmbh)\b/i.test(entry.jmeno),
+                    smlouvaOdeslana: false,
+                    stav: STAV_REZ_REALIZOVANE,
+                    datumVytvoreni: odMs || nowMs
+                };
+                if (!rezLookup.byId.has(newRezId)) {
+                    appData.rezervace.unshift(matchedRez);
+                    affected++;
+                }
+                rezLookup.register(matchedRez);
+            } else {
+                const promote = !isRealizovaneStav(matchedRez.stav) && !isStornoStav(matchedRez.stav);
+                if (promote || (!matchedRez.datumZahajeni && odMs) || (!matchedRez.ukonceniPronajmu && doMs)) {
+                    if (promote) matchedRez.stav = STAV_REZ_REALIZOVANE;
+                    if (!matchedRez.datumZahajeni && odMs) matchedRez.datumZahajeni = odMs;
+                    if (!matchedRez.ukonceniPronajmu && doMs) matchedRez.ukonceniPronajmu = doMs;
+                    if (!matchedRez.pozadovanyTyp && matchedKoje[0]?.typ) matchedRez.pozadovanyTyp = matchedKoje[0].typ;
+                    rezLookup.register(matchedRez);
+                    affected++;
+                }
+            }
+
             if (existingIdx < 0) {
-                appData.zakazky.push(buildZakazkaFromImportEntry(entry, matchedKoje, matchedRez, nowMs));
+                const created = buildZakazkaFromImportEntry(entry, matchedKoje, matchedRez, nowMs);
+                appData.zakazky.push(created);
+                processedZakIds.add(created.id);
                 affected++;
-            } else if (!onlyIfNotMigrated) {
+            } else {
                 const cur = appData.zakazky[existingIdx];
-                const needsPolozky = (!Array.isArray(cur.polozky) || !cur.polozky.length) && matchedKoje.length > 0;
-                const needsKojeId = !cur.kojeId && matchedKoje.length > 0;
-                const needsRezId = !cur.rezervaceId && !!matchedRez;
-                if (needsPolozky || needsKojeId || needsRezId) {
-                    appData.zakazky[existingIdx] = {
-                        ...cur,
-                        rezervaceId: cur.rezervaceId || matchedRez?.id || null,
-                        kojeId: cur.kojeId || matchedKoje[0]?.id || null,
-                        polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, cur.obdobiOd || entry.od, cur.obdobiDo || entry.do_) : cur.polozky
-                    };
+                processedZakIds.add(cur.id);
+                const { list: cleanedItems, changed: itemsCleaned } = cleanPolozkyList(cur.polozky);
+                const needsPolozky = cleanedItems.length === 0 && matchedKoje.length > 0;
+                const validRezId = (cur.rezervaceId && rezLookup.byId.has(cur.rezervaceId)) ? cur.rezervaceId : null;
+                const targetRezId = validRezId || matchedRez.id;
+                const fallbackPhone = String(matchedRez.telefon || '').trim() || String(matchedKoje[0]?.najemceKontakt || '').trim();
+                const updated = {
+                    ...cur,
+                    rezervaceId: targetRezId,
+                    kojeId: cur.kojeId || matchedKoje[0]?.id || null,
+                    zakaznikEmail: cur.zakaznikEmail || String(matchedRez.email || '').trim(),
+                    zakaznikEmailFaktura: cur.zakaznikEmailFaktura || cur.zakaznikEmail || String(matchedRez.email || '').trim(),
+                    zakaznikTelefon: cur.zakaznikTelefon || fallbackPhone,
+                    kontakt: cur.kontakt || cur.zakaznikTelefon || fallbackPhone,
+                    zakaznikIco: cur.zakaznikIco || String(matchedRez.ico || '').trim(),
+                    zakaznikDic: cur.zakaznikDic || String(matchedRez.dic || '').trim(),
+                    lokalita: cur.lokalita || String(matchedRez.adresa || '').trim(),
+                    obdobiOd: cur.obdobiOd || entry.od,
+                    obdobiDo: cur.obdobiDo || entry.do_,
+                    polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, cur.obdobiOd || entry.od, cur.obdobiDo || entry.do_) : cleanedItems
+                };
+                if (itemsCleaned || needsPolozky || updated.rezervaceId !== cur.rezervaceId || updated.kojeId !== cur.kojeId ||
+                    updated.zakaznikEmail !== cur.zakaznikEmail || updated.zakaznikTelefon !== cur.zakaznikTelefon ||
+                    updated.zakaznikIco !== cur.zakaznikIco || updated.obdobiOd !== cur.obdobiOd || updated.obdobiDo !== cur.obdobiDo) {
+                    appData.zakazky[existingIdx] = updated;
                     affected++;
                 }
             }
         });
+
+        appData.zakazky = appData.zakazky.map(cur => {
+            if (processedZakIds.has(cur.id)) return cur;
+            const { list: cleanedItems, changed: itemsCleaned } = cleanPolozkyList(cur.polozky);
+            const validRezId = (cur.rezervaceId && rezLookup.byId.has(cur.rezervaceId)) ? cur.rezervaceId : null;
+            const fbRez = validRezId ? null : rezLookup.findBest(cur.zakaznikJmeno);
+            const targetRezId = validRezId || fbRez?.id || null;
+            if (itemsCleaned || (targetRezId && targetRezId !== cur.rezervaceId)) {
+                affected++;
+                return {
+                    ...cur,
+                    rezervaceId: targetRezId,
+                    polozky: cleanedItems
+                };
+            }
+            return cur;
+        });
+
         localStorage.setItem(localOfflineKey, '1');
         saveLocal();
         renderAll();
-        if (showAlerts) alert(`Vytvořeno / doplněno ${affected} zakázek lokálně (přihlaste se k Firebase pro synchronizaci do cloudu).`);
+        if (showAlerts) alert(`Vytvořeno/spárováno zakázek a odstraněno slovo Koje (${affected} změn lokálně).`);
         return affected;
     }
 
@@ -8033,19 +8226,66 @@ async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = fal
             const markerSnap = await fbSdk.getDoc(markerRef);
             if (markerSnap.exists()) {
                 localStorage.setItem(localFlag, '1');
+                localStorage.setItem(localOfflineKey, '1');
                 return 0;
             }
         }
 
-        const [zSnap, kSnap, rSnap] = await Promise.all([
+        const [zSnap, kSnap, rSnap, sSnap] = await Promise.all([
             fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'zakazky')),
             fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'koje')),
-            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'rezervace'))
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'rezervace')),
+            fbSdk.getDocs(fbSdk.collection(fbDb, 'users', uid, 'smlouvy'))
         ]);
 
         const cloudZakazky = zSnap.docs.map(d => ({ ref: d.ref, id: d.id, data: { ...d.data(), id: d.id } }));
-        const cloudKoje = kSnap.docs.map(d => ({ ...d.data(), id: d.id }));
-        const cloudRez = rSnap.docs.map(d => ({ ...d.data(), id: d.id }));
+        const cloudKojeItems = kSnap.docs.map(d => ({ ref: d.ref, id: d.id, data: { ...d.data(), id: d.id } }));
+        const cloudRezItems = rSnap.docs.map(d => ({ ref: d.ref, id: d.id, data: { ...d.data(), id: d.id } }));
+        const cloudSmlItems = sSnap.docs.map(d => ({ ref: d.ref, id: d.id, data: { ...d.data(), id: d.id } }));
+
+        const ops = [];
+        let affected = 0;
+
+        // Krok A1: Odstranit samostatné slovo Koje z kójí (znaceni, popis, najemci.kontejner)
+        const cleanedKojeList = [];
+        cloudKojeItems.forEach(item => {
+            const k = item.data;
+            const cleanZn = stripWordKoje(k.znaceni) || String(k.znaceni || k.kod || 'Kóje').trim();
+            const cleanPop = stripWordKoje(k.popis);
+            const prevNaj = Array.isArray(k.najemci) ? k.najemci : [];
+            let najChanged = false;
+            const nextNaj = prevNaj.map(n => {
+                const ck = stripWordKoje(n?.kontejner || '');
+                if (ck !== String(n?.kontejner || '')) {
+                    najChanged = true;
+                    return { ...n, kontejner: ck };
+                }
+                return n;
+            });
+            if (cleanZn !== String(k.znaceni || '') || cleanPop !== String(k.popis || '') || najChanged) {
+                const updatedK = { ...k, znaceni: cleanZn, popis: cleanPop, najemci: nextNaj };
+                ops.push(batch => batch.update(item.ref, buildKojePayload(updatedK, false)));
+                cleanedKojeList.push(updatedK);
+                affected++;
+            } else {
+                cleanedKojeList.push(k);
+            }
+        });
+
+        // Krok A2: Odstranit samostatné slovo Koje z uložených smluv
+        cloudSmlItems.forEach(item => {
+            const s = item.data;
+            const cleanOzn = stripWordKoje(s.kojeOznaceni) || String(s.kojeOznaceni || '').trim();
+            if (cleanOzn !== String(s.kojeOznaceni || '')) {
+                ops.push(batch => batch.update(item.ref, buildSmlouvaPayload({ ...s, kojeOznaceni: cleanOzn }, false)));
+                affected++;
+            }
+        });
+
+        const rezLookup = buildRezLookup(cloudRezItems);
+        const updatedRezIds = new Set();
+        const createdRezIds = new Set();
+        const processedZakIds = new Set();
 
         const byNum = new Map();
         const byId = new Map();
@@ -8055,44 +8295,163 @@ async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = fal
             byId.set(item.id, item);
         });
 
-        const ops = [];
-        let affected = 0;
-
+        // Krok B: Všech 114 zakázek dle přílohy vytvořit / spárovat se zákazníky a kójemi
         ZAKAZKY_IMPORT_BATCH_V243.forEach(entry => {
             const docId = sanitizeFsId(buildImportZakazkaDocId(entry.cislo), 'zak_imp');
             const existing = byNum.get(entry.cislo) || byId.get(docId) || null;
-            const matchedKoje = findMatchingKojeInList(entry.jmeno, cloudKoje);
-            const matchedRez = pickBestRezForKey(cloudRez, normalizePersonKey(entry.jmeno));
+            const matchedKoje = findMatchingKojeInList(entry.jmeno, cleanedKojeList);
+            const odMs = parseCzDateToNoonMillisPc(entry.od);
+            const doMs = parseCzDateToNoonMillisPc(entry.do_);
 
+            let matchedRezItem = rezLookup.findBest(entry.jmeno);
+            if (!matchedRezItem) {
+                const newRezId = sanitizeFsId(buildImportRezDocId(entry.jmeno), 'rez_imp');
+                const newRezData = {
+                    id: newRezId,
+                    jmeno: entry.jmeno,
+                    adresa: '', ico: '', dic: '', email: '', telefon: '',
+                    pozadovanyTyp: matchedKoje[0]?.typ || 'M',
+                    delkaNajmu: '', cena: '', zprava: '',
+                    datumZahajeni: odMs,
+                    ukonceniPronajmu: doMs,
+                    datumSchuzky: null,
+                    op: '',
+                    platceDph: /\b(s\.?\s*r\.?\s*o\.?|a\.?\s*s\.?|gmbh)\b/i.test(entry.jmeno),
+                    smlouvaOdeslana: false,
+                    stav: STAV_REZ_REALIZOVANE,
+                    datumVytvoreni: odMs || nowMs
+                };
+                const rRef = fbSdk.doc(fbDb, 'users', uid, 'rezervace', newRezId);
+                if (!createdRezIds.has(newRezId) && !rezLookup.byId.has(newRezId)) {
+                    createdRezIds.add(newRezId);
+                    ops.push(batch => batch.set(rRef, buildRezervacePayload(newRezData, true)));
+                    affected++;
+                }
+                matchedRezItem = { ref: rRef, id: newRezId, data: newRezData };
+                rezLookup.register(matchedRezItem);
+            } else if (!updatedRezIds.has(matchedRezItem.id)) {
+                const rData = matchedRezItem.data;
+                const shouldPromote = !isRealizovaneStav(rData.stav) && !isStornoStav(rData.stav);
+                const needsStart = (rData.datumZahajeni == null) && odMs != null;
+                const needsEnd = (rData.ukonceniPronajmu == null) && doMs != null;
+                const needsTyp = !String(rData.pozadovanyTyp || '').trim() && matchedKoje.length > 0;
+                if (shouldPromote || needsStart || needsEnd || needsTyp) {
+                    const patchedRez = {
+                        ...rData,
+                        stav: shouldPromote ? STAV_REZ_REALIZOVANE : rData.stav,
+                        datumZahajeni: rData.datumZahajeni ?? odMs,
+                        ukonceniPronajmu: rData.ukonceniPronajmu ?? doMs,
+                        pozadovanyTyp: String(rData.pozadovanyTyp || '').trim() || matchedKoje[0]?.typ || ''
+                    };
+                    ops.push(batch => batch.update(matchedRezItem.ref, buildRezervacePayload(patchedRez, false)));
+                    updatedRezIds.add(matchedRezItem.id);
+                    matchedRezItem = { ...matchedRezItem, data: patchedRez };
+                    rezLookup.register(matchedRezItem);
+                    affected++;
+                }
+            }
+
+            const matchedRez = matchedRezItem.data;
             if (!existing) {
                 const newZak = buildZakazkaFromImportEntry(entry, matchedKoje, matchedRez, nowMs);
                 const zRef = fbSdk.doc(fbDb, 'users', uid, 'zakazky', docId);
                 ops.push(batch => batch.set(zRef, buildZakazkaPayload(newZak, true)));
+                processedZakIds.add(docId);
                 affected++;
-            } else if (!onlyIfNotMigrated) {
+            } else {
+                processedZakIds.add(existing.id);
                 const cur = existing.data;
-                const needsPolozky = (!Array.isArray(cur.polozky) || !cur.polozky.length) && matchedKoje.length > 0;
-                const needsKojeId = !cur.kojeId && matchedKoje.length > 0;
-                const needsRezId = !cur.rezervaceId && !!matchedRez;
-                const fallbackPhone = String(matchedRez?.telefon || '').trim() || String(matchedKoje[0]?.najemceKontakt || '').trim();
-                const needsContact = (!cur.zakaznikEmail && !!matchedRez?.email) || (!cur.zakaznikTelefon && !!fallbackPhone) || (!cur.zakaznikIco && !!matchedRez?.ico);
-                if (needsPolozky || needsKojeId || needsRezId || needsContact) {
+                const { list: cleanedItems, changed: itemsCleaned } = cleanPolozkyList(cur.polozky);
+                const needsPolozky = cleanedItems.length === 0 && matchedKoje.length > 0;
+                const validCurrentRezId = (cur.rezervaceId && rezLookup.byId.has(String(cur.rezervaceId))) ? String(cur.rezervaceId) : null;
+                const targetRezId = validCurrentRezId || matchedRez.id || null;
+                const needsRezId = !!targetRezId && String(cur.rezervaceId || '') !== targetRezId;
+                const targetKojeId = cur.kojeId || matchedKoje[0]?.id || null;
+                const needsKojeId = !cur.kojeId && !!targetKojeId;
+                const fallbackPhone = String(matchedRez.telefon || '').trim() || String(matchedKoje[0]?.najemceKontakt || '').trim();
+                const resolvedEmail = String(cur.zakaznikEmail || '').trim() || String(matchedRez.email || '').trim();
+                const resolvedInvEmail = String(cur.zakaznikEmailFaktura || '').trim() || resolvedEmail;
+                const resolvedPhone = String(cur.zakaznikTelefon || '').trim() || fallbackPhone;
+                const resolvedKontakt = String(cur.kontakt || '').trim() || resolvedPhone;
+                const resolvedIco = String(cur.zakaznikIco || '').trim() || String(matchedRez.ico || '').trim();
+                const resolvedDic = String(cur.zakaznikDic || '').trim() || String(matchedRez.dic || '').trim();
+                const resolvedLokalita = String(cur.lokalita || '').trim() || String(matchedRez.adresa || '').trim();
+                const resolvedPozn = String(cur.poznamkaObjednavka || '').trim() || String(matchedRez.zprava || '').trim();
+                const resolvedOd = String(cur.obdobiOd || '').trim() || entry.od || '';
+                const resolvedDo = String(cur.obdobiDo || '').trim() || entry.do_ || '';
+                const resolvedDodano = String(cur.dodano || '').trim() || resolvedOd;
+                const resolvedFakt = String(cur.fakturaceDatum || '').trim() || resolvedOd;
+                const resolvedKauce = String(cur.kauceDatum || '').trim() || resolvedOd;
+
+                const needsBackfill = resolvedEmail !== String(cur.zakaznikEmail || '') ||
+                    resolvedInvEmail !== String(cur.zakaznikEmailFaktura || '') ||
+                    resolvedPhone !== String(cur.zakaznikTelefon || '') ||
+                    resolvedKontakt !== String(cur.kontakt || '') ||
+                    resolvedIco !== String(cur.zakaznikIco || '') ||
+                    resolvedDic !== String(cur.zakaznikDic || '') ||
+                    resolvedLokalita !== String(cur.lokalita || '') ||
+                    resolvedPozn !== String(cur.poznamkaObjednavka || '') ||
+                    resolvedOd !== String(cur.obdobiOd || '') ||
+                    resolvedDo !== String(cur.obdobiDo || '') ||
+                    resolvedDodano !== String(cur.dodano || '') ||
+                    resolvedFakt !== String(cur.fakturaceDatum || '') ||
+                    resolvedKauce !== String(cur.kauceDatum || '');
+
+                if (itemsCleaned || needsPolozky || needsKojeId || needsRezId || needsBackfill) {
                     const patched = {
                         ...cur,
-                        rezervaceId: cur.rezervaceId || matchedRez?.id || null,
-                        kojeId: cur.kojeId || matchedKoje[0]?.id || null,
-                        zakaznikEmail: cur.zakaznikEmail || String(matchedRez?.email || '').trim(),
-                        zakaznikEmailFaktura: cur.zakaznikEmailFaktura || String(matchedRez?.email || '').trim(),
-                        zakaznikTelefon: cur.zakaznikTelefon || fallbackPhone,
-                        kontakt: cur.kontakt || fallbackPhone,
-                        zakaznikIco: cur.zakaznikIco || String(matchedRez?.ico || '').trim(),
-                        zakaznikDic: cur.zakaznikDic || String(matchedRez?.dic || '').trim(),
-                        lokalita: cur.lokalita || String(matchedRez?.adresa || '').trim(),
-                        polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, cur.obdobiOd || entry.od, cur.obdobiDo || entry.do_) : cur.polozky
+                        rezervaceId: targetRezId,
+                        kojeId: targetKojeId,
+                        zakaznikEmail: resolvedEmail,
+                        zakaznikEmailFaktura: resolvedInvEmail,
+                        zakaznikTelefon: resolvedPhone,
+                        kontakt: resolvedKontakt,
+                        zakaznikIco: resolvedIco,
+                        zakaznikDic: resolvedDic,
+                        lokalita: resolvedLokalita,
+                        poznamkaObjednavka: resolvedPozn,
+                        obdobiOd: resolvedOd,
+                        obdobiDo: resolvedDo,
+                        dodano: resolvedDodano,
+                        fakturaceDatum: resolvedFakt,
+                        kauceDatum: resolvedKauce,
+                        polozky: needsPolozky ? buildZakazkaPolozkyFromKojeList(matchedKoje, matchedRez, resolvedOd, resolvedDo) : cleanedItems
                     };
                     ops.push(batch => batch.update(existing.ref, buildZakazkaPayload(patched, false)));
                     affected++;
                 }
+            }
+        });
+
+        // Krok C: Zbývající zakázky v cloudu — odstranit slovo Koje a doplnit chybějící vazbu
+        cloudZakazky.forEach(item => {
+            if (processedZakIds.has(item.id)) return;
+            const cur = item.data;
+            const { list: cleanedItems, changed: itemsCleaned } = cleanPolozkyList(cur.polozky);
+            const validRezId = (cur.rezervaceId && rezLookup.byId.has(String(cur.rezervaceId))) ? String(cur.rezervaceId) : null;
+            const fbRezItem = validRezId ? null : rezLookup.findBest(cur.zakaznikJmeno);
+            const targetRezId = validRezId || fbRezItem?.id || null;
+            const needsRezId = !!targetRezId && String(cur.rezervaceId || '') !== targetRezId;
+            const fbKoje = !cur.kojeId ? findMatchingKojeInList(cur.zakaznikJmeno, cleanedKojeList)[0] : null;
+            const targetKojeId = cur.kojeId || fbKoje?.id || null;
+            const needsKojeId = !cur.kojeId && !!targetKojeId;
+            if (itemsCleaned || needsRezId || needsKojeId) {
+                const fbRez = fbRezItem?.data || null;
+                const patched = {
+                    ...cur,
+                    rezervaceId: targetRezId,
+                    kojeId: targetKojeId,
+                    zakaznikEmail: cur.zakaznikEmail || String(fbRez?.email || '').trim(),
+                    zakaznikEmailFaktura: cur.zakaznikEmailFaktura || String(fbRez?.email || '').trim(),
+                    zakaznikTelefon: cur.zakaznikTelefon || String(fbRez?.telefon || '').trim(),
+                    kontakt: cur.kontakt || String(fbRez?.telefon || '').trim(),
+                    zakaznikIco: cur.zakaznikIco || String(fbRez?.ico || '').trim(),
+                    zakaznikDic: cur.zakaznikDic || String(fbRez?.dic || '').trim(),
+                    lokalita: cur.lokalita || String(fbRez?.adresa || '').trim(),
+                    polozky: cleanedItems
+                };
+                ops.push(batch => batch.update(item.ref, buildZakazkaPayload(patched, false)));
+                affected++;
             }
         });
 
@@ -8108,7 +8467,7 @@ async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = fal
                 await fbSdk.setDoc(markerRef, {
                     uzivatel: String(currentPcActor() || 'Správce').trim().slice(0, 200),
                     typZmeny: 'Hromadná změna',
-                    popis: `Importováno ${affected} zakázek dle přílohy (v2.43)`,
+                    popis: `Vytvořeno/spárováno zakázek a odstraněno slovo Koje (${affected} změn, v2.47)`,
                     datumCas: Date.now(),
                     createdAt: fbSdk.serverTimestamp()
                 });
@@ -8118,21 +8477,25 @@ async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = fal
             localStorage.setItem(localFlag, '1');
             localStorage.setItem(localOfflineKey, '1');
         } else if (affected > 0) {
-            await logAction('Hromadná změna', `Vytvořeno / doplněno ${affected} zakázek dle přílohy`, currentPcActor());
+            await logAction('Hromadná změna', `Vytvořeno / spárováno zakázek dle přílohy a odstraněno slovo Koje (${affected} změn)`, currentPcActor());
         }
 
         lastSyncError = '';
-        if (showAlerts) alert(`Vytvořeno / doplněno ${affected} zakázek dle přílohy a uloženo do Firebase.`);
+        if (showAlerts) alert(`Hotovo: vytvořeno/spárováno zakázek dle přílohy a odstraněno slovo Koje (${affected} změn uloženo do Firebase).`);
         return affected;
     } catch (e) {
-        console.error('Import zakazky v2.43 error:', e);
+        console.error('Import & pair zakazky v2.47 error:', e);
         const msg = e?.message || String(e);
         lastSyncError = msg;
-        if (showAlerts) alert('Chyba při vytváření zakázek dle přílohy: ' + msg);
+        if (showAlerts) alert('Chyba při vytváření a párování zakázek: ' + msg);
         return 0;
     } finally {
         isImportZakazkyBusy = false;
     }
+}
+
+async function applyZakazkyImportV243(onlyIfNotMigrated = true, showAlerts = false) {
+    return applyZakazkyImportV247(onlyIfNotMigrated, showAlerts);
 }
 function saveLocal() {
     try {
@@ -8431,6 +8794,22 @@ function normalizePersonKey(raw) {
     return tokens.length === 2 ? tokens.sort().join(' ') : tokens.join(' ');
 }
 
+function normalizePersonSortedKey(raw) {
+    const folded = String(raw || '').trim().toLowerCase()
+        .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, ' ').trim();
+    if (!folded) return '';
+    return folded.split(' ').filter(Boolean).sort().join(' ');
+}
+
+function personNamesMatch(a, b) {
+    const ka = normalizePersonKey(a);
+    const kb = normalizePersonKey(b);
+    if (!ka || !kb) return false;
+    if (ka === kb) return true;
+    return normalizePersonSortedKey(a) === normalizePersonSortedKey(b);
+}
+
 function isRealizovaneStav(raw) {
     const s = String(raw || '').trim().toLowerCase();
     return s === 'realizované' || s === 'realizována' || s === 'realizováno' ||
@@ -8463,12 +8842,10 @@ function resolveActiveTenantForKoje(k) {
 }
 
 function findAssignedKojeForCustomer(customerName) {
-    const key = normalizePersonKey(customerName);
-    if (!key) return [];
-    return sortKojeBySysNum((appData.koje || []).filter(k => {
-        const activeKey = normalizePersonKey(resolveActiveTenantForKoje(k));
-        return activeKey && activeKey === key;
-    }));
+    if (!normalizePersonKey(customerName)) return [];
+    return sortKojeBySysNum((appData.koje || []).filter(k =>
+        personNamesMatch(resolveActiveTenantForKoje(k), customerName)
+    ));
 }
 
 function openAssignedKojeFromCustomerModal(kojeId) {
@@ -8511,10 +8888,9 @@ function renderRezAssignedKojeBox(customerName, rezId) {
 
 async function promoteAssignedCustomerToRealizovane(kojeItem) {
     const activeName = resolveActiveTenantForKoje(kojeItem);
-    const activeKey = normalizePersonKey(activeName);
-    if (!activeKey) return 0;
+    if (!normalizePersonKey(activeName)) return 0;
     const toPromote = (appData.rezervace || []).filter(r =>
-        normalizePersonKey(r.jmeno) === activeKey && !isRealizovaneStav(r.stav)
+        personNamesMatch(r.jmeno, activeName) && !isRealizovaneStav(r.stav)
     );
     if (!toPromote.length) return 0;
     for (const r of toPromote) {
@@ -8575,7 +8951,7 @@ function resolveExpectedRentalEndDatePc(k, matchedRez) {
             (kojeMark && String(p.popis || '').toLowerCase().includes(kojeMark))
         );
         const directMatch = kojeId && zKojeId === kojeId;
-        const personMatch = tenantKey && normalizePersonKey(z.zakaznikJmeno) === tenantKey;
+        const personMatch = activeName && personNamesMatch(z.zakaznikJmeno, activeName);
         return directMatch || itemMatch || personMatch;
     });
 
@@ -8595,6 +8971,52 @@ function resolveExpectedRentalEndDatePc(k, matchedRez) {
 
     if (matchedRez && matchedRez.ukonceniPronajmu) {
         const cz = formatMillisCz(matchedRez.ukonceniPronajmu);
+        if (cz) return cz;
+    }
+
+    return '—';
+}
+
+function resolveRentalStartDatePc(k, matchedRez) {
+    const zakList = Array.isArray(appData.zakazky) ? appData.zakazky : [];
+    const activeName = resolveActiveTenantForKoje(k) || k.najemceJmeno || '';
+    const tenantKey = normalizePersonKey(activeName);
+    const kojeId = String(k.id || '').trim();
+    const kojeMark = String(k.znaceni || '').trim().toLowerCase();
+
+    const matchingZakazky = zakList.filter(z => {
+        const st = normalizeZakazkaStav(z.stav);
+        if (st === 'Ukončená') return false;
+        const zKojeId = String(z.kojeId || '').trim();
+        const itemMatch = Array.isArray(z.polozky) && z.polozky.some(p =>
+            (kojeId && String(p.kojeId || '').trim() === kojeId) ||
+            (kojeMark && String(p.popis || '').toLowerCase().includes(kojeMark))
+        );
+        const directMatch = kojeId && zKojeId === kojeId;
+        const personMatch = activeName && personNamesMatch(z.zakaznikJmeno, activeName);
+        return directMatch || itemMatch || personMatch;
+    });
+
+    const rankZak = (z) => {
+        const st = normalizeZakazkaStav(z.stav);
+        const statusScore = st === 'Aktuální' ? 2 : 1;
+        const hasStart = String(z.obdobiOd || '').trim() ? 10 : 0;
+        const direct = (String(z.kojeId || '').trim() === kojeId) ? 4 : 0;
+        return hasStart + statusScore + direct;
+    };
+
+    matchingZakazky.sort((a, b) => rankZak(b) - rankZak(a));
+    const bestZak = matchingZakazky[0];
+    if (bestZak && String(bestZak.obdobiOd || '').trim()) {
+        return String(bestZak.obdobiOd).trim();
+    }
+
+    const check = verifyActiveTenant(k.najemci || [], k.najemceJmeno || '', k.stav || 'Volná');
+    const predano = String(check?.activeTenant?.predano || '').trim();
+    if (predano) return predano;
+
+    if (matchedRez && matchedRez.datumZahajeni) {
+        const cz = formatMillisCz(matchedRez.datumZahajeni);
         if (cz) return cz;
     }
 
@@ -8654,6 +9076,7 @@ function renderKoje() {
             : (k.stav === 'Oprava' ? 'Oprava' : (k.obsazeno ? 'Obsazeno' : 'Volná'));
         const phone = extractKojePhone(k, matchedRez);
         const dialHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
+        const startDate = resolveRentalStartDatePc(k, matchedRez);
         const endDate = resolveExpectedRentalEndDatePc(k, matchedRez);
 
         return `
@@ -8681,6 +9104,7 @@ function renderKoje() {
                             ? `<a class="koje-info-phone" href="${escapeHtml(dialHref)}" onclick="event.stopPropagation()" title="Prozvonit ${escapeHtml(phone)}">${escapeHtml(phone)}</a>`
                             : `<div class="koje-info-phone muted">Bez telefonu</div>`
                         }
+                        <div class="koje-info-end" title="Datum zahájení pronájmu: ${escapeHtml(startDate)}">Od: ${escapeHtml(startDate)}</div>
                         <div class="koje-info-end" title="Předpokládané ukončení nájmu: ${escapeHtml(endDate)}">Do: ${escapeHtml(endDate)}</div>
                     </div>
                 </div>
@@ -8719,9 +9143,9 @@ function renderKoje() {
 
 function findMatchedCustomerForKoje(k) {
     if (!k) return null;
-    const activeName = normalizePersonKey(resolveActiveTenantForKoje(k) || k.najemceJmeno);
-    if (!activeName) return null;
-    return (appData.rezervace || []).find(r => normalizePersonKey(r.jmeno) === activeName) || null;
+    const activeName = String(resolveActiveTenantForKoje(k) || k.najemceJmeno || '').trim();
+    if (!normalizePersonKey(activeName)) return null;
+    return (appData.rezervace || []).find(r => personNamesMatch(r.jmeno, activeName)) || null;
 }
 
 function extractKojePhone(k, matchedRez) {
@@ -9270,10 +9694,10 @@ function renderRezervace() {
             ? `PŘIDĚLENÁ: ${escapeHtml(assignedKoje.map(k => (k.kod ? '#' + k.kod + ' ' : '') + (k.znaceni || k.id)).join(', '))}`
             : (hasKojeTyp ? `KÓJE ${escapeHtml(r.pozadovanyTyp)}` : 'ČEKÁ NA KÓJI');
         const assignedLinksHtml = assignedKoje.length
-            ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;">` + assignedKoje.map(k => {
+            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin:2px 0;">` + assignedKoje.map(k => {
                 const safeKId = escapeHtml(sanitizeFsId(k.id, 'koje'));
                 const lbl = `${k.kod ? '#' + escapeHtml(k.kod) + ' ' : ''}${escapeHtml(k.znaceni || k.id)}${k.typ ? ' (' + escapeHtml(k.typ) + ')' : ''}`;
-                return `<button type="button" onclick="editKoje('${safeKId}')" style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:800;cursor:pointer;">Přidělená kóje: ${lbl}</button>`;
+                return `<button type="button" onclick="editKoje('${safeKId}')" style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:5px;padding:1px 6px;font-size:11px;line-height:1.1;font-weight:800;cursor:pointer;">Přidělená kóje: ${lbl}</button>`;
             }).join('') + `</div>`
             : '';
         return `
@@ -11087,10 +11511,10 @@ function renderSavedContracts() {
         ].filter(Boolean).join(' • ');
 
         const dispatchHtml = s.odeslanoKdy
-            ? `<div style="margin-top:4px;"><span class="zak-dispatch-pill">Odesláno: ${escapeHtml(s.odeslanoKdy)} • ${escapeHtml(s.odeslanoKanal || '')} ${s.odeslanoKam ? '(' + escapeHtml(s.odeslanoKam) + ')' : ''}</span></div>`
+            ? `<div style="margin-top:2px;"><span class="zak-dispatch-pill">Odesláno: ${escapeHtml(s.odeslanoKdy)} • ${escapeHtml(s.odeslanoKanal || '')} ${s.odeslanoKam ? '(' + escapeHtml(s.odeslanoKam) + ')' : ''}</span></div>`
             : '';
         const signedHtml = s.podepsanoKdy
-            ? `<div style="margin-top:4px;"><span class="zak-signed-pill">Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
+            ? `<div style="margin-top:2px;"><span class="zak-signed-pill">Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
             : '';
 
         return `
@@ -11730,10 +12154,10 @@ function renderZakazky() {
                 <div style="font-size:15.5px;font-weight:800;color:var(--text);">${escapeHtml(z.zakaznikJmeno || 'Bez jména')}</div>
                 <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">${escapeHtml(kojeText)}</div>
                 <div style="font-size:12px;color:var(--muted);">${escapeHtml(period)} • <strong>${formatCzMoney(tot.s)} Kč s DPH</strong></div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
+                ${(z.smlouvaOdeslana || z.smlouvaPodepsana) ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">
                     ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">Odesláno ${escapeHtml(z.smlouvaOdeslanaKdy || '')} (${escapeHtml(z.smlouvaOdeslanaKanal || '')})</span>` : ''}
                     ${z.smlouvaPodepsana ? `<span class="zak-signed-pill">Podepsáno ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>` : ''}
-                </div>
+                </div>` : ''}
                 <div class="saved-contract-actions" onclick="event.stopPropagation()">
                     <button type="button" class="btn btn-p btn-sm" onclick="openZakazkaDetail('${safeId}')">Detail</button>
                     <button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}', 'email')">E-mail</button>
@@ -11780,7 +12204,11 @@ function createNewZakazka(kojeId, rezervaceId) {
     const unitPrice = parseDefaultUnitPriceForTyp(k?.typ || r?.pozadovanyTyp || 'M', r?.cena || '');
     const items = k ? [{
         kojeId: k.id,
-        popis: (/^skladov[ýy]/i.test(String(k.typ || '')) ? `${k.typ} ${k.znaceni || ''}` : `Skladový ${k.typ || 'M'} ${k.znaceni || ''}`).trim(),
+        popis: (() => {
+            const cleanZn = stripWordKoje(k.znaceni) || String(k.znaceni || '').trim();
+            const rawP = /^sklad/i.test(String(k.typ || '')) ? `${k.typ} ${cleanZn}` : `Skladový ${k.typ || 'M'} ${cleanZn}`;
+            return (stripWordKoje(rawP) || rawP).trim();
+        })(),
         pocet: 1,
         jednotka: 'ks',
         jednotkovaCena: unitPrice,
@@ -11883,12 +12311,14 @@ function applyCustomerToActiveZakazka(rezId) {
     activeZakazkaDraft.poznamkaObjednavka = r.zprava || activeZakazkaDraft.poznamkaObjednavka;
     if (r.datumZahajeni) activeZakazkaDraft.obdobiOd = formatMillisCz(r.datumZahajeni);
     if (r.ukonceniPronajmu) activeZakazkaDraft.obdobiDo = formatMillisCz(r.ukonceniPronajmu);
-    const matchedK = (appData.koje || []).find(k => normalizePersonKey(k.najemceJmeno) === normalizePersonKey(r.jmeno));
+    const matchedK = (appData.koje || []).find(k => personNamesMatch(k.najemceJmeno, r.jmeno));
     if (matchedK && (!activeZakazkaDraft.polozky || !activeZakazkaDraft.polozky.length)) {
         activeZakazkaDraft.kojeId = matchedK.id;
+        const cleanZn = stripWordKoje(matchedK.znaceni) || String(matchedK.znaceni || '').trim();
+        const rawP = `Skladový ${matchedK.typ || 'M'} ${cleanZn}`;
         activeZakazkaDraft.polozky = [{
             kojeId: matchedK.id,
-            popis: `Skladový ${matchedK.typ || 'M'} ${matchedK.znaceni || ''}`.trim(),
+            popis: (stripWordKoje(rawP) || rawP).trim(),
             pocet: 1, jednotka: 'ks',
             jednotkovaCena: parseDefaultUnitPriceForTyp(matchedK.typ, r.cena),
             dph: 21, sleva: 0,

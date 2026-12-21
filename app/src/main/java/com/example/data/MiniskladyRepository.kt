@@ -1722,13 +1722,15 @@ class MiniskladyRepository(
     }
 
     /**
-     * Jednorázově (hlídáno cloudovým dokumentem `udalosti/ud_v243_zakazky_import`) vytvoří
-     * 114 zakázek dle přílohy Zakázky.pdf ve stavu Aktuální a automaticky je propojí
-     * s odpovídajícími zákazníky (rezervace) a přiřazenými kójemi.
-     * Existující zakázky se stejným číslem nepřepisuje; při ručním spuštění doplní chybějící vazby/položky.
+     * Jednorázově (hlídáno cloudovým dokumentem `udalosti/ud_v247_zakazky_pair_and_strip_koje`):
+     * 1) Odstraní samostatné slovo "Koje" / "Kóje" z označení a popisů kójí (`koje.znaceni`, `koje.popis`, `koje.najemci[*].kontejner`),
+     *    položek zakázek (`zakazky[*].polozky[*].popis`) a uložených smluv (`smlouvy[*].kojeOznaceni`).
+     * 2) Vytvoří všech 114 zakázek dle přílohy ve stavu Aktuální (pokud ještě neexistují),
+     *    spáruje je dle jména/názvu se zákazníky (`rezervace`) a přiřazenými kójemi (`koje`),
+     *    a pro dosud neevidované zákazníky z přílohy vytvoří chybějící záznamy v `rezervace`.
      */
-    suspend fun vytvoritZakazkyDlePrilohyV243(
-        onlyIfNotMigratedV243: Boolean = true,
+    suspend fun syncZakazkyAndStripKojeV247(
+        onlyIfNotMigrated: Boolean = true,
         uzivatel: String = "Správce"
     ): Result<Int> {
         var path = "users/unauthenticated/zakazky"
@@ -1736,10 +1738,10 @@ class MiniskladyRepository(
             val uid = requireUserId()
             path = "users/$uid/zakazky"
             val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
-            val localFlag = "zakazky_import_v243_$uid"
-            val markerRef = userCollection(uid, "udalosti").document("ud_v243_zakazky_import")
+            val localFlag = "zakazky_pair_strip_v247_$uid"
+            val markerRef = userCollection(uid, "udalosti").document("ud_v247_zakazky_pair_and_strip_koje")
 
-            if (onlyIfNotMigratedV243) {
+            if (onlyIfNotMigrated) {
                 if (prefs.getBoolean(localFlag, false)) {
                     FirebaseManager.updateFirestoreStatus(true, null)
                     return Result.success(0)
@@ -1755,46 +1757,174 @@ class MiniskladyRepository(
             val existingZakazkySnap = userCollection(uid, "zakazky").get().await()
             val existingKojeSnap = userCollection(uid, "koje").get().await()
             val existingRezSnap = userCollection(uid, "rezervace").get().await()
+            val existingSmlSnap = userCollection(uid, "smlouvy").get().await()
 
             val existingZakazkyPairs = existingZakazkySnap.documents.map { doc -> doc to parseZakazkaFromDoc(doc) }
-            val allKoje = existingKojeSnap.documents.map { doc -> parseKojeFromDoc(doc) }
-            val allRez = existingRezSnap.documents.map { doc -> parseRezervaceFromDoc(doc) }
+            val existingKojePairs = existingKojeSnap.documents.map { doc -> doc to parseKojeFromDoc(doc) }
+            val existingRezPairs = existingRezSnap.documents.map { doc -> doc to parseRezervaceFromDoc(doc) }
+            val existingSmlPairs = existingSmlSnap.documents.map { doc -> doc to parseUlozenaSmlouvaFromDoc(doc) }
 
-            val existingByNum = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
-            val existingById = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
-            for (pair in existingZakazkyPairs) {
-                val num = pair.second.cisloZakazky.trim()
-                if (num.isNotEmpty() && !existingByNum.containsKey(num)) {
-                    existingByNum[num] = pair
+            val operations = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
+            var affectedCount = 0
+
+            // Krok A1: Odstranit samostatné slovo "Koje" z kójí
+            val cleanedKojeList = mutableListOf<Koje>()
+            for ((doc, k) in existingKojePairs) {
+                val cleanZnaceni = stripWordKojeFromText(k.znaceni)
+                    .ifBlank { k.znaceni.trim().ifBlank { k.kod.trim().ifBlank { "Kóje" } } }
+                val cleanPopis = stripWordKojeFromText(k.popis)
+                val cleanNajemci = k.najemci.map { row ->
+                    val cleanKontejner = stripWordKojeFromText(row.kontejner)
+                    if (cleanKontejner != row.kontejner) row.copy(kontejner = cleanKontejner) else row
                 }
-                existingById[pair.first.id] = pair
+                if (cleanZnaceni != k.znaceni || cleanPopis != k.popis || cleanNajemci != k.najemci) {
+                    val updatedKoje = k.copy(
+                        znaceni = cleanZnaceni,
+                        popis = cleanPopis,
+                        najemci = cleanNajemci
+                    )
+                    val payload = kojeUpdatePayload(updatedKoje)
+                    operations.add { batch -> batch.update(doc.reference, payload) }
+                    cleanedKojeList.add(updatedKoje)
+                    affectedCount++
+                } else {
+                    cleanedKojeList.add(k)
+                }
             }
 
-            val rezByKey = linkedMapOf<String, MutableList<Rezervace>>()
-            for (r in allRez) {
-                val key = canonicalPersonMatchKey(r.jmeno)
-                if (key.isNotEmpty()) {
-                    rezByKey.getOrPut(key) { mutableListOf() }.add(r)
+            // Krok A2: Odstranit samostatné slovo "Koje" z označení kójí na uložených smlouvách
+            for ((doc, s) in existingSmlPairs) {
+                val cleanOznaceni = stripWordKojeFromText(s.kojeOznaceni).ifBlank { s.kojeOznaceni.trim() }
+                if (cleanOznaceni != s.kojeOznaceni) {
+                    val updatedSml = s.copy(kojeOznaceni = cleanOznaceni)
+                    val payload = smlouvaUpdatePayload(updatedSml)
+                    operations.add { batch -> batch.update(doc.reference, payload) }
+                    affectedCount++
                 }
             }
-            for ((_, list) in rezByKey) {
+
+            // Index zákazníků (rezervace) dle ID, přesného klíče i klíče seřazených slov
+            val rezDocRefById = linkedMapOf<String, com.google.firebase.firestore.DocumentReference>()
+            val rezById = linkedMapOf<String, Rezervace>()
+            val rezByExactKey = linkedMapOf<String, MutableList<Rezervace>>()
+            val rezBySortedKey = linkedMapOf<String, MutableList<Rezervace>>()
+
+            fun sortRezBucket(list: MutableList<Rezervace>) {
                 list.sortByDescending { r ->
                     (if (isRealizovaneRezervaceStatus(r.stav)) 10 else 0) +
                         (if (r.email.isNotBlank()) 3 else 0) +
                         (if (r.telefon.isNotBlank()) 3 else 0) +
-                        (if (r.ico.isNotBlank()) 2 else 0)
+                        (if (r.ico.isNotBlank()) 2 else 0) +
+                        (if (r.datumZahajeni != null) 1 else 0)
                 }
             }
 
-            val nowMs = System.currentTimeMillis()
-            val operations = mutableListOf<(com.google.firebase.firestore.WriteBatch) -> Unit>()
-            var affectedCount = 0
+            fun registerRez(r: Rezervace, docRef: com.google.firebase.firestore.DocumentReference? = null) {
+                if (r.id.isNotBlank()) {
+                    rezById[r.id] = r
+                    if (docRef != null) rezDocRefById[r.id] = docRef
+                }
+                val ek = canonicalPersonMatchKey(r.jmeno)
+                if (ek.isNotEmpty()) {
+                    val bucket = rezByExactKey.getOrPut(ek) { mutableListOf() }
+                    bucket.removeAll { it.id == r.id }
+                    bucket.add(r)
+                    sortRezBucket(bucket)
+                }
+                val sk = canonicalPersonSortedKey(r.jmeno)
+                if (sk.isNotEmpty()) {
+                    val bucket = rezBySortedKey.getOrPut(sk) { mutableListOf() }
+                    bucket.removeAll { it.id == r.id }
+                    bucket.add(r)
+                    sortRezBucket(bucket)
+                }
+            }
 
+            for ((doc, r) in existingRezPairs) {
+                registerRez(r, doc.reference)
+            }
+
+            fun findBestRez(name: String): Rezervace? {
+                val ek = canonicalPersonMatchKey(name)
+                if (ek.isNotEmpty()) {
+                    rezByExactKey[ek]?.firstOrNull()?.let { return it }
+                }
+                val sk = canonicalPersonSortedKey(name)
+                if (sk.isNotEmpty()) {
+                    rezBySortedKey[sk]?.firstOrNull()?.let { return it }
+                }
+                return null
+            }
+
+            val existingZakByNum = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
+            val existingZakById = linkedMapOf<String, Pair<DocumentSnapshot, Zakazka>>()
+            for (pair in existingZakazkyPairs) {
+                val num = pair.second.cisloZakazky.trim()
+                if (num.isNotEmpty() && !existingZakByNum.containsKey(num)) {
+                    existingZakByNum[num] = pair
+                }
+                existingZakById[pair.first.id] = pair
+            }
+
+            val nowMs = System.currentTimeMillis()
+            val updatedRezIds = mutableSetOf<String>()
+            val createdRezIds = mutableSetOf<String>()
+            val processedZakIds = mutableSetOf<String>()
+
+            // Krok B: Všech 114 zakázek dle přílohy vytvořit / spárovat se zákazníky a kójemi
             for (entry in ZAKAZKY_IMPORT_BATCH_V243) {
                 val docId = sanitizeDocId(buildImportZakazkaDocId(entry.cisloZakazky), "zak_imp")
-                val existingPair = existingByNum[entry.cisloZakazky.trim()] ?: existingById[docId]
-                val matchedKoje = findAssignedKojeForCustomer(entry.zakaznikJmeno, allKoje)
-                val matchedRez = rezByKey[canonicalPersonMatchKey(entry.zakaznikJmeno)]?.firstOrNull()
+                val existingPair = existingZakByNum[entry.cisloZakazky.trim()] ?: existingZakById[docId]
+                val matchedKoje = findAssignedKojeForCustomer(entry.zakaznikJmeno, cleanedKojeList)
+                val odMillis = WebOrderParser.parseOrderDateToMillis(entry.obdobiOd)
+                val doMillis = WebOrderParser.parseOrderDateToMillis(entry.obdobiDo)
+
+                var matchedRez = findBestRez(entry.zakaznikJmeno)
+                if (matchedRez == null) {
+                    val newRezId = sanitizeDocId(buildImportRezervaceDocId(entry.zakaznikJmeno), "rez_imp")
+                    val created = Rezervace(
+                        id = newRezId,
+                        jmeno = entry.zakaznikJmeno,
+                        pozadovanyTyp = matchedKoje.firstOrNull()?.typ?.trim()?.ifBlank { "M" } ?: "M",
+                        datumZahajeni = odMillis,
+                        ukonceniPronajmu = doMillis,
+                        stav = STAV_REZERVACE_REALIZOVANE,
+                        platceDph = Rezervace(jmeno = entry.zakaznikJmeno).looksLikeCompany(),
+                        datumVytvoreni = odMillis ?: nowMs
+                    )
+                    val rezRef = userCollection(uid, "rezervace").document(newRezId)
+                    if (createdRezIds.add(newRezId) && !rezById.containsKey(newRezId)) {
+                        val rPayload = rezervaceCreatePayload(created)
+                        operations.add { batch -> batch.set(rezRef, rPayload) }
+                        affectedCount++
+                    }
+                    registerRez(created, rezRef)
+                    matchedRez = created
+                } else if (!updatedRezIds.contains(matchedRez.id)) {
+                    val shouldPromote = !isRealizovaneRezervaceStatus(matchedRez.stav) &&
+                        !isStornoRezervaceStatus(matchedRez.stav)
+                    val needsStart = matchedRez.datumZahajeni == null && odMillis != null
+                    val needsEnd = matchedRez.ukonceniPronajmu == null && doMillis != null
+                    val needsTyp = matchedRez.pozadovanyTyp.isBlank() && matchedKoje.isNotEmpty()
+                    if (shouldPromote || needsStart || needsEnd || needsTyp) {
+                        val patchedRez = matchedRez.copy(
+                            stav = if (shouldPromote) STAV_REZERVACE_REALIZOVANE else matchedRez.stav,
+                            datumZahajeni = matchedRez.datumZahajeni ?: odMillis,
+                            ukonceniPronajmu = matchedRez.ukonceniPronajmu ?: doMillis,
+                            pozadovanyTyp = matchedRez.pozadovanyTyp.ifBlank {
+                                matchedKoje.firstOrNull()?.typ?.trim().orEmpty()
+                            }
+                        )
+                        val rRef = rezDocRefById[patchedRez.id]
+                            ?: userCollection(uid, "rezervace").document(sanitizeDocId(patchedRez.id, "rez"))
+                        val rPayload = rezervaceUpdatePayload(patchedRez)
+                        operations.add { batch -> batch.update(rRef, rPayload) }
+                        updatedRezIds.add(patchedRez.id)
+                        registerRez(patchedRez, rRef)
+                        matchedRez = patchedRez
+                        affectedCount++
+                    }
+                }
 
                 if (existingPair == null) {
                     val newZakazka = buildZakazkaFromImportEntry(
@@ -1806,38 +1936,78 @@ class MiniskladyRepository(
                     val docRef = userCollection(uid, "zakazky").document(docId)
                     val payload = zakazkaCreatePayload(newZakazka)
                     operations.add { batch -> batch.set(docRef, payload) }
+                    processedZakIds.add(docId)
                     affectedCount++
-                } else if (!onlyIfNotMigratedV243) {
+                } else {
+                    processedZakIds.add(existingPair.first.id)
                     val cur = existingPair.second
-                    val needsPolozky = cur.polozky.isEmpty() && matchedKoje.isNotEmpty()
+                    val cleanedExistingPolozky = cur.polozky.map { p ->
+                        val cleanPopis = stripWordKojeFromText(p.popis).ifBlank { p.popis.trim() }
+                        if (cleanPopis != p.popis) p.copy(popis = cleanPopis) else p
+                    }
+                    val polozkyWereCleaned = cleanedExistingPolozky != cur.polozky
+                    val needsPolozky = cleanedExistingPolozky.isEmpty() && matchedKoje.isNotEmpty()
                     val needsKojeId = cur.kojeId.isNullOrBlank() && matchedKoje.isNotEmpty()
-                    val needsRezId = cur.rezervaceId.isNullOrBlank() && matchedRez != null
-                    val needsContact = (cur.zakaznikEmail.isBlank() && !matchedRez?.email.isNullOrBlank()) ||
-                        (cur.zakaznikTelefon.isBlank() && (!matchedRez?.telefon.isNullOrBlank() || !matchedKoje.firstOrNull()?.najemceKontakt.isNullOrBlank())) ||
-                        (cur.zakaznikIco.isBlank() && !matchedRez?.ico.isNullOrBlank())
-                    if (needsPolozky || needsKojeId || needsRezId || needsContact) {
-                        val fallbackPhone = matchedRez?.telefon?.trim().orEmpty().ifBlank {
-                            matchedKoje.firstOrNull()?.najemceKontakt?.trim().orEmpty()
-                        }
+                    val validCurrentRezId = cur.rezervaceId?.takeIf { it.isNotBlank() && rezById.containsKey(it) }
+                    val targetRezId = validCurrentRezId ?: matchedRez.id.takeIf { it.isNotBlank() }
+                    val needsRezId = targetRezId != null && cur.rezervaceId != targetRezId
+                    val fallbackPhone = matchedRez.telefon.trim().ifBlank {
+                        matchedKoje.firstOrNull()?.najemceKontakt?.trim().orEmpty()
+                    }
+                    val resolvedEmail = cur.zakaznikEmail.ifBlank { matchedRez.email.trim() }
+                    val resolvedInvoiceEmail = cur.zakaznikEmailFaktura.ifBlank { resolvedEmail }
+                    val resolvedPhone = cur.zakaznikTelefon.ifBlank { fallbackPhone }
+                    val resolvedKontakt = cur.kontakt.ifBlank { resolvedPhone }
+                    val resolvedIco = cur.zakaznikIco.ifBlank { matchedRez.ico.trim() }
+                    val resolvedDic = cur.zakaznikDic.ifBlank { matchedRez.dic.trim() }
+                    val resolvedLokalita = cur.lokalita.ifBlank { matchedRez.adresa.trim() }
+                    val resolvedPoznamka = cur.poznamkaObjednavka.ifBlank { matchedRez.zprava.trim() }
+                    val resolvedOd = cur.obdobiOd.ifBlank { entry.obdobiOd }
+                    val resolvedDo = cur.obdobiDo.ifBlank { entry.obdobiDo }
+                    val resolvedDodano = cur.dodano.ifBlank { resolvedOd }
+                    val resolvedFakt = cur.fakturaceDatum.ifBlank { resolvedOd }
+                    val resolvedKauce = cur.kauceDatum.ifBlank { resolvedOd }
+
+                    val needsFieldBackfill = resolvedEmail != cur.zakaznikEmail ||
+                        resolvedInvoiceEmail != cur.zakaznikEmailFaktura ||
+                        resolvedPhone != cur.zakaznikTelefon ||
+                        resolvedKontakt != cur.kontakt ||
+                        resolvedIco != cur.zakaznikIco ||
+                        resolvedDic != cur.zakaznikDic ||
+                        resolvedLokalita != cur.lokalita ||
+                        resolvedPoznamka != cur.poznamkaObjednavka ||
+                        resolvedOd != cur.obdobiOd ||
+                        resolvedDo != cur.obdobiDo ||
+                        resolvedDodano != cur.dodano ||
+                        resolvedFakt != cur.fakturaceDatum ||
+                        resolvedKauce != cur.kauceDatum
+
+                    if (polozkyWereCleaned || needsPolozky || needsKojeId || needsRezId || needsFieldBackfill) {
                         val patched = cur.copy(
-                            rezervaceId = cur.rezervaceId?.takeIf { it.isNotBlank() } ?: matchedRez?.id?.takeIf { it.isNotBlank() },
+                            rezervaceId = targetRezId,
                             kojeId = cur.kojeId?.takeIf { it.isNotBlank() } ?: matchedKoje.firstOrNull()?.id?.takeIf { it.isNotBlank() },
-                            zakaznikEmail = cur.zakaznikEmail.ifBlank { matchedRez?.email?.trim().orEmpty() },
-                            zakaznikEmailFaktura = cur.zakaznikEmailFaktura.ifBlank { matchedRez?.email?.trim().orEmpty() },
-                            zakaznikTelefon = cur.zakaznikTelefon.ifBlank { fallbackPhone },
-                            kontakt = cur.kontakt.ifBlank { fallbackPhone },
-                            zakaznikIco = cur.zakaznikIco.ifBlank { matchedRez?.ico?.trim().orEmpty() },
-                            zakaznikDic = cur.zakaznikDic.ifBlank { matchedRez?.dic?.trim().orEmpty() },
-                            lokalita = cur.lokalita.ifBlank { matchedRez?.adresa?.trim().orEmpty() },
+                            zakaznikEmail = resolvedEmail,
+                            zakaznikEmailFaktura = resolvedInvoiceEmail,
+                            zakaznikTelefon = resolvedPhone,
+                            kontakt = resolvedKontakt,
+                            zakaznikIco = resolvedIco,
+                            zakaznikDic = resolvedDic,
+                            lokalita = resolvedLokalita,
+                            poznamkaObjednavka = resolvedPoznamka,
+                            obdobiOd = resolvedOd,
+                            obdobiDo = resolvedDo,
+                            dodano = resolvedDodano,
+                            fakturaceDatum = resolvedFakt,
+                            kauceDatum = resolvedKauce,
                             polozky = if (needsPolozky) {
                                 buildZakazkaPolozkyFromKoje(
                                     matchedKojeList = matchedKoje,
                                     matchedRezervace = matchedRez,
-                                    obdobiOd = cur.obdobiOd.ifBlank { entry.obdobiOd },
-                                    obdobiDo = cur.obdobiDo.ifBlank { entry.obdobiDo }
+                                    obdobiOd = resolvedOd,
+                                    obdobiDo = resolvedDo
                                 )
                             } else {
-                                cur.polozky
+                                cleanedExistingPolozky
                             }
                         )
                         val payload = zakazkaUpdatePayload(patched)
@@ -1848,6 +2018,45 @@ class MiniskladyRepository(
                 }
             }
 
+            // Krok C: Zbývající zakázky v cloudu (mimo přílohu) — odstranit slovo "Koje" z položek a doplnit chybějící vazbu na zákazníka
+            for ((doc, cur) in existingZakazkyPairs) {
+                if (processedZakIds.contains(doc.id)) continue
+                val cleanedPolozky = cur.polozky.map { p ->
+                    val cleanPopis = stripWordKojeFromText(p.popis).ifBlank { p.popis.trim() }
+                    if (cleanPopis != p.popis) p.copy(popis = cleanPopis) else p
+                }
+                val polozkyChanged = cleanedPolozky != cur.polozky
+                val validRezId = cur.rezervaceId?.takeIf { it.isNotBlank() && rezById.containsKey(it) }
+                val fallbackRez = if (validRezId == null) findBestRez(cur.zakaznikJmeno) else null
+                val targetRezId = validRezId ?: fallbackRez?.id?.takeIf { it.isNotBlank() }
+                val needsRezId = targetRezId != null && cur.rezervaceId != targetRezId
+                val fallbackKoje = if (cur.kojeId.isNullOrBlank()) {
+                    findAssignedKojeForCustomer(cur.zakaznikJmeno, cleanedKojeList).firstOrNull()
+                } else {
+                    null
+                }
+                val targetKojeId = cur.kojeId?.takeIf { it.isNotBlank() } ?: fallbackKoje?.id?.takeIf { it.isNotBlank() }
+                val needsKojeId = targetKojeId != null && cur.kojeId != targetKojeId
+
+                if (polozkyChanged || needsRezId || needsKojeId) {
+                    val patched = cur.copy(
+                        rezervaceId = targetRezId,
+                        kojeId = targetKojeId,
+                        zakaznikEmail = cur.zakaznikEmail.ifBlank { fallbackRez?.email?.trim().orEmpty() },
+                        zakaznikEmailFaktura = cur.zakaznikEmailFaktura.ifBlank { fallbackRez?.email?.trim().orEmpty() },
+                        zakaznikTelefon = cur.zakaznikTelefon.ifBlank { fallbackRez?.telefon?.trim().orEmpty() },
+                        kontakt = cur.kontakt.ifBlank { fallbackRez?.telefon?.trim().orEmpty() },
+                        zakaznikIco = cur.zakaznikIco.ifBlank { fallbackRez?.ico?.trim().orEmpty() },
+                        zakaznikDic = cur.zakaznikDic.ifBlank { fallbackRez?.dic?.trim().orEmpty() },
+                        lokalita = cur.lokalita.ifBlank { fallbackRez?.adresa?.trim().orEmpty() },
+                        polozky = cleanedPolozky
+                    )
+                    val payload = zakazkaUpdatePayload(patched)
+                    operations.add { batch -> batch.update(doc.reference, payload) }
+                    affectedCount++
+                }
+            }
+
             for (chunk in operations.chunked(300)) {
                 val batch = db.batch()
                 chunk.forEach { op -> op(batch) }
@@ -1855,11 +2064,11 @@ class MiniskladyRepository(
             }
 
             val actor = uzivatel.trim().ifBlank { auth.currentUser?.displayName ?: "Správce" }.take(200)
-            if (onlyIfNotMigratedV243) {
+            if (onlyIfNotMigrated) {
                 val markerPayload = mapOf(
                     "uzivatel" to actor,
                     "typZmeny" to "Hromadná změna",
-                    "popis" to "Importováno $affectedCount zakázek dle přílohy (v2.43)",
+                    "popis" to "Vytvořeno/spárováno zakázek a upraveno označení bez slova Koje ($affectedCount změn, v2.47)",
                     "datumCas" to System.currentTimeMillis(),
                     "createdAt" to FieldValue.serverTimestamp()
                 )
@@ -1872,7 +2081,7 @@ class MiniskladyRepository(
             } else if (affectedCount > 0) {
                 zaznamenejUdalost(
                     "Hromadná změna",
-                    "Vytvořeno / doplněno $affectedCount zakázek dle přílohy",
+                    "Vytvořeno / spárováno zakázek dle přílohy a odstraněno slovo Koje ($affectedCount změn)",
                     actor
                 )
             }
@@ -1887,6 +2096,17 @@ class MiniskladyRepository(
             Result.failure(e)
         }
     }
+
+    /**
+     * Původní metoda importu zakázek z přílohy — nyní sjednocena se spárováním zákazníků a odstraněním slova Koje.
+     */
+    suspend fun vytvoritZakazkyDlePrilohyV243(
+        onlyIfNotMigratedV243: Boolean = true,
+        uzivatel: String = "Správce"
+    ): Result<Int> = syncZakazkyAndStripKojeV247(
+        onlyIfNotMigrated = onlyIfNotMigratedV243,
+        uzivatel = uzivatel
+    )
 
     // --- Safe Snapshot Parsers (type-tolerant so mixed Firestore field types never crash a collection Flow) ---
 

@@ -178,7 +178,16 @@ class AppViewModel(
         FirebaseManager.resetAgendaStatuses()
         checkGitHubLatestVersion(manual = false)
         if (userId.isNotBlank()) {
-            // Android is the companion app; PC is master. Pull fresh state for all 7 agendas without running destructive bulk resets.
+            // Android is the companion app; PC is master. Pull fresh state for all 7 agendas and run idempotent one-time v2.47 pairing/strip migration.
+            viewModelScope.launch {
+                val res = repository.syncZakazkyAndStripKojeV247(
+                    onlyIfNotMigrated = true,
+                    uzivatel = aktualniUzivatel
+                )
+                if (res.getOrDefault(0) > 0) {
+                    repository.forceRefreshAllAgendas()
+                }
+            }
             forceRefreshAllAgendas(silent = true)
         }
     }
@@ -711,11 +720,12 @@ class AppViewModel(
 
     fun vytvoritZakazkyDlePrilohy(onResult: (Boolean, Int, String?) -> Unit) {
         viewModelScope.launch {
-            val res = repository.vytvoritZakazkyDlePrilohyV243(
-                onlyIfNotMigratedV243 = false,
+            val res = repository.syncZakazkyAndStripKojeV247(
+                onlyIfNotMigrated = false,
                 uzivatel = aktualniUzivatel
             )
             if (res.isSuccess) {
+                repository.forceRefreshAllAgendas()
                 onResult(true, res.getOrDefault(0), null)
             } else {
                 onResult(false, 0, res.exceptionOrNull()?.localizedMessage)

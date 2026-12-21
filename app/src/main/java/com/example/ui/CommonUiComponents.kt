@@ -19,11 +19,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
+
+/**
+ * Enforces single-line spacing ("řádkování 1") with no extra font padding
+ * so consecutive rows sit directly underneath each other with zero vertical gap.
+ */
+fun TextStyle.singleLineSpaced(): TextStyle {
+    val compactLineHeight = if (fontSize.isSpecified) fontSize * 1.05f else lineHeight
+    return copy(
+        lineHeight = compactLineHeight,
+        platformStyle = PlatformTextStyle(includeFontPadding = false),
+        lineHeightStyle = LineHeightStyle(
+            alignment = LineHeightStyle.Alignment.Center,
+            trim = LineHeightStyle.Trim.Both
+        )
+    )
+}
 
 enum class MainAgendaTab(val label: String, val tagSuffix: String) {
     ZAKAZNICI("ZÁKAZNÍCI", "zakaznici"),

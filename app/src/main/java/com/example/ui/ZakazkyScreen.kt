@@ -385,8 +385,8 @@ private fun ZakazkaCard(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -395,7 +395,7 @@ private fun ZakazkaCard(
             ) {
                 Text(
                     text = "Zakázka č. ${zakazka.cisloZakazky.ifBlank { "—" }}",
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.labelLarge.singleLineSpaced(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -406,16 +406,16 @@ private fun ZakazkaCard(
                     Text(
                         text = normalized.uppercase(),
                         color = statusColor,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                         fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                     )
                 }
             }
 
             Text(
                 text = zakazka.zakaznikJmeno.ifBlank { "Bez jména zákazníka" },
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.titleMedium.singleLineSpaced(),
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -425,7 +425,7 @@ private fun ZakazkaCard(
                 .ifBlank { "Bez přiřazené kóje" }
             Text(
                 text = "Kóje: $kojeSummary",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                 color = MaterialTheme.colorScheme.onSurface
             )
 
@@ -441,7 +441,7 @@ private fun ZakazkaCard(
             ) {
                 Text(
                     text = "Období: $periodStr",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 Text(
@@ -450,72 +450,76 @@ private fun ZakazkaCard(
                     } else {
                         "Cena neuvedena"
                     },
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.labelMedium.singleLineSpaced(),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
             }
 
             // Contract dispatch & signature badges
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (zakazka.smlouvaOdeslana) {
-                    Surface(
-                        color = Color(0xFFE0F2FE),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            if (zakazka.smlouvaOdeslana || zakazka.smlouvaPodepsana) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (zakazka.smlouvaOdeslana) {
+                        Surface(
+                            color = Color(0xFFE0F2FE),
+                            shape = RoundedCornerShape(6.dp)
                         ) {
-                            Icon(
-                                Icons.Default.MarkEmailRead,
-                                contentDescription = null,
-                                tint = Color(0xFF0369A1),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Odesláno ${zakazka.smlouvaOdeslanaKdy.orEmpty()} (${zakazka.smlouvaOdeslanaKanal.orEmpty()})",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF0369A1),
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.MarkEmailRead,
+                                    contentDescription = null,
+                                    tint = Color(0xFF0369A1),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "Odesláno ${zakazka.smlouvaOdeslanaKdy.orEmpty()} (${zakazka.smlouvaOdeslanaKanal.orEmpty()})",
+                                    style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
+                                    color = Color(0xFF0369A1),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
                         }
                     }
-                }
-                if (zakazka.smlouvaPodepsana) {
-                    Surface(
-                        color = Color(0xFFDCFCE7),
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    if (zakazka.smlouvaPodepsana) {
+                        Surface(
+                            color = Color(0xFFDCFCE7),
+                            shape = RoundedCornerShape(6.dp)
                         ) {
-                            Icon(
-                                Icons.Default.CheckCircle,
-                                contentDescription = null,
-                                tint = Color(0xFF15803D),
-                                modifier = Modifier.size(14.dp)
-                            )
-                            Text(
-                                text = "Podepsáno ${zakazka.smlouvaPodepsanaKdy.orEmpty().take(10)}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = Color(0xFF15803D),
-                                maxLines = 1
-                            )
+                            Row(
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(
+                                    Icons.Default.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF15803D),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "Podepsáno ${zakazka.smlouvaPodepsanaKdy.orEmpty().take(10)}",
+                                    style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
+                                    color = Color(0xFF15803D),
+                                    maxLines = 1
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            HorizontalDivider(modifier = Modifier.padding(vertical = 2.dp))
+            HorizontalDivider(modifier = Modifier.padding(top = 6.dp, bottom = 4.dp))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

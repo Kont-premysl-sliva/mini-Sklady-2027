@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.44",
-  "versionName": "2.44",
-  "versionCode": 45,
+  "version": "v2.47",
+  "versionName": "2.47",
+  "versionCode": 48,
   "releaseDate": "2026-12-21",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Opravená živá synchronizace všech 7 agend včetně Zakázek, opravená Wi-Fi aktualizace přes GitHub Releases s diagnostikou, 2řádkové vodorovné menu v Androidu, zkrácená karta KÓJE (nájemce, telefon k prozvonění, datum ukončení, tlačítka MAPA 40 % / DETAIL 40 % / X 20 %), jednoslovné HLEDAT, odstranění dekoračních ikon a povinné 2krokové mazání v Android i PC verzi."
+  "notes": "Vytvoření všech 114 zakázek dle přílohy a jejich spárování se zákazníky i kójemi (včetně doplnění chybějících karet zákazníků) a odstranění slova „Koje“ z označení a popisů kójí."
 }

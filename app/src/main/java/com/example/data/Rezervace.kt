@@ -90,6 +90,23 @@ fun canonicalPersonMatchKey(raw: String?): String {
     return if (tokens.size == 2) tokens.sorted().joinToString(" ") else tokens.joinToString(" ")
 }
 
+fun canonicalPersonSortedKey(raw: String?): String {
+    val folded = Normalizer.normalize(raw.orEmpty().trim().lowercase(Locale.ROOT), Normalizer.Form.NFD)
+        .replace(Regex("""\p{Mn}+"""), "")
+        .replace(Regex("""[^a-z0-9]+"""), " ")
+        .trim()
+    if (folded.isEmpty()) return ""
+    return folded.split(" ").filter { it.isNotBlank() }.sorted().joinToString(" ")
+}
+
+fun personNamesMatch(a: String?, b: String?): Boolean {
+    val ka = canonicalPersonMatchKey(a)
+    val kb = canonicalPersonMatchKey(b)
+    if (ka.isEmpty() || kb.isEmpty()) return false
+    if (ka == kb) return true
+    return canonicalPersonSortedKey(a) == canonicalPersonSortedKey(b)
+}
+
 fun resolveActiveTenantNameForKoje(koje: Koje): String {
     val isOccupied = koje.stav.equals("Obsazeno", ignoreCase = true) || koje.obsazeno
     val activeFromHistory = verifyActiveTenant(koje.najemci, koje.najemceJmeno.orEmpty(), koje.stav)
@@ -107,21 +124,19 @@ fun resolveActiveTenantNameForKoje(koje: Koje): String {
 }
 
 fun findAssignedKojeForCustomer(customerName: String, kojeList: List<Koje>): List<Koje> {
-    val targetKey = canonicalPersonMatchKey(customerName)
-    if (targetKey.isEmpty()) return emptyList()
+    if (canonicalPersonMatchKey(customerName).isEmpty()) return emptyList()
     return kojeList.filter { k ->
-        val activeKey = canonicalPersonMatchKey(resolveActiveTenantNameForKoje(k))
-        activeKey.isNotEmpty() && activeKey == targetKey
+        personNamesMatch(resolveActiveTenantNameForKoje(k), customerName)
     }.sortedWith(
         compareBy<Koje>({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni })
     )
 }
 
 fun findCustomersToPromoteForKoje(koje: Koje, rezervaceList: List<Rezervace>): List<Rezervace> {
-    val activeKey = canonicalPersonMatchKey(resolveActiveTenantNameForKoje(koje))
-    if (activeKey.isEmpty()) return emptyList()
+    val activeName = resolveActiveTenantNameForKoje(koje)
+    if (canonicalPersonMatchKey(activeName).isEmpty()) return emptyList()
     return rezervaceList.filter { r ->
-        canonicalPersonMatchKey(r.jmeno) == activeKey && !isRealizovaneRezervaceStatus(r.stav)
+        personNamesMatch(r.jmeno, activeName) && !isRealizovaneRezervaceStatus(r.stav)
     }
 }
 

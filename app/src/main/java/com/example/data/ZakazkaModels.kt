@@ -147,8 +147,9 @@ data class Zakazka(
             ?: Regex("""\b(XL|L\+|L|M|S)\b""").find(firstItem?.popis.orEmpty())?.value
             ?: "M"
         val containerLabel = matchedKoje?.let { k ->
-            if (k.kod.isNotBlank()) "${k.znaceni} (#${k.kod})" else k.znaceni
-        } ?: firstItem?.popis?.ifBlank { "-" } ?: "-"
+            val cleanZn = stripWordKojeFromText(k.znaceni).ifBlank { k.znaceni.trim() }
+            if (k.kod.isNotBlank()) "$cleanZn (#${k.kod})" else cleanZn
+        } ?: firstItem?.popis?.let { stripWordKojeFromText(it).ifBlank { it } } ?: "-"
         val periodStr = when {
             obdobiOd.isNotBlank() && obdobiDo.isNotBlank() -> "$obdobiOd – $obdobiDo"
             obdobiOd.isNotBlank() -> "od $obdobiOd"
@@ -295,14 +296,16 @@ data class Zakazka(
             val email = rezervace?.email.orEmpty()
             val unitPrice = parseMonthlyPriceExclVat(rezervace?.cena, koje?.typ ?: rezervace?.pozadovanyTyp ?: "M")
             val items = if (koje != null) {
+                val cleanZn = stripWordKojeFromText(koje.znaceni).ifBlank { koje.znaceni.trim() }
+                val rawPopis = if (koje.typ.startsWith("Sklad", ignoreCase = true) || koje.typ.equals("SK", ignoreCase = true)) {
+                    "${koje.typ} $cleanZn".trim()
+                } else {
+                    "Skladový ${koje.typ} $cleanZn".trim()
+                }
                 listOf(
                     ZakazkaPolozka(
                         kojeId = koje.id,
-                        popis = if (koje.typ.startsWith("Skladový", ignoreCase = true)) {
-                            "${koje.typ} ${koje.znaceni}".trim()
-                        } else {
-                            "Skladový ${koje.typ} ${koje.znaceni}".trim()
-                        },
+                        popis = stripWordKojeFromText(rawPopis).ifBlank { rawPopis },
                         pocet = 1.0,
                         jednotka = "ks",
                         jednotkovaCena = unitPrice,

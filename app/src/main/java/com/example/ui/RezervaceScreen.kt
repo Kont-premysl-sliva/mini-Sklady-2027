@@ -888,8 +888,8 @@ fun RezervaceCard(
         )
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(0.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -898,7 +898,7 @@ fun RezervaceCard(
             ) {
                 Text(
                     text = rezervace.jmeno,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.singleLineSpaced(),
                     fontWeight = FontWeight.Bold,
                     color = if (isNova) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -914,9 +914,9 @@ fun RezervaceCard(
                         ) {
                             Text(
                                 text = "Kóje ${rezervace.pozadovanyTyp}",
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                style = MaterialTheme.typography.labelSmall,
+                                style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
                                 fontWeight = FontWeight.Bold
                             )
                         }
@@ -927,9 +927,9 @@ fun RezervaceCard(
                     ) {
                         Text(
                             text = statusLabel,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
                             color = MaterialTheme.colorScheme.onError,
-                            style = MaterialTheme.typography.labelSmall
+                            style = MaterialTheme.typography.labelSmall.singleLineSpaced()
                         )
                     }
                 }
@@ -945,12 +945,13 @@ fun RezervaceCard(
                 }
                 Surface(
                     color = MaterialTheme.colorScheme.primaryContainer,
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(6.dp),
+                    modifier = Modifier.padding(vertical = 2.dp)
                 ) {
                     Text(
                         text = "Přidělená kóje: $assignedSummary",
-                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
-                        style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                        style = MaterialTheme.typography.labelMedium.singleLineSpaced(),
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -964,7 +965,7 @@ fun RezervaceCard(
                 ).joinToString(" • ")
                 Text(
                     text = rentalSummary,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -978,20 +979,20 @@ fun RezervaceCard(
                 }
                 Text(
                     text = companyLine,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.secondary
                 )
             }
 
             if (rezervace.adresa.isNotBlank()) {
-                Text(text = "Adresa: ${rezervace.adresa}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "Adresa: ${rezervace.adresa}", style = MaterialTheme.typography.bodyMedium.singleLineSpaced())
             }
             if (rezervace.telefon.isNotBlank()) {
-                Text(text = "Telefon: ${rezervace.telefon}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "Telefon: ${rezervace.telefon}", style = MaterialTheme.typography.bodyMedium.singleLineSpaced())
             }
             if (rezervace.email.isNotBlank()) {
-                Text(text = "E-mail: ${rezervace.email}", style = MaterialTheme.typography.bodyMedium)
+                Text(text = "E-mail: ${rezervace.email}", style = MaterialTheme.typography.bodyMedium.singleLineSpaced())
             }
 
             val odData = WebOrderParser.formatMillisToIsoDate(rezervace.datumZahajeni)
@@ -999,14 +1000,14 @@ fun RezervaceCard(
             if (odData.isNotBlank() || doData.isNotBlank()) {
                 Text(
                     text = "Pronájem: ${odData.ifBlank { "..." }} → ${doData.ifBlank { "neurčito" }}",
-                    style = MaterialTheme.typography.bodyMedium
+                    style = MaterialTheme.typography.bodyMedium.singleLineSpaced()
                 )
             }
 
             if (rezervace.zprava.isNotBlank()) {
                 Text(
                     text = "Poznámka: ${rezervace.zprava}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
@@ -1016,14 +1017,14 @@ fun RezervaceCard(
             if (rezervace.datumSchuzky != null && rezervace.datumSchuzky != 0L) {
                 Text(
                     text = "Schůzka: ${dateTimeFormat.format(Date(rezervace.datumSchuzky))}",
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.singleLineSpaced(),
                     color = MaterialTheme.colorScheme.primary
                 )
             }
             if (rezervace.smlouvaOdeslana) {
                 Text(
                     text = "Smlouva odeslána",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.tertiary
                 )

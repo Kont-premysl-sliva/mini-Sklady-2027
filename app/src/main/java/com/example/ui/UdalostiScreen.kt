@@ -54,18 +54,19 @@ fun UdalostiScreen(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant)
                 ) {
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp)
+                    ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Text(text = udalost.typZmeny, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-                            Text(text = dateFormat.format(Date(udalost.datumCas)), style = MaterialTheme.typography.bodySmall)
+                            Text(text = udalost.typZmeny, style = MaterialTheme.typography.titleMedium.singleLineSpaced(), color = MaterialTheme.colorScheme.primary)
+                            Text(text = dateFormat.format(Date(udalost.datumCas)), style = MaterialTheme.typography.bodySmall.singleLineSpaced())
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = udalost.popis, style = MaterialTheme.typography.bodyMedium)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text(text = "Provedl: ${udalost.uzivatel}", style = MaterialTheme.typography.labelSmall)
+                        Text(text = udalost.popis, style = MaterialTheme.typography.bodyMedium.singleLineSpaced())
+                        Text(text = "Provedl: ${udalost.uzivatel}", style = MaterialTheme.typography.labelSmall.singleLineSpaced())
                     }
                 }
             }

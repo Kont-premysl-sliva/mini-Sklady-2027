@@ -16,8 +16,8 @@ android {
     minSdk = 24
     targetSdk = 36
     // PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit versionCode (+1) a versionName (synchronně s APP_VERSION v minisklady_pc.html).
-    versionCode = 45
-    versionName = "2.44"
+    versionCode = 48
+    versionName = "2.47"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }

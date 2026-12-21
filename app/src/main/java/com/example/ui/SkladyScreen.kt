@@ -149,16 +149,19 @@ fun SkladKartaZkracena(sklad: Sklad, onClick: () -> Unit) {
 
             Spacer(modifier = Modifier.width(14.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(0.dp)
+            ) {
                 Text(
                     text = sklad.oznaceni.ifBlank { "Sklad bez názvu" },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.titleMedium.singleLineSpaced(),
                     fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                 )
                 if (sklad.popis.isNotBlank()) {
                     Text(
                         text = sklad.popis,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyMedium.singleLineSpaced(),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 2,
                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -166,7 +169,7 @@ fun SkladKartaZkracena(sklad: Sklad, onClick: () -> Unit) {
                 }
                 Text(
                     text = "Barva: ${sklad.barva.ifBlank { "Výchozí" }}",
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                     color = Color.Gray
                 )
             }

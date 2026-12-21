@@ -95,7 +95,7 @@ val ZAKAZKY_IMPORT_BATCH_V243: List<ZakazkaImportEntry> = listOf(
     ZakazkaImportEntry("240", "IRISS velkoobchod s.r.o.", "19.03.2023", "15.12.2023"),
     ZakazkaImportEntry("236", "Takenaka Europe GmbH", "21.02.2023", "31.12.2023"),
     ZakazkaImportEntry("235", "Drážní revize s.r.o.", "20.02.2023", ""),
-    ZakazkaImportEntry("230", "Zdenkovič Jan", "01.02.2023", "01.02.2024"),
+    ZakazkaImportEntry("230", "Zdenković Jan", "01.02.2023", "01.02.2024"),
     ZakazkaImportEntry("229", "Jarolím Marek", "15.01.2023", ""),
     ZakazkaImportEntry("226", "ALL4EL service s.r.o.", "12.01.2023", "30.06.2023"),
     ZakazkaImportEntry("216", "Šimková Andrea", "01.11.2022", ""),
@@ -147,11 +147,13 @@ fun buildZakazkaPolozkyFromKoje(
 ): List<ZakazkaPolozka> {
     return matchedKojeList.map { k ->
         val typLabel = k.typ.trim().ifBlank { "M" }
-        val popis = if (typLabel.startsWith("Sklad", ignoreCase = true) || typLabel.equals("SK", ignoreCase = true)) {
-            "$typLabel ${k.znaceni}".trim()
+        val cleanZnaceni = stripWordKojeFromText(k.znaceni).ifBlank { k.znaceni.trim() }
+        val rawPopis = if (typLabel.startsWith("Sklad", ignoreCase = true) || typLabel.equals("SK", ignoreCase = true)) {
+            "$typLabel $cleanZnaceni".trim()
         } else {
-            "Skladový $typLabel ${k.znaceni}".trim()
+            "Skladový $typLabel $cleanZnaceni".trim()
         }
+        val popis = stripWordKojeFromText(rawPopis).ifBlank { rawPopis }
         val unitPrice = Zakazka.parseMonthlyPriceExclVat(matchedRezervace?.cena, typLabel)
         ZakazkaPolozka(
             kojeId = k.id,

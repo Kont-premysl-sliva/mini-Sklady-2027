@@ -27,7 +27,7 @@ import com.example.data.STAV_ZAKAZKY_AKTUALNI
 import com.example.data.STAV_ZAKAZKY_NOVA
 import com.example.data.WebOrderParser
 import com.example.data.Zakazka
-import com.example.data.canonicalPersonMatchKey
+import com.example.data.personNamesMatch
 import com.example.data.resolveActiveTenantNameForKoje
 
 private val KojeBurgundy = Color(0xFF7F102F)
@@ -50,10 +50,9 @@ fun findMatchingRezervaceForKoje(koje: Koje, rezervaceList: List<Rezervace>): Re
         .ifBlank { koje.najemceJmeno.orEmpty() }
         .trim()
     if (activeName.isEmpty()) return null
-    val targetKey = canonicalPersonMatchKey(activeName)
     return rezervaceList.firstOrNull { r ->
         r.jmeno.trim().equals(activeName, ignoreCase = true) ||
-            (targetKey.isNotEmpty() && canonicalPersonMatchKey(r.jmeno) == targetKey)
+            personNamesMatch(r.jmeno, activeName)
     }
 }
 
@@ -93,7 +92,6 @@ fun resolveExpectedRentalEndDate(
 ): String {
     val activeTenant = resolveActiveTenantNameForKoje(koje)
         .ifBlank { koje.najemceJmeno.orEmpty().trim() }
-    val tenantKey = canonicalPersonMatchKey(activeTenant)
 
     val activeOrders = zakazkyList.filter { z ->
         val norm = Zakazka.normalizeStav(z.stav)
@@ -104,7 +102,7 @@ fun resolveExpectedRentalEndDate(
         val byKojeId = koje.id.isNotBlank() && (
             z.kojeId == koje.id || z.polozky.any { it.kojeId == koje.id }
             )
-        val byTenant = tenantKey.isNotEmpty() && canonicalPersonMatchKey(z.zakaznikJmeno) == tenantKey
+        val byTenant = activeTenant.isNotEmpty() && personNamesMatch(z.zakaznikJmeno, activeTenant)
         byKojeId || byTenant
     }
 
@@ -121,6 +119,58 @@ fun resolveExpectedRentalEndDate(
 
     val rezEnd = WebOrderParser.formatMillisToCzDate(matchedRezervace?.ukonceniPronajmu).trim()
     if (rezEnd.isNotEmpty()) return rezEnd
+
+    return "—"
+}
+
+/**
+ * Resolves rental start date for the compact Koje card:
+ * 1) Active Zakazka (`Aktuální` preferred over `Nová`) matching kojeId, item kojeId, or tenant canonical key -> `obdobiOd`
+ * 2) Active tenant row on the Koje (`najemci` without `vraceno`) -> `predano`
+ * 3) Matched Rezervace -> `datumZahajeni` formatted as dd.MM.yyyy
+ * 4) Fallback "—"
+ */
+fun resolveRentalStartDate(
+    koje: Koje,
+    zakazkyList: List<Zakazka>,
+    matchedRezervace: Rezervace?
+): String {
+    val activeTenant = resolveActiveTenantNameForKoje(koje)
+        .ifBlank { koje.najemceJmeno.orEmpty().trim() }
+
+    val activeOrders = zakazkyList.filter { z ->
+        val norm = Zakazka.normalizeStav(z.stav)
+        norm == STAV_ZAKAZKY_AKTUALNI || norm == STAV_ZAKAZKY_NOVA
+    }
+
+    val matchedOrders = activeOrders.filter { z ->
+        val byKojeId = koje.id.isNotBlank() && (
+            z.kojeId == koje.id || z.polozky.any { it.kojeId == koje.id }
+            )
+        val byTenant = activeTenant.isNotEmpty() && personNamesMatch(z.zakaznikJmeno, activeTenant)
+        byKojeId || byTenant
+    }
+
+    val bestOrder = matchedOrders
+        .sortedWith(
+            compareByDescending<Zakazka> { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_AKTUALNI }
+                .thenByDescending { it.obdobiOd.isNotBlank() }
+                .thenByDescending { it.datumVytvoreni }
+        )
+        .firstOrNull()
+
+    val orderStart = bestOrder?.obdobiOd?.trim().orEmpty()
+    if (orderStart.isNotEmpty()) return orderStart
+
+    val activeNajemceStart = koje.najemci
+        .lastOrNull { it.vraceno.isBlank() && it.predano.isNotBlank() }
+        ?.predano
+        ?.trim()
+        .orEmpty()
+    if (activeNajemceStart.isNotEmpty()) return activeNajemceStart
+
+    val rezStart = WebOrderParser.formatMillisToCzDate(matchedRezervace?.datumZahajeni).trim()
+    if (rezStart.isNotEmpty()) return rezStart
 
     return "—"
 }
@@ -147,6 +197,9 @@ fun KojeCard(
             ?: koje.fotografie.firstOrNull { it.isNotBlank() }
     }
     val phone = remember(koje, matchedRezervace) { extractPhoneForKoje(koje, matchedRezervace) }
+    val rentalStartDate = remember(koje, zakazkyList, matchedRezervace) {
+        resolveRentalStartDate(koje, zakazkyList, matchedRezervace)
+    }
     val expectedEndDate = remember(koje, zakazkyList, matchedRezervace) {
         resolveExpectedRentalEndDate(koje, zakazkyList, matchedRezervace)
     }
@@ -315,56 +368,72 @@ fun KojeCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Right column: strictly 3 items (Tenant Bold, Callable Phone, Expected End Date)
+                // Right column: strictly 4 compact lines with single line spacing (řádkování 1, zero gap)
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(0.dp)
                 ) {
                     // 1. NÁZEV NÁJEMCE (tučně)
                     Text(
                         text = tenantDisplay,
                         color = KojeBurgundy,
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.ExtraBold,
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        ).singleLineSpaced(),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
 
-                    // 2. Telefonní číslo s možností prozvonění (>= 48dp touch target)
+                    // 2. Telefonní číslo s možností prozvonění (přímo pod jménem bez mezery)
                     if (!phone.isNullOrBlank()) {
-                        Box(
-                            modifier = Modifier
-                                .defaultMinSize(minHeight = 48.dp)
-                                .clickable { onCallPhone(phone) }
-                                .testTag("koje_phone_call_${koje.id}"),
-                            contentAlignment = Alignment.CenterStart
-                        ) {
-                            Text(
-                                text = phone,
-                                color = KojeActionBlue,
+                        Text(
+                            text = phone,
+                            color = KojeActionBlue,
+                            style = MaterialTheme.typography.bodyMedium.copy(
                                 fontSize = 14.5.sp,
                                 fontWeight = FontWeight.Bold,
-                                textDecoration = TextDecoration.Underline,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                                textDecoration = TextDecoration.Underline
+                            ).singleLineSpaced(),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clickable { onCallPhone(phone) }
+                                .testTag("koje_phone_call_${koje.id}")
+                        )
                     } else {
                         Text(
                             text = "Bez telefonu",
                             color = Color(0xFF64748B),
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
+                            style = MaterialTheme.typography.bodySmall.copy(
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.Medium
+                            ).singleLineSpaced(),
                             maxLines = 1
                         )
                     }
 
-                    // 3. Datum ukončení nájmu (předpokládaný)
+                    // 3. Datum zahájení pronájmu (Od)
+                    Text(
+                        text = "Od: $rentalStartDate",
+                        color = Color(0xFF1E293B),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ).singleLineSpaced(),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("koje_start_date_${koje.id}")
+                    )
+
+                    // 4. Datum ukončení nájmu (předpokládaný)
                     Text(
                         text = "Do: $expectedEndDate",
                         color = Color(0xFF1E293B),
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.SemiBold
+                        ).singleLineSpaced(),
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("koje_end_date_${koje.id}")

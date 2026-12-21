@@ -4,8 +4,21 @@ import java.text.Normalizer
 import java.util.Locale
 
 /**
+ * Odstraní samostatné slovo "Koje" / "Kóje" (včetně případné tečky) z označení nebo popisu kóje,
+ * např. "Koje 15105" -> "15105", "Skladový M Koje 15105" -> "Skladový M 15105".
+ */
+fun stripWordKojeFromText(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.isEmpty()) return ""
+    return trimmed
+        .replace(Regex("""(?iu)(?:^|\s)k[oó]je\.?(?=\s|$)"""), " ")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
+}
+
+/**
  * Záznam přiřazení zákazníka ke kóji z importní tabulky (pouze pole:
- * Typ, Označení -> "Koje <označení>", Nájemce, Popis kóje z Vlastník + Popis, Stav).
+ * Typ, Označení -> "<označení>" bez slova Koje, Nájemce, Popis kóje z Vlastník + Popis, Stav).
  */
 data class KojeAssignmentEntry(
     val typ: String,
@@ -16,15 +29,15 @@ data class KojeAssignmentEntry(
     val obsazeno: Boolean
 ) {
     val kojeZnaceni: String
-        get() = "Koje ${oznaceniCislo.trim()}"
+        get() = stripWordKojeFromText(oznaceniCislo).ifBlank { oznaceniCislo.trim() }
 
     val stav: String
         get() = if (obsazeno) "Obsazeno" else "Volná"
 
     val popisKoje: String
         get() {
-            val v = vlastnik.trim()
-            val p = popisText.trim()
+            val v = stripWordKojeFromText(vlastnik)
+            val p = stripWordKojeFromText(popisText)
             return when {
                 v.isNotEmpty() && p.isNotEmpty() -> "$v – $p"
                 v.isNotEmpty() -> v
