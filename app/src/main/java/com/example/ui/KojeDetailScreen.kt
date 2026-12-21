@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.data.CANONICAL_KOJE_TYPES
 import com.example.data.DEFAULT_SKLAD_ID
 import com.example.data.Koje
 import com.example.data.MAPA_GRID_STEP
@@ -48,6 +49,7 @@ import com.example.data.Rezervace
 import com.example.data.defaultMapaSirka
 import com.example.data.defaultMapaVyska
 import com.example.data.nextSystemNumber
+import com.example.data.normalizeKojeTypeCode
 import com.example.data.sortNajemciWithActiveFirst
 import com.example.data.verifyActiveTenant
 import kotlinx.coroutines.launch
@@ -135,7 +137,7 @@ fun KojeDetailScreen(
                 znaceni = loadedKoje.znaceni
                 preservedKod = loadedKoje.kod.ifBlank { nextSystemNumber(allKojeList) }
                 preservedSkladId = loadedKoje.skladId.ifBlank { DEFAULT_SKLAD_ID }
-                typ = loadedKoje.typ.ifBlank { "M" }
+                typ = normalizeKojeTypeCode(loadedKoje.typ)
                 popis = loadedKoje.popis
                 stav = loadedKoje.stav
                 najemceJmeno = loadedKoje.najemceJmeno ?: ""
@@ -516,7 +518,7 @@ fun KojeDetailScreen(
             id = generatedId,
             znaceni = znaceni.trim().ifEmpty { "Kóje" },
             kod = finalSysCode,
-            typ = typ,
+            typ = normalizeKojeTypeCode(typ),
             skladId = preservedSkladId.trim().ifBlank { DEFAULT_SKLAD_ID },
             popis = popis.trim(),
             stav = resolvedStav,
@@ -1104,9 +1106,9 @@ fun KojeDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(16.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             // 4-Photo Gallery Section with Crop / Zoom / Rotate Editor
             Card(
@@ -1321,14 +1323,14 @@ fun KojeDetailScreen(
                 singleLine = true
             )
 
-            // Typ Dropdown
+            // Typ Dropdown (reduced strictly to Typ XS, Typ S, Typ M, Typ L, Typ L+, Typ XL)
             var typExpanded by remember { mutableStateOf(false) }
             Column {
                 Text("Typ / Velikost Kóje", style = MaterialTheme.typography.labelMedium)
                 Spacer(modifier = Modifier.height(4.dp))
                 Box(modifier = Modifier.fillMaxWidth()) {
                     OutlinedTextField(
-                        value = if (typ.startsWith("Skladový", ignoreCase = true)) typ else "Typ $typ",
+                        value = "Typ ${normalizeKojeTypeCode(typ)}",
                         onValueChange = {},
                         readOnly = true,
                         modifier = Modifier
@@ -1345,12 +1347,9 @@ fun KojeDetailScreen(
                         onDismissRequest = { typExpanded = false },
                         modifier = Modifier.fillMaxWidth(0.9f)
                     ) {
-                        listOf(
-                            "Skladový XS", "Skladový S", "Skladový M", "Skladový L", "Skladový L+", "Skladový XL",
-                            "XS", "S", "M", "L", "L+", "XL"
-                        ).forEach { typOption ->
+                        CANONICAL_KOJE_TYPES.forEach { typOption ->
                             DropdownMenuItem(
-                                text = { Text(if (typOption.startsWith("Skladový")) typOption else "Typ $typOption") },
+                                text = { Text("Typ $typOption") },
                                 onClick = {
                                     typ = typOption
                                     typExpanded = false
@@ -1363,7 +1362,7 @@ fun KojeDetailScreen(
 
             Column {
                 Text("Stav kóje", style = MaterialTheme.typography.labelMedium)
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("Volná", "Obsazeno", "Oprava").forEach { stavOption ->
                         FilterChip(
@@ -1383,125 +1382,6 @@ fun KojeDetailScreen(
                 minLines = 2,
                 maxLines = 4
             )
-
-            // Mapa areálu Coordinates & Container Dimensions (Scale 200)
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Mapa areálu (měřítko osy $MAPA_GRID_STEP)",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = "Souřadnice X, Y a rozměr kontejneru X × Y",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        TextButton(
-                            onClick = {
-                                val oldW = mapaSirkaText
-                                mapaSirkaText = mapaVyskaText
-                                mapaVyskaText = oldW
-                            },
-                            modifier = Modifier.testTag("koje_map_rotate_size_button")
-                        ) {
-                            Icon(Icons.Default.ScreenRotationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(modifier = Modifier.width(4.dp))
-                            Text("Otočit X↔Y")
-                        }
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = mapaXText,
-                            onValueChange = { v -> mapaXText = v.filter { it.isDigit() } },
-                            label = { Text("Souřadnice X") },
-                            placeholder = { Text("např. 600") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("koje_mapa_x_input")
-                        )
-                        OutlinedTextField(
-                            value = mapaYText,
-                            onValueChange = { v -> mapaYText = v.filter { it.isDigit() } },
-                            label = { Text("Souřadnice Y") },
-                            placeholder = { Text("např. 1000") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("koje_mapa_y_input")
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        OutlinedTextField(
-                            value = mapaSirkaText,
-                            onValueChange = { v -> mapaSirkaText = v.filter { it.isDigit() } },
-                            label = { Text("Velikost X (šířka)") },
-                            placeholder = { Text("400") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("koje_mapa_sirka_input")
-                        )
-                        OutlinedTextField(
-                            value = mapaVyskaText,
-                            onValueChange = { v -> mapaVyskaText = v.filter { it.isDigit() } },
-                            label = { Text("Velikost Y (výška)") },
-                            placeholder = { Text("200") },
-                            singleLine = true,
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("koje_mapa_vyska_input")
-                        )
-                    }
-
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        listOf(
-                            "S 200×200" to (200 to 200),
-                            "M 400×200" to (400 to 200),
-                            "L 600×200" to (600 to 200),
-                            "XL 200×600" to (200 to 600)
-                        ).forEach { (label, dims) ->
-                            FilterChip(
-                                selected = mapaSirkaText == dims.first.toString() && mapaVyskaText == dims.second.toString(),
-                                onClick = {
-                                    mapaSirkaText = dims.first.toString()
-                                    mapaVyskaText = dims.second.toString()
-                                },
-                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
-                            )
-                        }
-                    }
-                }
-            }
 
             // Nájemci Table Section (Název | Předáno | Vráceno | Kontejner) + Active Tenant Verification
             Card(
@@ -1901,6 +1781,125 @@ fun KojeDetailScreen(
                 }
             }
 
+            // Mapa areálu Coordinates & Container Dimensions (placed at the very bottom of the card)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = "Mapa areálu (měřítko osy $MAPA_GRID_STEP)",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "Souřadnice X, Y a rozměr kontejneru X × Y",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                val oldW = mapaSirkaText
+                                mapaSirkaText = mapaVyskaText
+                                mapaVyskaText = oldW
+                            },
+                            modifier = Modifier.testTag("koje_map_rotate_size_button")
+                        ) {
+                            Icon(Icons.Default.ScreenRotationAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text("Otočit X↔Y")
+                        }
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = mapaXText,
+                            onValueChange = { v -> mapaXText = v.filter { it.isDigit() } },
+                            label = { Text("Souřadnice X") },
+                            placeholder = { Text("např. 600") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_x_input")
+                        )
+                        OutlinedTextField(
+                            value = mapaYText,
+                            onValueChange = { v -> mapaYText = v.filter { it.isDigit() } },
+                            label = { Text("Souřadnice Y") },
+                            placeholder = { Text("např. 1000") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_y_input")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = mapaSirkaText,
+                            onValueChange = { v -> mapaSirkaText = v.filter { it.isDigit() } },
+                            label = { Text("Velikost X (šířka)") },
+                            placeholder = { Text("400") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_sirka_input")
+                        )
+                        OutlinedTextField(
+                            value = mapaVyskaText,
+                            onValueChange = { v -> mapaVyskaText = v.filter { it.isDigit() } },
+                            label = { Text("Velikost Y (výška)") },
+                            placeholder = { Text("200") },
+                            singleLine = true,
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("koje_mapa_vyska_input")
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        listOf(
+                            "S 200×200" to (200 to 200),
+                            "M 400×200" to (400 to 200),
+                            "L 600×200" to (600 to 200),
+                            "XL 200×600" to (200 to 600)
+                        ).forEach { (label, dims) ->
+                            FilterChip(
+                                selected = mapaSirkaText == dims.first.toString() && mapaVyskaText == dims.second.toString(),
+                                onClick = {
+                                    mapaSirkaText = dims.first.toString()
+                                    mapaVyskaText = dims.second.toString()
+                                },
+                                label = { Text(label, style = MaterialTheme.typography.labelSmall) }
+                            )
+                        }
+                    }
+                }
+            }
+
             if (!saveErrorMessage.isNullOrBlank()) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1926,8 +1925,6 @@ fun KojeDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
             Button(
                 onClick = { saveKojeAction() },
                 enabled = !isSaving && !isProcessingPhoto,
@@ -1952,7 +1949,7 @@ fun KojeDetailScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(30.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }

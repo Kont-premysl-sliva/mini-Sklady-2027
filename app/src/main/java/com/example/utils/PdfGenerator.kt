@@ -26,10 +26,10 @@ import java.io.FileOutputStream
 object PdfGenerator {
     private const val PAGE_WIDTH = 595
     private const val PAGE_HEIGHT = 842
-    private const val MARGIN_X = 40f
-    private const val CONTENT_WIDTH = PAGE_WIDTH - 2 * MARGIN_X // 515f
-    private const val BODY_INDENT_X = MARGIN_X + 18f
-    private const val BODY_INDENT_WIDTH = PAGE_WIDTH - BODY_INDENT_X - MARGIN_X
+    private const val MARGIN_X = 34f
+    private const val CONTENT_WIDTH = PAGE_WIDTH - 2 * MARGIN_X // 527f
+    private const val BODY_INDENT_X = MARGIN_X + 16f
+    private const val BODY_INDENT_WIDTH = PAGE_WIDTH - BODY_INDENT_X - MARGIN_X // 511f
 
     data class ContractLayoutMetrics(
         val qrTop: Int,
@@ -39,31 +39,90 @@ object PdfGenerator {
         val page2StartY: Float,
         val page2LineHeight: Float,
         val sigMinTop: Float,
-        val sigMaxTop: Float
+        val sigMaxTop: Float,
+        val page1BottomY: Float = PAGE_HEIGHT - 46f,
+        val page2BottomY: Float = PAGE_HEIGHT - 46f
+    )
+
+    data class PageSpacing(
+        val lineHeight: Float,
+        val paragraphGap: Float,
+        val sectionGapBefore: Float,
+        val sectionGapAfter: Float,
+        val partiesGapAfter: Float,
+        val tableGapBefore: Float,
+        val tableGapAfter: Float,
+        val signatureTopGap: Float
+    )
+
+    private sealed class FlowItem {
+        data class Heading(val text: String) : FlowItem()
+        data class Paragraph(val numberPrefix: String, val text: String) : FlowItem()
+        object RentTable : FlowItem()
+    }
+
+    private sealed class PlacedElement {
+        data class Heading(val text: String) : PlacedElement()
+        data class ParagraphSlice(
+            val numberPrefix: String?,
+            val lines: List<WrappedLine>,
+            val isEndOfParagraph: Boolean
+        ) : PlacedElement()
+        object RentTable : PlacedElement()
+    }
+
+    private data class WrappedLine(
+        val text: String,
+        val isLastOfSubParagraph: Boolean
+    )
+
+    data class SolvedContractLayout(
+        val bodyFontSize: Float,
+        val titleFontSize: Float,
+        val subtitleBoldFontSize: Float,
+        val subtitleFontSize: Float,
+        val headingFontSize: Float,
+        val tableFontSize: Float,
+        val smallFontSize: Float,
+        val page1Spacing: PageSpacing,
+        val page2Spacing: PageSpacing,
+        val measuredPage1EndY: Float,
+        val measuredPage2EndY: Float
+    )
+
+    private data class PaginatedContract(
+        val page1Elements: List<PlacedElement>,
+        val page2Elements: List<PlacedElement>,
+        val page1EndY: Float,
+        val page2EndY: Float
     )
 
     fun computeLayoutMetrics(includeLetterhead: Boolean): ContractLayoutMetrics =
         if (includeLetterhead) {
             ContractLayoutMetrics(
-                qrTop = 74,
-                qrSize = 68,
-                page1StartY = 92f,
-                page1LineHeight = 10.1f,
+                qrTop = 72,
+                qrSize = 66,
+                page1StartY = 90f,
+                page1LineHeight = 13.4f,
                 page2StartY = 54f,
-                page2LineHeight = 10.0f,
-                sigMinTop = PAGE_HEIGHT - 152f, // 690f -> ends safely above Page 2 navy footer (~808f)
-                sigMaxTop = PAGE_HEIGHT - 122f  // 720f
+                page2LineHeight = 13.4f,
+                sigMinTop = PAGE_HEIGHT - 134f, // 708f -> ends safely above Page 2 navy footer (~808f)
+                sigMaxTop = PAGE_HEIGHT - 106f, // 736f -> +56f = 792f < 808f
+                page1BottomY = PAGE_HEIGHT - 46f, // 796f (navy footer starts ~808f)
+                page2BottomY = PAGE_HEIGHT - 48f  // 794f (matches sigMaxTop + 58f)
             )
         } else {
             ContractLayoutMetrics(
-                qrTop = 30,
-                qrSize = 74,
-                page1StartY = 54f,
-                page1LineHeight = 10.6f,
-                page2StartY = 44f,
-                page2LineHeight = 10.6f,
-                sigMinTop = PAGE_HEIGHT - 135f,
-                sigMaxTop = PAGE_HEIGHT - 105f
+                qrTop = 26,
+                qrSize = 70,
+                page1StartY = 46f,
+                page1LineHeight = 13.8f,
+                page2StartY = 42f,
+                page2LineHeight = 13.8f,
+                sigMinTop = PAGE_HEIGHT - 120f,
+                sigMaxTop = PAGE_HEIGHT - 92f,  // 750f -> +56f = 806f
+                page1BottomY = PAGE_HEIGHT - 32f, // 810f
+                page2BottomY = PAGE_HEIGHT - 34f  // 808f (matches sigMaxTop + 58f)
             )
         }
 
@@ -168,6 +227,552 @@ object PdfGenerator {
         }
     }
 
+    private fun buildFlowItems(
+        data: RentalContractData,
+        tpl: EditableContractTemplate
+    ): List<FlowItem> = buildList {
+        add(FlowItem.Heading(tpl.article1Title))
+        add(FlowItem.Paragraph("1.", tpl.article1P1))
+        add(FlowItem.Paragraph("2.", tpl.renderArticle1P2(data.cipPocetKs)))
+
+        add(FlowItem.Heading(tpl.article2Title))
+        add(FlowItem.Paragraph("1.", tpl.article2P1))
+        add(FlowItem.RentTable)
+        add(FlowItem.Paragraph("2.", tpl.renderArticle2P2(data.kauce)))
+
+        add(FlowItem.Heading(tpl.article3Title))
+        tpl.article3Paragraphs.forEachIndexed { idx, p -> add(FlowItem.Paragraph("${idx + 1}.", p)) }
+
+        add(FlowItem.Heading(tpl.article4Title))
+        tpl.article4Paragraphs.forEachIndexed { idx, p -> add(FlowItem.Paragraph("${idx + 1}.", p)) }
+
+        add(FlowItem.Heading(tpl.article5Title))
+        tpl.article5Paragraphs.forEachIndexed { idx, p -> add(FlowItem.Paragraph("${idx + 1}.", p)) }
+
+        add(FlowItem.Heading(tpl.article6Title))
+        tpl.article6Paragraphs.forEachIndexed { idx, p -> add(FlowItem.Paragraph("${idx + 1}.", p)) }
+    }
+
+    private fun wrapParagraphDetailed(text: String, bodyPaint: Paint): List<WrappedLine> {
+        val out = mutableListOf<WrappedLine>()
+        for (sub in text.split('\n')) {
+            val wrapped = RentalContractTemplate.wrapLines(sub, BODY_INDENT_WIDTH, bodyPaint::measureText)
+            if (wrapped.isEmpty()) {
+                out.add(WrappedLine("", isLastOfSubParagraph = true))
+            } else {
+                wrapped.forEachIndexed { idx, ln ->
+                    out.add(WrappedLine(ln, isLastOfSubParagraph = idx == wrapped.lastIndex))
+                }
+            }
+        }
+        return out
+    }
+
+    private fun measurePage1HeaderAndPartiesEndY(
+        data: RentalContractData,
+        contractTemplate: EditableContractTemplate,
+        metrics: ContractLayoutMetrics,
+        bodySize: Float,
+        sp: PageSpacing,
+        bodyPaint: Paint,
+        bodyBoldPaint: Paint
+    ): Float {
+        var y1 = metrics.page1StartY
+        y1 += bodySize * 1.56f // title -> subtitle
+        y1 += bodySize * 1.20f // subtitle -> law
+        y1 += bodySize * 1.95f // law -> parties
+
+        val partyLineH = sp.lineHeight.coerceAtMost(bodySize * 1.32f)
+        var yLeft = y1 + partyLineH
+        contractTemplate.landlordLines.forEach { line ->
+            yLeft += if (line.isBlank()) bodySize * 0.50f else partyLineH
+        }
+
+        val qrLeftF = PAGE_WIDTH - MARGIN_X - metrics.qrSize
+        val rightWidth = (qrLeftF - 285f - 8f).coerceAtLeast(180f)
+        var yRight = y1 + partyLineH
+        if (data.najemceJmeno.isNotBlank()) {
+            yRight += RentalContractTemplate.wrapLines(data.najemceJmeno, rightWidth, bodyBoldPaint::measureText).size * partyLineH
+        } else {
+            yRight += partyLineH
+        }
+        if (data.najemceAdresa.isNotBlank()) {
+            yRight += RentalContractTemplate.wrapLines(data.najemceAdresa, rightWidth, bodyPaint::measureText).size * partyLineH
+        } else {
+            yRight += partyLineH * 1.5f
+        }
+        yRight = maxOf(yRight, y1 + partyLineH * 4.1f)
+        yRight += partyLineH * 4f // IČ, Mobil, Mail, ČIP
+
+        return maxOf(yLeft, yRight) + sp.partiesGapAfter
+    }
+
+    private fun paginateFlow(
+        data: RentalContractData,
+        contractTemplate: EditableContractTemplate,
+        metrics: ContractLayoutMetrics,
+        bodySize: Float,
+        sp: PageSpacing,
+        bodyPaint: Paint,
+        bodyBoldPaint: Paint,
+        page1CapY: Float = metrics.page1BottomY
+    ): PaginatedContract {
+        val items = buildFlowItems(data, contractTemplate)
+        val p1 = mutableListOf<PlacedElement>()
+        val p2 = mutableListOf<PlacedElement>()
+
+        var onPage1 = true
+        var y1 = measurePage1HeaderAndPartiesEndY(data, contractTemplate, metrics, bodySize, sp, bodyPaint, bodyBoldPaint)
+        var y2 = metrics.page2StartY
+        val headerH = bodySize * 2.7f
+        val rowH = bodySize * 2.1f
+
+        fun switchToPage2() {
+            onPage1 = false
+        }
+
+        var idx = 0
+        while (idx < items.size) {
+            when (val item = items[idx]) {
+                is FlowItem.Heading -> {
+                    val gapBefore = if (onPage1 && p1.isNotEmpty()) sp.sectionGapBefore else if (!onPage1 && p2.isNotEmpty()) sp.sectionGapBefore else 0f
+                    // Keep heading with at least 2 lines of the following paragraph (avoid orphan heading at bottom of Page 1)
+                    val nextItem = items.getOrNull(idx + 1)
+                    val minFollowingHeight = when (nextItem) {
+                        is FlowItem.Paragraph -> {
+                            val lines = wrapParagraphDetailed(nextItem.text, bodyPaint)
+                            minOf(2, lines.size) * sp.lineHeight
+                        }
+                        is FlowItem.RentTable -> sp.tableGapBefore + headerH + rowH
+                        else -> 0f
+                    }
+                    if (onPage1 && y1 + gapBefore + sp.sectionGapAfter + minFollowingHeight > page1CapY) {
+                        switchToPage2()
+                    }
+                    if (onPage1) {
+                        if (p1.isNotEmpty()) y1 += sp.sectionGapBefore
+                        p1.add(PlacedElement.Heading(item.text))
+                        y1 += sp.sectionGapAfter
+                    } else {
+                        if (p2.isNotEmpty()) y2 += sp.sectionGapBefore
+                        p2.add(PlacedElement.Heading(item.text))
+                        y2 += sp.sectionGapAfter
+                    }
+                }
+
+                is FlowItem.RentTable -> {
+                    val needed = sp.tableGapBefore + headerH + rowH + sp.tableGapAfter
+                    if (onPage1 && y1 + needed > page1CapY) {
+                        switchToPage2()
+                    }
+                    if (onPage1) {
+                        p1.add(PlacedElement.RentTable)
+                        y1 += needed
+                    } else {
+                        p2.add(PlacedElement.RentTable)
+                        y2 += needed
+                    }
+                }
+
+                is FlowItem.Paragraph -> {
+                    val lines = wrapParagraphDetailed(item.text, bodyPaint)
+                    if (!onPage1) {
+                        p2.add(PlacedElement.ParagraphSlice(item.numberPrefix, lines, isEndOfParagraph = true))
+                        y2 += lines.size * sp.lineHeight + sp.paragraphGap
+                    } else {
+                        val fullHeight = lines.size * sp.lineHeight
+                        if (y1 + fullHeight <= page1CapY) {
+                            p1.add(PlacedElement.ParagraphSlice(item.numberPrefix, lines, isEndOfParagraph = true))
+                            y1 += fullHeight + sp.paragraphGap
+                        } else {
+                            // How many lines fit on Page 1? Avoid 1-line widows/orphans when splitting.
+                            val avail = page1CapY - y1
+                            val fittingLines = (avail / sp.lineHeight).toInt()
+                            val remainingLines = lines.size - fittingLines
+                            if (fittingLines >= 2 && remainingLines >= 2) {
+                                p1.add(
+                                    PlacedElement.ParagraphSlice(
+                                        numberPrefix = item.numberPrefix,
+                                        lines = lines.subList(0, fittingLines),
+                                        isEndOfParagraph = false
+                                    )
+                                )
+                                y1 += fittingLines * sp.lineHeight
+                                switchToPage2()
+                                p2.add(
+                                    PlacedElement.ParagraphSlice(
+                                        numberPrefix = null,
+                                        lines = lines.subList(fittingLines, lines.size),
+                                        isEndOfParagraph = true
+                                    )
+                                )
+                                y2 += remainingLines * sp.lineHeight + sp.paragraphGap
+                            } else {
+                                switchToPage2()
+                                p2.add(PlacedElement.ParagraphSlice(item.numberPrefix, lines, isEndOfParagraph = true))
+                                y2 += lines.size * sp.lineHeight + sp.paragraphGap
+                            }
+                        }
+                    }
+                }
+            }
+            idx++
+        }
+
+        val finalP1End = if (p1.lastOrNull() is PlacedElement.ParagraphSlice && (p1.last() as PlacedElement.ParagraphSlice).isEndOfParagraph) {
+            y1 - sp.paragraphGap
+        } else {
+            y1
+        }
+        val finalP2End = measurePage2ElementsEndY(data, p2, metrics, bodySize, sp)
+        return PaginatedContract(p1, p2, finalP1End, finalP2End)
+    }
+
+    private fun measurePage1ElementsEndY(
+        data: RentalContractData,
+        contractTemplate: EditableContractTemplate,
+        elements: List<PlacedElement>,
+        metrics: ContractLayoutMetrics,
+        bodySize: Float,
+        sp: PageSpacing,
+        bodyPaint: Paint,
+        bodyBoldPaint: Paint
+    ): Float {
+        var y = measurePage1HeaderAndPartiesEndY(data, contractTemplate, metrics, bodySize, sp, bodyPaint, bodyBoldPaint)
+        val headerH = bodySize * 2.7f
+        val rowH = bodySize * 2.1f
+        elements.forEachIndexed { idx, el ->
+            when (el) {
+                is PlacedElement.Heading -> {
+                    if (idx > 0) y += sp.sectionGapBefore
+                    y += sp.sectionGapAfter
+                }
+                is PlacedElement.RentTable -> {
+                    y += sp.tableGapBefore + headerH + rowH + sp.tableGapAfter
+                }
+                is PlacedElement.ParagraphSlice -> {
+                    y += el.lines.size * sp.lineHeight
+                    if (el.isEndOfParagraph && idx < elements.lastIndex) {
+                        y += sp.paragraphGap
+                    }
+                }
+            }
+        }
+        return y
+    }
+
+    private fun measurePage2ElementsEndY(
+        data: RentalContractData,
+        elements: List<PlacedElement>,
+        metrics: ContractLayoutMetrics,
+        bodySize: Float,
+        sp: PageSpacing
+    ): Float {
+        var y = metrics.page2StartY
+        val headerH = bodySize * 2.7f
+        val rowH = bodySize * 2.1f
+        elements.forEachIndexed { idx, el ->
+            when (el) {
+                is PlacedElement.Heading -> {
+                    if (idx > 0) y += sp.sectionGapBefore
+                    y += sp.sectionGapAfter
+                }
+                is PlacedElement.RentTable -> {
+                    y += sp.tableGapBefore + headerH + rowH + sp.tableGapAfter
+                }
+                is PlacedElement.ParagraphSlice -> {
+                    y += el.lines.size * sp.lineHeight
+                    if (el.isEndOfParagraph && idx < elements.lastIndex) {
+                        y += sp.paragraphGap
+                    }
+                }
+            }
+        }
+        val sigTop = y + sp.signatureTopGap
+        val sigLineY = sigTop + 44f
+        val extraLine = if (data.smsCode.isNotBlank()) 14f else 13f
+        return sigLineY + extraLine
+    }
+
+    /**
+     * Finds the largest unified body font size where all 6 articles + signatures flow
+     * strictly across 2 pages inside safe margins, then smoothly expands per-page spacing
+     * so BOTH sheets are filled evenly from top to bottom with no blank white areas.
+     */
+    fun solveContractLayout(
+        data: RentalContractData,
+        contractTemplate: EditableContractTemplate,
+        includeLetterhead: Boolean
+    ): SolvedContractLayout = solveContractLayoutInternal(data, contractTemplate, includeLetterhead).first
+
+    private fun solveContractLayoutInternal(
+        data: RentalContractData,
+        contractTemplate: EditableContractTemplate,
+        includeLetterhead: Boolean
+    ): Pair<SolvedContractLayout, PaginatedContract> {
+        val metrics = computeLayoutMetrics(includeLetterhead)
+        val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+        }
+        val bodyBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        }
+
+        val maxCandidate = if (includeLetterhead) 13.6f else 14.0f
+        val minCandidate = 7.6f
+        var chosenBody = minCandidate
+        var chosenPaginated: PaginatedContract? = null
+        var candidate = maxCandidate
+
+        while (candidate >= minCandidate - 0.001f) {
+            val baseSp = baseSpacingForFont(candidate)
+            bodyPaint.textSize = candidate
+            bodyBoldPaint.textSize = candidate
+            val pag = paginateFlow(data, contractTemplate, metrics, candidate, baseSp, bodyPaint, bodyBoldPaint)
+            if (pag.page1EndY <= metrics.page1BottomY && pag.page2EndY <= metrics.page2BottomY) {
+                chosenBody = candidate
+                chosenPaginated = pag
+                break
+            }
+            candidate -= 0.1f
+        }
+
+        bodyPaint.textSize = chosenBody
+        bodyBoldPaint.textSize = chosenBody
+        val chosenBaseSp = baseSpacingForFont(chosenBody)
+        var paginated = chosenPaginated ?: paginateFlow(
+            data, contractTemplate, metrics, chosenBody, chosenBaseSp, bodyPaint, bodyBoldPaint
+        )
+
+        // If greedy Page 1 packing left Page 2 shorter than Page 1, find the Page 1 cap
+        // that best balances both pages so neither sheet has blank white space after spacing expansion.
+        val p1Avail = (metrics.page1BottomY - metrics.page1StartY).coerceAtLeast(1f)
+        val p2Avail = (metrics.page2BottomY - metrics.page2StartY).coerceAtLeast(1f)
+        fun balanceScore(pag: PaginatedContract): Float {
+            val f1 = (pag.page1EndY - metrics.page1StartY) / p1Avail
+            val f2 = (pag.page2EndY - metrics.page2StartY) / p2Avail
+            return minOf(f1, f2) - kotlin.math.abs(f1 - f2) * 0.35f
+        }
+        val initialF1 = (paginated.page1EndY - metrics.page1StartY) / p1Avail
+        val initialF2 = (paginated.page2EndY - metrics.page2StartY) / p2Avail
+        if (initialF1 - initialF2 > 0.03f) {
+            var bestPag = paginated
+            var bestScore = balanceScore(paginated)
+            val minCap = metrics.page1StartY + p1Avail * 0.60f
+            var cap = metrics.page1BottomY - chosenBaseSp.lineHeight * 0.5f
+            while (cap >= minCap) {
+                val candPag = paginateFlow(
+                    data, contractTemplate, metrics, chosenBody, chosenBaseSp, bodyPaint, bodyBoldPaint, page1CapY = cap
+                )
+                if (candPag.page1EndY <= metrics.page1BottomY && candPag.page2EndY <= metrics.page2BottomY) {
+                    val s = balanceScore(candPag)
+                    if (s > bestScore) {
+                        bestScore = s
+                        bestPag = candPag
+                    }
+                }
+                cap -= chosenBaseSp.lineHeight * 0.5f
+            }
+            paginated = bestPag
+        }
+
+        val p1Spacing = expandSpacingToFillPage(
+            bodySize = chosenBody,
+            targetBottomY = metrics.page1BottomY - 3f,
+            maxBottomY = metrics.page1BottomY,
+            isPage2 = false
+        ) { sp ->
+            measurePage1ElementsEndY(data, contractTemplate, paginated.page1Elements, metrics, chosenBody, sp, bodyPaint, bodyBoldPaint)
+        }
+
+        val p2Spacing = expandSpacingToFillPage(
+            bodySize = chosenBody,
+            targetBottomY = metrics.page2BottomY - 3f,
+            maxBottomY = metrics.page2BottomY,
+            isPage2 = true
+        ) { sp ->
+            measurePage2ElementsEndY(data, paginated.page2Elements, metrics, chosenBody, sp)
+        }
+
+        val finalP1End = measurePage1ElementsEndY(data, contractTemplate, paginated.page1Elements, metrics, chosenBody, p1Spacing, bodyPaint, bodyBoldPaint)
+        val finalP2End = measurePage2ElementsEndY(data, paginated.page2Elements, metrics, chosenBody, p2Spacing)
+
+        val solved = SolvedContractLayout(
+            bodyFontSize = chosenBody,
+            titleFontSize = (chosenBody * 1.58f).coerceIn(15.0f, 19.6f),
+            subtitleBoldFontSize = (chosenBody * 1.00f).coerceIn(9.4f, 12.2f),
+            subtitleFontSize = (chosenBody * 0.95f).coerceIn(8.8f, 11.6f),
+            headingFontSize = (chosenBody * 1.09f).coerceIn(10.0f, 13.4f),
+            tableFontSize = (chosenBody * 0.93f).coerceIn(8.6f, 11.4f),
+            smallFontSize = (chosenBody * 0.76f).coerceIn(7.4f, 9.0f),
+            page1Spacing = p1Spacing,
+            page2Spacing = p2Spacing,
+            measuredPage1EndY = finalP1End,
+            measuredPage2EndY = finalP2End
+        )
+        return solved to paginated
+    }
+
+    private fun baseSpacingForFont(bodySize: Float): PageSpacing = PageSpacing(
+        lineHeight = bodySize * 1.20f,
+        paragraphGap = bodySize * 0.28f,
+        sectionGapBefore = bodySize * 0.78f,
+        sectionGapAfter = bodySize * 1.38f,
+        partiesGapAfter = bodySize * 1.05f,
+        tableGapBefore = bodySize * 0.35f,
+        tableGapAfter = bodySize * 1.15f,
+        signatureTopGap = 20f
+    )
+
+    private fun expandSpacingToFillPage(
+        bodySize: Float,
+        targetBottomY: Float,
+        maxBottomY: Float,
+        isPage2: Boolean,
+        measureEndY: (PageSpacing) -> Float
+    ): PageSpacing {
+        val base = baseSpacingForFont(bodySize)
+        val baseEnd = measureEndY(base)
+        if (baseEnd >= targetBottomY) return base
+
+        fun spacingAt(t: Float): PageSpacing {
+            val maxLineHeight = bodySize * 1.44f
+            val maxParaGap = bodySize * 0.72f
+            val maxSecBefore = bodySize * 1.65f
+            val maxSecAfter = bodySize * 1.68f
+            val maxPartiesGap = bodySize * 1.80f
+            val maxTableBefore = bodySize * 0.88f
+            val maxTableAfter = bodySize * 1.65f
+            val maxSigGap = if (isPage2) 46f else 20f
+            return PageSpacing(
+                lineHeight = base.lineHeight + (maxLineHeight - base.lineHeight) * t,
+                paragraphGap = base.paragraphGap + (maxParaGap - base.paragraphGap) * t,
+                sectionGapBefore = base.sectionGapBefore + (maxSecBefore - base.sectionGapBefore) * t,
+                sectionGapAfter = base.sectionGapAfter + (maxSecAfter - base.sectionGapAfter) * t,
+                partiesGapAfter = base.partiesGapAfter + (maxPartiesGap - base.partiesGapAfter) * t,
+                tableGapBefore = base.tableGapBefore + (maxTableBefore - base.tableGapBefore) * t,
+                tableGapAfter = base.tableGapAfter + (maxTableAfter - base.tableGapAfter) * t,
+                signatureTopGap = base.signatureTopGap + (maxSigGap - base.signatureTopGap) * t
+            )
+        }
+
+        var lo = 0f
+        var hi = 1f
+        var best = base
+        repeat(16) {
+            val mid = (lo + hi) * 0.5f
+            val sp = spacingAt(mid)
+            val endY = measureEndY(sp)
+            if (endY <= maxBottomY) {
+                best = sp
+                lo = mid
+            } else {
+                hi = mid
+            }
+        }
+        return best
+    }
+
+    private fun drawRentTable(
+        canvas: android.graphics.Canvas,
+        data: RentalContractData,
+        tableTop: Float,
+        bodySize: Float,
+        tableHeaderPaint: Paint,
+        tableValuePaint: Paint,
+        borderPaint: Paint
+    ): Float {
+        val colWidths = floatArrayOf(84f, 132f, 120f, CONTENT_WIDTH - 336f)
+        val headerH = bodySize * 2.7f
+        val rowH = bodySize * 2.1f
+        val tableLeft = MARGIN_X
+        canvas.drawRect(tableLeft, tableTop, tableLeft + CONTENT_WIDTH, tableTop + headerH + rowH, borderPaint)
+        canvas.drawLine(tableLeft, tableTop + headerH, tableLeft + CONTENT_WIDTH, tableTop + headerH, borderPaint)
+
+        var colX = tableLeft
+        for (i in 0 until colWidths.size - 1) {
+            colX += colWidths[i]
+            canvas.drawLine(colX, tableTop, colX, tableTop + headerH + rowH, borderPaint)
+        }
+
+        val headers = listOf(
+            listOf("Velikost", "kontejneru"),
+            listOf("Doba nájmu", "(od – do)"),
+            listOf("Označení kontejneru"),
+            listOf("Cena nájmu za sjednanou dobu", "nájmu celkem (vč. DPH)")
+        )
+        val rowValues = listOf(
+            data.velikostKontejneru,
+            data.dobaNajmu,
+            data.oznaceniKontejneru,
+            if (data.cenaNajmu.contains("měsíc", ignoreCase = true)) data.cenaNajmu else "${data.cenaNajmu} za měsíc"
+        )
+        var curColX = tableLeft
+        for (i in colWidths.indices) {
+            val midX = curColX + colWidths[i] / 2f
+            val hdrLines = headers[i]
+            if (hdrLines.size == 1) {
+                canvas.drawText(hdrLines[0], midX, tableTop + headerH * 0.62f, tableHeaderPaint)
+            } else {
+                canvas.drawText(hdrLines[0], midX, tableTop + headerH * 0.42f, tableHeaderPaint)
+                canvas.drawText(hdrLines[1], midX, tableTop + headerH * 0.82f, tableHeaderPaint)
+            }
+            val valText = rowValues[i]
+            val fitted = fitSingleLine(valText, colWidths[i] - 8f, tableValuePaint)
+            canvas.drawText(fitted, midX, tableTop + headerH + rowH * 0.67f, tableValuePaint)
+            curColX += colWidths[i]
+        }
+        return tableTop + headerH + rowH
+    }
+
+    private fun drawPlacedElements(
+        canvas: android.graphics.Canvas,
+        elements: List<PlacedElement>,
+        startY: Float,
+        centerX: Float,
+        data: RentalContractData,
+        bodySize: Float,
+        sp: PageSpacing,
+        headingPaint: Paint,
+        bodyPaint: Paint,
+        tableHeaderPaint: Paint,
+        tableValuePaint: Paint,
+        borderPaint: Paint
+    ): Float {
+        var y = startY
+        elements.forEachIndexed { idx, el ->
+            when (el) {
+                is PlacedElement.Heading -> {
+                    if (idx > 0) y += sp.sectionGapBefore
+                    canvas.drawText(el.text, centerX, y, headingPaint)
+                    y += sp.sectionGapAfter
+                }
+                is PlacedElement.RentTable -> {
+                    y += sp.tableGapBefore
+                    y = drawRentTable(canvas, data, y, bodySize, tableHeaderPaint, tableValuePaint, borderPaint)
+                    y += sp.tableGapAfter
+                }
+                is PlacedElement.ParagraphSlice -> {
+                    if (!el.numberPrefix.isNullOrBlank()) {
+                        canvas.drawText(el.numberPrefix, MARGIN_X + 1f, y, bodyPaint)
+                    }
+                    el.lines.forEach { ln ->
+                        if (!ln.isLastOfSubParagraph) {
+                            drawJustifiedLine(canvas, ln.text, BODY_INDENT_X, y, BODY_INDENT_WIDTH, bodyPaint)
+                        } else {
+                            canvas.drawText(ln.text, BODY_INDENT_X, y, bodyPaint)
+                        }
+                        y += sp.lineHeight
+                    }
+                    if (el.isEndOfParagraph && idx < elements.lastIndex) {
+                        y += sp.paragraphGap
+                    }
+                }
+            }
+        }
+        return y
+    }
+
     fun generateRentalContractPdf(
         context: Context,
         data: RentalContractData,
@@ -184,57 +789,67 @@ object PdfGenerator {
     ) {
         val doc = PdfDocument()
         val metrics = computeLayoutMetrics(includeLetterhead)
+        val (solved, paginated) = solveContractLayoutInternal(data, contractTemplate, includeLetterhead)
+        val bodySize = solved.bodyFontSize
+        val sp1 = solved.page1Spacing
+        val sp2 = solved.page2Spacing
 
         val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 15.2f
+            textSize = solved.titleFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val subtitleBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 9.3f
+            textSize = solved.subtitleBoldFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val subtitlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.9f
+            textSize = solved.subtitleFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
         }
         val headingPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 9.6f
+            textSize = solved.headingFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.3f
+            textSize = bodySize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         val bodyBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 8.3f
+            textSize = bodySize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
         }
         val smallCenterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 7.2f
+            textSize = solved.smallFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textAlign = Paint.Align.CENTER
         }
         val tableHeaderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 7.9f
+            textSize = solved.tableFontSize
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            textAlign = Paint.Align.CENTER
+        }
+        val tableValuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.BLACK
+            textSize = solved.tableFontSize
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textAlign = Paint.Align.CENTER
         }
         val borderPaint = Paint().apply {
             color = Color.BLACK
             style = Paint.Style.STROKE
-            strokeWidth = 0.8f
+            strokeWidth = 0.85f
         }
 
         // ==================== PAGE 1 ====================
@@ -260,155 +875,76 @@ object PdfGenerator {
         }.getOrNull()
         if (qrBitmap != null) {
             c1.drawBitmap(qrBitmap, null, Rect(qrLeft, qrTop, qrLeft + qrSize, qrTop + qrSize), null)
-            c1.drawText("vratná kauce", qrLeft + qrSize / 2f, (qrTop + qrSize + 8).toFloat(), smallCenterPaint)
-            c1.drawText("ČSOB 5 tis. Kč", qrLeft + qrSize / 2f, (qrTop + qrSize + 17).toFloat(), smallCenterPaint)
+            c1.drawText("vratná kauce", qrLeft + qrSize / 2f, (qrTop + qrSize + 9).toFloat(), smallCenterPaint)
+            c1.drawText("ČSOB 5 tis. Kč", qrLeft + qrSize / 2f, (qrTop + qrSize + 18).toFloat(), smallCenterPaint)
         }
 
         var y1 = metrics.page1StartY
-        c1.drawText(contractTemplate.headerTitle, centerX - 18f, y1, titlePaint)
-        y1 += 14f
-        c1.drawText(contractTemplate.headerSubtitle, centerX - 18f, y1, subtitleBoldPaint)
-        y1 += 11f
-        c1.drawText(contractTemplate.headerLaw, centerX - 18f, y1, subtitlePaint)
-        y1 += 20f
+        val headerCenterX = (MARGIN_X + (qrLeft - 8f)) / 2f
+        val headerMaxWidth = (qrLeft - MARGIN_X - 10f).coerceAtLeast(320f)
+        c1.drawText(fitSingleLine(contractTemplate.headerTitle, headerMaxWidth, titlePaint), headerCenterX, y1, titlePaint)
+        y1 += bodySize * 1.56f
+        c1.drawText(fitSingleLine(contractTemplate.headerSubtitle, headerMaxWidth, subtitleBoldPaint), headerCenterX, y1, subtitleBoldPaint)
+        y1 += bodySize * 1.20f
+        c1.drawText(fitSingleLine(contractTemplate.headerLaw, headerMaxWidth, subtitlePaint), headerCenterX, y1, subtitlePaint)
+        y1 += bodySize * 1.95f
 
         val leftColX = MARGIN_X
         val rightColX = 285f
+        val rightColWidth = (qrLeft.toFloat() - rightColX - 8f).coerceAtLeast(180f)
+        val partyLineH = sp1.lineHeight.coerceAtMost(bodySize * 1.32f)
         var yLeft = y1
         var yRight = y1
 
-        c1.drawText("Pronajímatel:", leftColX, yLeft, bodyPaint); yLeft += 11.5f
+        c1.drawText("Pronajímatel:", leftColX, yLeft, bodyPaint); yLeft += partyLineH
         contractTemplate.landlordLines.forEachIndexed { idx, line ->
             if (line.isBlank()) {
-                yLeft += 4f
+                yLeft += bodySize * 0.50f
             } else {
                 val paint = if (idx == 0) bodyBoldPaint else bodyPaint
                 c1.drawText(line, leftColX, yLeft, paint)
-                yLeft += 10.4f
+                yLeft += partyLineH
             }
         }
 
-        c1.drawText("Nájemce:", rightColX, yRight, bodyPaint); yRight += 11.5f
+        c1.drawText("Nájemce:", rightColX, yRight, bodyPaint); yRight += partyLineH
         if (data.najemceJmeno.isNotBlank()) {
-            RentalContractTemplate.wrapLines(data.najemceJmeno, 200f, bodyBoldPaint::measureText).forEach { ln ->
-                c1.drawText(ln, rightColX, yRight, bodyBoldPaint); yRight += 10.4f
+            RentalContractTemplate.wrapLines(data.najemceJmeno, rightColWidth, bodyBoldPaint::measureText).forEach { ln ->
+                c1.drawText(ln, rightColX, yRight, bodyBoldPaint); yRight += partyLineH
             }
         } else {
-            yRight += 11.5f
+            yRight += partyLineH
         }
         if (data.najemceAdresa.isNotBlank()) {
-            RentalContractTemplate.wrapLines(data.najemceAdresa, 200f, bodyPaint::measureText).forEach { ln ->
-                c1.drawText(ln, rightColX, yRight, bodyPaint); yRight += 10.4f
+            RentalContractTemplate.wrapLines(data.najemceAdresa, rightColWidth, bodyPaint::measureText).forEach { ln ->
+                c1.drawText(ln, rightColX, yRight, bodyPaint); yRight += partyLineH
             }
         } else {
-            yRight += 18f
+            yRight += partyLineH * 1.5f
         }
-        yRight = maxOf(yRight, y1 + 45f)
-        c1.drawText("IČ: ${data.najemceIco}", rightColX, yRight, bodyPaint); yRight += 10.4f
-        c1.drawText("Mobil.: ${data.najemceTelefon}", rightColX, yRight, bodyPaint); yRight += 10.4f
-        c1.drawText("Mail: ${data.najemceEmail}", rightColX, yRight, bodyPaint); yRight += 10.4f
+        yRight = maxOf(yRight, y1 + partyLineH * 4.1f)
+        c1.drawText("IČ: ${data.najemceIco}", rightColX, yRight, bodyPaint); yRight += partyLineH
+        c1.drawText("Mobil.: ${data.najemceTelefon}", rightColX, yRight, bodyPaint); yRight += partyLineH
+        c1.drawText("Mail: ${data.najemceEmail}", rightColX, yRight, bodyPaint); yRight += partyLineH
         val chipLine = if (data.cipCislo.isNotBlank()) "ČIP : ${data.cipCislo}" else "ČIP : ………………………………………"
-        c1.drawText(chipLine, rightColX, yRight, bodyPaint); yRight += 10.4f
+        c1.drawText(chipLine, rightColX, yRight, bodyPaint); yRight += partyLineH
 
-        y1 = maxOf(yLeft, yRight) + 8f
+        y1 = maxOf(yLeft, yRight) + sp1.partiesGapAfter
 
-        // 1. PŘEDMĚT NÁJMU
-        c1.drawText(contractTemplate.article1Title, centerX, y1, headingPaint); y1 += 12f
-        y1 = drawNumberedParagraph(
+        drawPlacedElements(
             canvas = c1,
-            numberPrefix = "1.",
-            text = contractTemplate.article1P1,
+            elements = paginated.page1Elements,
             startY = y1,
-            lineHeight = metrics.page1LineHeight,
-            bodyPaint = bodyPaint
+            centerX = centerX,
+            data = data,
+            bodySize = bodySize,
+            sp = sp1,
+            headingPaint = headingPaint,
+            bodyPaint = bodyPaint,
+            tableHeaderPaint = tableHeaderPaint,
+            tableValuePaint = tableValuePaint,
+            borderPaint = borderPaint
         )
-        y1 = drawNumberedParagraph(
-            canvas = c1,
-            numberPrefix = "2.",
-            text = contractTemplate.renderArticle1P2(data.cipPocetKs),
-            startY = y1,
-            lineHeight = metrics.page1LineHeight,
-            bodyPaint = bodyPaint
-        )
-        y1 += 5f
-
-        // 2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE
-        c1.drawText(contractTemplate.article2Title, centerX, y1, headingPaint); y1 += 12f
-        y1 = drawNumberedParagraph(
-            canvas = c1,
-            numberPrefix = "1.",
-            text = contractTemplate.article2P1,
-            startY = y1,
-            lineHeight = metrics.page1LineHeight,
-            bodyPaint = bodyPaint
-        )
-        y1 += 2f
-
-        val colWidths = floatArrayOf(82f, 128f, 118f, 187f)
-        val headerH = 25f
-        val rowH = 19f
-        val tableLeft = MARGIN_X
-        val tableTop = y1
-        c1.drawRect(tableLeft, tableTop, tableLeft + CONTENT_WIDTH, tableTop + headerH + rowH, borderPaint)
-        c1.drawLine(tableLeft, tableTop + headerH, tableLeft + CONTENT_WIDTH, tableTop + headerH, borderPaint)
-
-        var colX = tableLeft
-        for (i in 0 until colWidths.size - 1) {
-            colX += colWidths[i]
-            c1.drawLine(colX, tableTop, colX, tableTop + headerH + rowH, borderPaint)
-        }
-
-        val headers = listOf(
-            listOf("Velikost", "kontejneru"),
-            listOf("Doba nájmu", "(od – do)"),
-            listOf("Označení kontejneru"),
-            listOf("Cena nájmu za sjednanou dobu", "nájmu celkem (vč. DPH)")
-        )
-        val rowValues = listOf(
-            data.velikostKontejneru,
-            data.dobaNajmu,
-            data.oznaceniKontejneru,
-            if (data.cenaNajmu.contains("měsíc", ignoreCase = true)) data.cenaNajmu else "${data.cenaNajmu} za měsíc"
-        )
-        var curColX = tableLeft
-        for (i in colWidths.indices) {
-            val midX = curColX + colWidths[i] / 2f
-            val hdrLines = headers[i]
-            if (hdrLines.size == 1) {
-                c1.drawText(hdrLines[0], midX, tableTop + 15.5f, tableHeaderPaint)
-            } else {
-                c1.drawText(hdrLines[0], midX, tableTop + 10.5f, tableHeaderPaint)
-                c1.drawText(hdrLines[1], midX, tableTop + 20.5f, tableHeaderPaint)
-            }
-            val valText = rowValues[i]
-            val fitted = fitSingleLine(valText, colWidths[i] - 8f, tableHeaderPaint)
-            c1.drawText(fitted, midX, tableTop + headerH + 13f, tableHeaderPaint)
-            curColX += colWidths[i]
-        }
-
-        y1 = tableTop + headerH + rowH + 10f
-        y1 = drawNumberedParagraph(
-            canvas = c1,
-            numberPrefix = "2.",
-            text = contractTemplate.renderArticle2P2(data.kauce),
-            startY = y1,
-            lineHeight = metrics.page1LineHeight,
-            bodyPaint = bodyPaint
-        )
-        y1 += 5f
-
-        // 3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN
-        c1.drawText(contractTemplate.article3Title, centerX, y1, headingPaint); y1 += 12f
-        contractTemplate.article3Paragraphs.forEachIndexed { idx, pText ->
-            y1 = drawNumberedParagraph(
-                canvas = c1,
-                numberPrefix = "${idx + 1}.",
-                text = pText,
-                startY = y1,
-                lineHeight = metrics.page1LineHeight,
-                bodyPaint = bodyPaint
-            )
-        }
 
         doc.finishPage(page1)
 
@@ -426,60 +962,32 @@ object PdfGenerator {
             }
         }
 
-        var y2 = metrics.page2StartY
+        val y2 = drawPlacedElements(
+            canvas = c2,
+            elements = paginated.page2Elements,
+            startY = metrics.page2StartY,
+            centerX = centerX,
+            data = data,
+            bodySize = bodySize,
+            sp = sp2,
+            headingPaint = headingPaint,
+            bodyPaint = bodyPaint,
+            tableHeaderPaint = tableHeaderPaint,
+            tableValuePaint = tableValuePaint,
+            borderPaint = borderPaint
+        )
 
-        // 4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE
-        c2.drawText(contractTemplate.article4Title, centerX, y2, headingPaint); y2 += 12f
-        contractTemplate.article4Paragraphs.forEachIndexed { idx, pText ->
-            y2 = drawNumberedParagraph(
-                canvas = c2,
-                numberPrefix = "${idx + 1}.",
-                text = pText,
-                startY = y2,
-                lineHeight = metrics.page2LineHeight,
-                bodyPaint = bodyPaint
-            )
-        }
-        y2 += 6f
-
-        // 5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ
-        c2.drawText(contractTemplate.article5Title, centerX, y2, headingPaint); y2 += 12f
-        contractTemplate.article5Paragraphs.forEachIndexed { idx, pText ->
-            y2 = drawNumberedParagraph(
-                canvas = c2,
-                numberPrefix = "${idx + 1}.",
-                text = pText,
-                startY = y2,
-                lineHeight = metrics.page2LineHeight,
-                bodyPaint = bodyPaint
-            )
-        }
-        y2 += 6f
-
-        // 6. ZÁVĚREČNÁ USTANOVENÍ
-        c2.drawText(contractTemplate.article6Title, centerX, y2, headingPaint); y2 += 12f
-        contractTemplate.article6Paragraphs.forEachIndexed { idx, pText ->
-            y2 = drawNumberedParagraph(
-                canvas = c2,
-                numberPrefix = "${idx + 1}.",
-                text = pText,
-                startY = y2,
-                lineHeight = metrics.page2LineHeight,
-                bodyPaint = bodyPaint
-            )
-        }
-
-        val sigSectionTop = maxOf(y2 + 18f, metrics.sigMinTop).coerceAtMost(metrics.sigMaxTop)
+        val sigSectionTop = (y2 + sp2.signatureTopGap).coerceAtMost(metrics.sigMaxTop)
         val sigRightX = 330f
         c2.drawText("V Ostravě dne: ${data.datumPodpisu}", MARGIN_X, sigSectionTop, bodyPaint)
         c2.drawText("V Ostravě dne: ${data.datumPodpisu}", sigRightX, sigSectionTop, bodyPaint)
 
-        val sigLineY = sigSectionTop + 42f
+        val sigLineY = sigSectionTop + 44f
         if (signatureBitmap != null) {
             val destRect = Rect(
                 (MARGIN_X + 52f).toInt(),
                 (sigSectionTop + 6f).toInt(),
-                (MARGIN_X + 202f).toInt(),
+                (MARGIN_X + 206f).toInt(),
                 (sigLineY - 2f).toInt()
             )
             c2.drawBitmap(signatureBitmap, null, destRect, null)
@@ -489,14 +997,14 @@ object PdfGenerator {
             c2.drawText(
                 "Elektronický podpis ověřen SMS kódem: ${data.smsCode}",
                 MARGIN_X + 44f,
-                sigLineY + 11f,
-                Paint(bodyPaint).apply { textSize = 7.2f; color = Color.DKGRAY }
+                sigLineY + 12f,
+                Paint(bodyPaint).apply { textSize = solved.smallFontSize; color = Color.DKGRAY }
             )
         }
 
         val landlordTitle = contractTemplate.landlordLines.firstOrNull()?.takeIf { it.isNotBlank() } ?: "mini SKLADY, s.r.o."
         c2.drawText("Pronajímatel: ………………………………", sigRightX, sigLineY, bodyPaint)
-        c2.drawText(landlordTitle, sigRightX + 62f, sigLineY + 11f, bodyPaint)
+        c2.drawText(landlordTitle, sigRightX + 68f, sigLineY + 12f, bodyPaint)
 
         doc.finishPage(page2)
 
@@ -699,22 +1207,32 @@ object PdfGenerator {
         }
     }
 
-    private fun drawNumberedParagraph(
+    private fun drawJustifiedLine(
         canvas: android.graphics.Canvas,
-        numberPrefix: String,
-        text: String,
-        startY: Float,
-        lineHeight: Float,
-        bodyPaint: Paint
-    ): Float {
-        var y = startY
-        canvas.drawText(numberPrefix, MARGIN_X + 2f, y, bodyPaint)
-        val lines = RentalContractTemplate.wrapLines(text, BODY_INDENT_WIDTH, bodyPaint::measureText)
-        lines.forEach { ln ->
-            canvas.drawText(ln, BODY_INDENT_X, y, bodyPaint)
-            y += lineHeight
+        line: String,
+        startX: Float,
+        y: Float,
+        maxWidth: Float,
+        paint: Paint
+    ) {
+        val words = line.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        if (words.size <= 1) {
+            canvas.drawText(line, startX, y, paint)
+            return
         }
-        return y + 1.5f
+        val wordsWidth = words.sumOf { paint.measureText(it).toDouble() }.toFloat()
+        val extraSpace = maxWidth - wordsWidth
+        // Only justify if natural text already fills at least 65% of line width so spacing stays balanced.
+        if (extraSpace <= 0f || wordsWidth < maxWidth * 0.65f) {
+            canvas.drawText(line, startX, y, paint)
+            return
+        }
+        val gap = extraSpace / (words.size - 1)
+        var x = startX
+        for (i in words.indices) {
+            canvas.drawText(words[i], x, y, paint)
+            x += paint.measureText(words[i]) + gap
+        }
     }
 
     private fun fitSingleLine(text: String, maxWidth: Float, paint: Paint): String {

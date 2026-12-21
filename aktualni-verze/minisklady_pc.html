@@ -1202,8 +1202,10 @@ tbody tr:hover td { background: #f8e8ed; }
 .btn-sm { padding: 4px 9px; font-size: 11.5px; }
 
 /* Forms & Modals */
-.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
-.form-grp { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.form-grp { display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+.form-row > .form-grp { margin-bottom: 0; }
+.m-body > :last-child { margin-bottom: 0; }
 .form-grp label { font-size: 11.5px; font-weight: 800; color: var(--wine-900); text-transform: uppercase; letter-spacing: 0.02em; }
 .form-grp input, .form-grp select, .form-grp textarea {
     padding: 8px 10px;
@@ -1276,8 +1278,8 @@ tbody tr:hover td { background: #f8e8ed; }
 }
 
 .najemci-box {
-    margin-top: 4px;
-    margin-bottom: 12px;
+    margin-top: 0;
+    margin-bottom: 8px;
     border: 1px solid #d1d5db;
     border-radius: 6px;
     overflow: hidden;
@@ -1765,8 +1767,8 @@ tbody tr:hover td { background: #f8e8ed; }
     pointer-events: none;
 }
 .mapa-form-box {
-    margin-top: 4px;
-    margin-bottom: 12px;
+    margin-top: 0;
+    margin-bottom: 8px;
     padding: 10px 12px;
     border: 1px solid #d1d5db;
     border-radius: 6px;
@@ -1829,13 +1831,14 @@ tbody tr:hover td { background: #f8e8ed; }
     border-radius: 6px;
     width: 100%;
     max-width: 210mm;
+    height: 297mm;
     min-height: 297mm;
     padding: 0;
     box-sizing: border-box;
     box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
     font-family: Arial, Helvetica, sans-serif;
-    font-size: 9pt;
-    line-height: 1.22;
+    font-size: var(--cnt-font, 10pt);
+    line-height: var(--cnt-lh, 1.32);
     position: relative;
     overflow: hidden;
 }
@@ -1860,79 +1863,82 @@ tbody tr:hover td { background: #f8e8ed; }
 .contract-page-inner {
     position: relative;
     z-index: 1;
-    padding: 11mm 13mm;
+    height: 100%;
+    padding: 11mm 12mm 11mm 12mm;
     box-sizing: border-box;
+    font-size: var(--cnt-font, 10pt);
+    line-height: var(--cnt-lh, 1.32);
 }
 
 #contractSheet.with-letterhead #contractPage1 .contract-page-inner {
-    padding: 25mm 14mm 16mm 14mm;
-    font-size: 8.55pt;
-    line-height: 1.2;
+    padding: 25.5mm 12mm 14.5mm 12mm;
 }
 
 #contractSheet.with-letterhead #contractPage2 .contract-page-inner {
-    padding: 17.5mm 14mm 18mm 14mm;
-    font-size: 8.5pt;
-    line-height: 1.19;
+    padding: 16.5mm 12mm 15mm 12mm;
 }
 
 .contract-header-wrap {
     position: relative;
     text-align: center;
-    padding-right: 92px;
-    margin-bottom: 8px;
+    padding-right: 88px;
+    margin-bottom: var(--cnt-parties-my, 10px);
 }
 
 .contract-qr-box {
     position: absolute;
-    top: -2px;
+    top: -4px;
     right: 0;
-    width: 82px;
+    width: 80px;
     text-align: center;
-    font-size: 7.2pt;
-    line-height: 1.14;
+    font-size: calc(var(--cnt-font, 10pt) * 0.76);
+    line-height: 1.15;
 }
 
 .contract-qr-box img {
-    width: 72px;
-    height: 72px;
+    width: 68px;
+    height: 68px;
     display: block;
     margin: 0 auto 2px auto;
 }
 
 .contract-title {
-    font-size: 15.5pt;
+    font-size: calc(var(--cnt-font, 10pt) * 1.64);
     font-weight: 700;
     letter-spacing: 0.02em;
-    margin: 0 0 2px 0;
+    margin: 0 0 3px 0;
+    line-height: 1.16;
 }
 
 .contract-subtitle {
-    font-size: 9.2pt;
+    font-size: calc(var(--cnt-font, 10pt) * 1.02);
     font-weight: 700;
     margin: 0 0 2px 0;
+    line-height: 1.2;
 }
 
 .contract-law {
-    font-size: 8.8pt;
+    font-size: calc(var(--cnt-font, 10pt) * 0.96);
     margin: 0;
+    line-height: 1.2;
 }
 
 .contract-parties {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 16px;
-    margin: 6px 0 8px 0;
-    font-size: 8.8pt;
-    line-height: 1.22;
+    margin: var(--cnt-parties-my, 9px) 0;
+    font-size: var(--cnt-font, 10pt);
+    line-height: calc(var(--cnt-lh, 1.32) * 0.96);
 }
 
 .contract-sec-title {
     text-align: center;
     font-weight: 700;
-    font-size: 9.3pt;
-    margin: 7px 0 3px 0;
+    font-size: calc(var(--cnt-font, 10pt) * 1.08);
+    margin: var(--cnt-sec-mt, 11px) 0 var(--cnt-sec-mb, 5px) 0;
     text-transform: uppercase;
+    line-height: 1.2;
 }
 
 .contract-list {
@@ -1941,21 +1947,26 @@ tbody tr:hover td { background: #f8e8ed; }
 }
 
 .contract-list li {
-    margin-bottom: 2.5px;
+    margin-bottom: var(--cnt-li-mb, 4.5px);
     text-align: justify;
+}
+
+.contract-list li:last-child {
+    margin-bottom: 0;
 }
 
 .contract-tbl {
     width: 100%;
     border-collapse: collapse;
-    margin: 4px 0 5px 0;
-    font-size: 8.4pt;
+    margin: var(--cnt-tbl-my, 7px) 0;
+    font-size: calc(var(--cnt-font, 10pt) * 0.94);
+    line-height: 1.22;
 }
 
 .contract-tbl th,
 .contract-tbl td {
     border: 1px solid #000000;
-    padding: 3.5px 6px;
+    padding: 5px 6px;
     text-align: center;
     vertical-align: middle;
 }
@@ -1966,13 +1977,18 @@ tbody tr:hover td { background: #f8e8ed; }
     color: #000000;
 }
 
+.contract-tbl td {
+    font-weight: 600;
+}
+
 .contract-signs {
     display: flex;
     justify-content: space-between;
     align-items: flex-end;
     gap: 24px;
-    margin-top: 16px;
-    font-size: 8.9pt;
+    margin-top: var(--cnt-sign-mt, 24px);
+    font-size: var(--cnt-font, 10pt);
+    line-height: 1.25;
 }
 
 .contract-sign-col {
@@ -1993,16 +2009,16 @@ tbody tr:hover td { background: #f8e8ed; }
 
 .contract-page-num {
     position: absolute;
-    bottom: 6mm;
-    right: 13mm;
+    bottom: 5mm;
+    right: 12mm;
     z-index: 2;
     font-size: 7.4pt;
     color: #64748b;
 }
 
 #contractSheet.with-letterhead .contract-page-num {
-    bottom: 12mm;
-    right: 14mm;
+    bottom: 11.5mm;
+    right: 12mm;
 }
 
 .contract-vop-appendix {
@@ -2384,19 +2400,13 @@ tbody tr:hover td { background: #f8e8ed; }
         print-color-adjust: exact;
     }
     #contractSheet:not(.with-letterhead) .contract-page-inner {
-        padding: 9mm 11mm;
-        font-size: 8.65pt;
-        line-height: 1.21;
+        padding: 10mm 12mm;
     }
     #contractSheet.with-letterhead #contractPage1 .contract-page-inner {
-        padding: 24.5mm 13.5mm 15mm 13.5mm;
-        font-size: 8.35pt;
-        line-height: 1.18;
+        padding: 25.5mm 12mm 14.5mm 12mm;
     }
     #contractSheet.with-letterhead #contractPage2 .contract-page-inner {
-        padding: 17mm 13.5mm 17mm 13.5mm;
-        font-size: 8.3pt;
-        line-height: 1.18;
+        padding: 16.5mm 12mm 15mm 12mm;
     }
     .contract-page:last-child {
         break-after: auto;
@@ -3559,13 +3569,13 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="m-head"><h3 id="mKojeTitle">Nová kóje</h3><button class="m-close" onclick="closeModal('modalKoje')">&times;</button></div>
         <div class="m-body">
             <input type="hidden" id="fKojeId">
-            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--wine-50);border:1px solid var(--border-light);border-radius:7px;padding:7px 12px;margin-bottom:10px;font-size:12.5px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;background:var(--wine-50);border:1px solid var(--border-light);border-radius:7px;padding:7px 12px;margin-bottom:8px;font-size:12.5px;">
                 <strong id="fKojeSysNumBadge" style="color:var(--wine-900);">Systémové číslo: #001</strong>
                 <span style="color:var(--muted);font-size:11.5px;">Hlavní areál Minisklady</span>
             </div>
             <div class="form-row">
                 <div class="form-grp"><label>Označení (např. SKLAD. KON994051-4, M17005)*</label><input type="text" id="fKojeZnaceni" placeholder="M17005"></div>
-                <div class="form-grp"><label>Typ</label><select id="fKojeTyp"><option value="Skladový XS">Skladový XS</option><option value="Skladový S">Skladový S</option><option value="Skladový M">Skladový M</option><option value="Skladový L">Skladový L</option><option value="Skladový L+">Skladový L+</option><option value="Skladový XL">Skladový XL</option><option value="XS">Typ XS (mini)</option><option value="S">Typ S (1-2 m²)</option><option value="M" selected>Typ M (3-5 m²)</option><option value="L">Typ L (6-9 m²)</option><option value="L+">Typ L+ (zvětšená)</option><option value="XL">Typ XL (10+ m²)</option></select></div>
+                <div class="form-grp"><label>Typ</label><select id="fKojeTyp"><option value="XS">Typ XS</option><option value="S">Typ S</option><option value="M" selected>Typ M</option><option value="L">Typ L</option><option value="L+">Typ L+</option><option value="XL">Typ XL</option></select></div>
             </div>
             <div class="form-grp">
                 <label>Stav kóje</label>
@@ -3580,26 +3590,6 @@ tbody tr:hover td { background: #f8e8ed; }
             <div class="form-grp">
                 <label>Popis kóje (vlastnosti, umístění, vybavení)</label>
                 <input type="text" id="fKojePopis" placeholder="Přízemí u vchodu, plocha 4 m²...">
-            </div>
-
-            <!-- MAPA AREÁLU COORDINATES & SIZE (SCALE 200) -->
-            <div class="mapa-form-box">
-                <div class="mapa-form-hdr">
-                    <span style="font-size:12.5px;font-weight:800;color:var(--wine-900);">Mapa areálu — souřadnice X, Y a velikost kontejneru (krok 200)</span>
-                    <button type="button" class="btn btn-out btn-sm" onclick="swapKojeModalMapSize()">Otočit X↔Y</button>
-                </div>
-                <div class="mapa-form-grid">
-                    <div class="form-grp" style="margin:0;"><label>Souřadnice X</label><input type="number" id="fKojeMapaX" step="200" min="0" max="20000" placeholder="např. 600"></div>
-                    <div class="form-grp" style="margin:0;"><label>Souřadnice Y</label><input type="number" id="fKojeMapaY" step="200" min="0" max="20000" placeholder="např. 1000"></div>
-                    <div class="form-grp" style="margin:0;"><label>Velikost X (šířka)</label><input type="number" id="fKojeMapaSirka" step="200" min="50" max="5000" value="400"></div>
-                    <div class="form-grp" style="margin:0;"><label>Velikost Y (výška)</label><input type="number" id="fKojeMapaVyska" step="200" min="50" max="5000" value="200"></div>
-                </div>
-                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
-                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(200,200)">S: 200×200</button>
-                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(400,200)">M: 400×200</button>
-                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(600,200)">L: 600×200</button>
-                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(200,600)">XL: 200×600</button>
-                </div>
             </div>
 
             <!-- NÁJEMCI TABLE (Název | Předáno | Vráceno | Kontejner) + ACTIVE TENANT VERIFICATION -->
@@ -3644,7 +3634,7 @@ tbody tr:hover td { background: #f8e8ed; }
 
             <!-- 4 PHOTOS + CROP/ZOOM/ROTATE EDITOR -->
             <div class="form-grp">
-                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
                     <label style="margin:0;">Fotografie kóje (max 4 — lze ořezat, zvětšit i otočit, synchronizuje se do mobilu)</label>
                     <button type="button" class="btn btn-p btn-sm" onclick="triggerNextKojeFotoCamera()">Vyfotit z mobilu</button>
                 </div>
@@ -3653,6 +3643,26 @@ tbody tr:hover td { background: #f8e8ed; }
                 <input type="file" id="fKojeFotoSlotInput" accept="image/*" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
                 <input type="file" id="fKojeFotoCameraInput" accept="image/*" capture="environment" style="position:fixed;left:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none;" onchange="handleKojeFotoSlotSelect(event)">
                 <div id="kojeFotosGrid" class="koje-fotos-grid"></div>
+            </div>
+
+            <!-- MAPA AREÁLU COORDINATES & SIZE (SCALE 200) — AT BOTTOM OF CARD -->
+            <div class="mapa-form-box" style="margin-bottom:0;">
+                <div class="mapa-form-hdr">
+                    <span style="font-size:12.5px;font-weight:800;color:var(--wine-900);">Mapa areálu — souřadnice X, Y a velikost kontejneru (krok 200)</span>
+                    <button type="button" class="btn btn-out btn-sm" onclick="swapKojeModalMapSize()">Otočit X↔Y</button>
+                </div>
+                <div class="mapa-form-grid">
+                    <div class="form-grp" style="margin:0;"><label>Souřadnice X</label><input type="number" id="fKojeMapaX" step="200" min="0" max="20000" placeholder="např. 600"></div>
+                    <div class="form-grp" style="margin:0;"><label>Souřadnice Y</label><input type="number" id="fKojeMapaY" step="200" min="0" max="20000" placeholder="např. 1000"></div>
+                    <div class="form-grp" style="margin:0;"><label>Velikost X (šířka)</label><input type="number" id="fKojeMapaSirka" step="200" min="50" max="5000" value="400"></div>
+                    <div class="form-grp" style="margin:0;"><label>Velikost Y (výška)</label><input type="number" id="fKojeMapaVyska" step="200" min="50" max="5000" value="200"></div>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">
+                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(200,200)">S: 200×200</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(400,200)">M: 400×200</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(600,200)">L: 600×200</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="applyKojeModalMapPreset(200,600)">XL: 200×600</button>
+                </div>
             </div>
         </div>
         <div class="m-foot"><button type="button" class="btn btn-out" onclick="closeModal('modalKoje')">Zrušit</button><button type="button" class="btn btn-p" id="btnSaveKojeModal" onclick="saveKoje()">Uložit kóji</button></div>
@@ -9427,7 +9437,7 @@ function renderKoje() {
             <tr>
                 <td><strong>#${escapeHtml(k.kod || '-')}</strong></td>
                 <td><strong style="color:var(--wine-800);">${escapeHtml(k.znaceni)}</strong></td>
-                <td>${/^skladov[ýy]/i.test(String(k.typ || '')) ? escapeHtml(k.typ) : ('Typ ' + escapeHtml(k.typ || 'M'))}</td>
+                <td>Typ ${escapeHtml(normalizeKojeTypeCode(k.typ))}</td>
                 <td><span class="badge badge-${cls}">${escapeHtml(k.stav)}</span></td>
                 <td>${k.obsazeno ? `<strong>${escapeHtml(k.najemceJmeno || '-')}</strong><br><small style="color:var(--muted);">${escapeHtml(k.najemceKontakt || '')}</small>` : '<span style="color:var(--muted);">-</span>'}</td>
                 <td style="max-width:260px;">${escapeHtml(k.popis || '-')}</td>
@@ -9517,6 +9527,7 @@ let areaMapSnap = true;
 let areaMapSelectedId = null;
 let areaMapPlacingId = null;
 
+const CANONICAL_KOJE_TYPES = ['XS', 'S', 'M', 'L', 'L+', 'XL'];
 function shortKojeSizeCode(typ) {
     const raw = String(typ || 'M').trim().toUpperCase();
     const stripped = raw.replace(/^(?:SKLAD(?:\.\s*KON|OV[ÝY]?)?\s*|TYP\s+|K[OÓ]JE\s+)+/, '').trim();
@@ -9528,6 +9539,10 @@ function shortKojeSizeCode(typ) {
     if (stripped.startsWith('M')) return 'M';
     if (stripped.startsWith('S')) return 'S';
     return stripped.slice(0, 4) || 'K';
+}
+function normalizeKojeTypeCode(typ) {
+    const code = shortKojeSizeCode(typ);
+    return CANONICAL_KOJE_TYPES.includes(code) ? code : 'M';
 }
 function defaultMapaSirka(typ) {
     const t = shortKojeSizeCode(typ);
@@ -10273,7 +10288,7 @@ async function saveKoje() {
     if (activeFromTable && stav === 'Volná') stav = 'Obsazeno';
     const resolvedNajemce = activeFromTable ? activeFromTable.nazev : (stav === 'Obsazeno' ? manualNajemce : '');
     const fotografie = normalizeFotografie(currentKojeFotos, '');
-    const typ = document.getElementById('fKojeTyp').value;
+    const typ = normalizeKojeTypeCode(document.getElementById('fKojeTyp').value);
     const rawX = (document.getElementById('fKojeMapaX')?.value || '').trim();
     const rawY = (document.getElementById('fKojeMapaY')?.value || '').trim();
     const rawW = (document.getElementById('fKojeMapaSirka')?.value || '').trim();
@@ -10339,7 +10354,7 @@ function editKoje(id) {
     const badge = document.getElementById('fKojeSysNumBadge');
     if (badge) badge.textContent = 'Systémové číslo: #' + (k.kod || nextSystemNumber(appData.koje));
     document.getElementById('fKojeZnaceni').value = k.znaceni;
-    document.getElementById('fKojeTyp').value = k.typ || 'M';
+    document.getElementById('fKojeTyp').value = normalizeKojeTypeCode(k.typ);
     document.getElementById('fKojeStav').value = k.stav || 'Volná';
     document.getElementById('fKojeNajemce').value = k.najemceJmeno || '';
     document.getElementById('fKojeKontakt').value = k.najemceKontakt || '';
@@ -11324,6 +11339,7 @@ function formatTextWithBreaks(text) {
 }
 
 function applyContractTemplateToSheet() {
+    resetContractPageFlow();
     const tpl = getActiveContractTemplate();
     const badge = document.getElementById('contractCustomBadge');
     if (badge) badge.classList.toggle('hidden', !tpl.isCustomized);
@@ -11369,6 +11385,7 @@ function applyContractTemplateToSheet() {
     renderList('cntArt4List', tpl.article4Paragraphs);
     renderList('cntArt5List', tpl.article5Paragraphs);
     renderList('cntArt6List', tpl.article6Paragraphs);
+    scheduleFitContractPagesLayout();
 }
 
 function openContractTemplateEditor() {
@@ -11781,7 +11798,9 @@ function resetEditingContractMode() {
 }
 
 async function printAndSaveContract() {
+    fitContractPagesLayout();
     await saveCurrentContractSnapshot(false);
+    fitContractPagesLayout();
     window.print();
 }
 
@@ -12052,6 +12071,7 @@ function toggleContractLetterhead(enabled, persist = true) {
     if (persist) {
         try { localStorage.setItem('minisklady_contract_bg', isOn ? '1' : '0'); } catch (_) {}
     }
+    scheduleFitContractPagesLayout();
 }
 
 function applyCustomerFieldsToContractInputs(k, r) {
@@ -12140,7 +12160,216 @@ function updateContract() {
     setEl('cntKauce', kauce);
     setEl('cntDatum1', datum);
     setEl('cntDatum2', datum);
+    scheduleFitContractPagesLayout();
 }
+
+let _fitContractRaf = 0;
+function scheduleFitContractPagesLayout() {
+    if (_fitContractRaf) cancelAnimationFrame(_fitContractRaf);
+    _fitContractRaf = requestAnimationFrame(() => {
+        _fitContractRaf = 0;
+        fitContractPagesLayout();
+    });
+}
+
+function resetContractPageFlow() {
+    const p1 = document.querySelector('#contractPage1 .contract-page-inner');
+    const p2 = document.querySelector('#contractPage2 .contract-page-inner');
+    const art3List = document.getElementById('cntArt3List');
+    const art4Title = document.getElementById('cntArt4Title');
+    const art4List = document.getElementById('cntArt4List');
+    const art5Title = document.getElementById('cntArt5Title');
+    if (!p1 || !p2 || !art3List || !art4Title || !art4List) return;
+
+    const art4P1 = document.getElementById('cntArt4ListP1');
+    if (art4P1) {
+        const moved = Array.from(art4P1.children);
+        for (let i = moved.length - 1; i >= 0; i--) {
+            art4List.insertBefore(moved[i], art4List.firstChild);
+        }
+        art4P1.remove();
+    }
+
+    const art3P2 = document.getElementById('cntArt3ListP2');
+    if (art3P2) {
+        const moved = Array.from(art3P2.children);
+        for (const li of moved) art3List.appendChild(li);
+        art3P2.remove();
+    }
+
+    if (art4Title.parentElement !== p2 || art4Title.nextElementSibling !== art4List) {
+        p2.insertBefore(art4Title, art4List);
+    }
+    art4Title.style.marginTop = '0';
+    art4List.removeAttribute('start');
+    art4List.style.display = '';
+    art4List.style.marginTop = '';
+    if (art5Title) art5Title.style.marginTop = '';
+}
+
+function applyContractPageSplit(k) {
+    resetContractPageFlow();
+    const p1 = document.querySelector('#contractPage1 .contract-page-inner');
+    const p2 = document.querySelector('#contractPage2 .contract-page-inner');
+    const art3List = document.getElementById('cntArt3List');
+    const art4Title = document.getElementById('cntArt4Title');
+    const art4List = document.getElementById('cntArt4List');
+    const art5Title = document.getElementById('cntArt5Title');
+    if (!p1 || !p2 || !art3List || !art4Title || !art4List) return;
+
+    if (k > 0) {
+        const items = Array.from(art4List.children);
+        const moveCount = Math.min(k, items.length);
+        if (moveCount <= 0) return;
+        art4Title.style.marginTop = '';
+        p1.appendChild(art4Title);
+        const olP1 = document.createElement('ol');
+        olP1.className = 'contract-list';
+        olP1.id = 'cntArt4ListP1';
+        for (let i = 0; i < moveCount; i++) olP1.appendChild(items[i]);
+        p1.appendChild(olP1);
+        if (moveCount < items.length) {
+            art4List.setAttribute('start', String(moveCount + 1));
+            art4List.style.marginTop = '0';
+        } else {
+            art4List.style.display = 'none';
+            if (art5Title) art5Title.style.marginTop = '0';
+        }
+    } else if (k < 0) {
+        const items = Array.from(art3List.children);
+        const moveCount = Math.min(-k, items.length - 1);
+        if (moveCount <= 0) return;
+        const startNum = items.length - moveCount + 1;
+        const olP2 = document.createElement('ol');
+        olP2.className = 'contract-list';
+        olP2.id = 'cntArt3ListP2';
+        olP2.setAttribute('start', String(startNum));
+        olP2.style.marginTop = '0';
+        for (let i = items.length - moveCount; i < items.length; i++) olP2.appendChild(items[i]);
+        p2.insertBefore(olP2, art4Title);
+        art4Title.style.marginTop = '';
+    }
+}
+
+function fitContractPagesLayout() {
+    const sheet = document.getElementById('contractSheet');
+    const p1 = document.querySelector('#contractPage1 .contract-page-inner');
+    const p2 = document.querySelector('#contractPage2 .contract-page-inner');
+    if (!sheet || !p1 || !p2) return;
+    if (p1.clientHeight < 200 || p2.clientHeight < 200) return;
+
+    resetContractPageFlow();
+
+    const measure = (inner) => {
+        const cs = getComputedStyle(inner);
+        const padTop = parseFloat(cs.paddingTop) || 0;
+        const padBottom = parseFloat(cs.paddingBottom) || 0;
+        const avail = inner.clientHeight - padTop - padBottom;
+        const innerRect = inner.getBoundingClientRect();
+        let lastEl = inner.lastElementChild;
+        while (lastEl && getComputedStyle(lastEl).display === 'none') {
+            lastEl = lastEl.previousElementSibling;
+        }
+        const used = lastEl ? (lastEl.getBoundingClientRect().bottom - innerRect.top - padTop) : 0;
+        return { used, avail };
+    };
+
+    const setSpacing = (el, t, isPage2) => {
+        const lh = 1.19 + (1.46 - 1.19) * t;
+        const liMb = 2.5 + (8.5 - 2.5) * t;
+        const secMt = 7 + (19 - 7) * t;
+        const secMb = 3 + (7.5 - 3) * t;
+        const partiesMy = 6 + (17 - 6) * t;
+        const tblMy = 4 + (13 - 4) * t;
+        const signMt = isPage2 ? (16 + (48 - 16) * t) : 16;
+        el.style.setProperty('--cnt-lh', lh.toFixed(3));
+        el.style.setProperty('--cnt-li-mb', `${liMb.toFixed(2)}px`);
+        el.style.setProperty('--cnt-sec-mt', `${secMt.toFixed(2)}px`);
+        el.style.setProperty('--cnt-sec-mb', `${secMb.toFixed(2)}px`);
+        el.style.setProperty('--cnt-parties-my', `${partiesMy.toFixed(2)}px`);
+        el.style.setProperty('--cnt-tbl-my', `${tblMy.toFixed(2)}px`);
+        el.style.setProperty('--cnt-sign-mt', `${signMt.toFixed(2)}px`);
+    };
+
+    const withBg = sheet.classList.contains('with-letterhead');
+    const maxTenths = withBg ? 122 : 126;
+    const minTenths = 80;
+    const art4Count = document.getElementById('cntArt4List')?.children.length || 0;
+    const art3Count = document.getElementById('cntArt3List')?.children.length || 0;
+
+    // Candidate splits: 0 (standard), +1..+N (flow Art 4 onto Page 1), -1..-2 (flow long custom Art 3 onto Page 2)
+    const candidates = [0];
+    for (let k = 1; k <= art4Count; k++) candidates.push(k);
+    for (let k = 1; k <= Math.min(2, Math.max(0, art3Count - 1)); k++) candidates.push(-k);
+
+    let bestK = 0;
+    let bestTenths = minTenths;
+    let bestBalance = -Infinity;
+
+    for (const k of candidates) {
+        applyContractPageSplit(k);
+        setSpacing(p1, 0, false);
+        setSpacing(p2, 0, true);
+
+        // Binary search the largest unified font size (in 0.1pt steps) that fits strictly on 2 A4 sheets.
+        let lo = minTenths;
+        let hi = maxTenths;
+        let fitTenths = minTenths;
+        while (lo <= hi) {
+            const mid = (lo + hi) >> 1;
+            sheet.style.setProperty('--cnt-font', `${(mid / 10).toFixed(1)}pt`);
+            const m1 = measure(p1);
+            const m2 = measure(p2);
+            if (m1.used <= m1.avail - 2 && m2.used <= m2.avail - 2) {
+                fitTenths = mid;
+                lo = mid + 1;
+            } else {
+                hi = mid - 1;
+            }
+        }
+        sheet.style.setProperty('--cnt-font', `${(fitTenths / 10).toFixed(1)}pt`);
+        const m1 = measure(p1);
+        const m2 = measure(p2);
+        const f1 = m1.avail > 0 ? m1.used / m1.avail : 0;
+        const f2 = m2.avail > 0 ? m2.used / m2.avail : 0;
+        const balance = Math.min(f1, f2) - Math.abs(f1 - f2) * 0.25;
+
+        if (fitTenths > bestTenths || (fitTenths === bestTenths && balance > bestBalance)) {
+            bestTenths = fitTenths;
+            bestBalance = balance;
+            bestK = k;
+        }
+    }
+
+    // Apply winning balanced split and largest unified font size
+    applyContractPageSplit(bestK);
+    sheet.style.setProperty('--cnt-font', `${(bestTenths / 10).toFixed(1)}pt`);
+
+    // Step 2: Independently fill each page smoothly from top to bottom so neither sheet has blank white space.
+    const fillPage = (inner, isPage2) => {
+        let lo = 0;
+        let hi = 1;
+        let best = 0;
+        for (let i = 0; i < 14; i++) {
+            const mid = (lo + hi) * 0.5;
+            setSpacing(inner, mid, isPage2);
+            const m = measure(inner);
+            if (m.used <= m.avail - 2) {
+                best = mid;
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        setSpacing(inner, best, isPage2);
+    };
+
+    fillPage(p1, false);
+    fillPage(p2, true);
+}
+
+window.addEventListener('beforeprint', () => fitContractPagesLayout());
+window.addEventListener('resize', () => scheduleFitContractPagesLayout());
 
 function initSigPad() {
     const c = document.getElementById('sigPad'); if (!c) return;
@@ -12277,6 +12506,7 @@ function openModal(id) {
         renderNajemciModalTable();
         resetNajemceInputs();
         resetAllKojeFotos();
+        document.getElementById('fKojeTyp').value = 'M';
         document.getElementById('fKojeMapaX').value = '';
         document.getElementById('fKojeMapaY').value = '';
         document.getElementById('fKojeMapaSirka').value = '400';
@@ -12290,6 +12520,7 @@ function closeModal(id) {
     if (id === 'modalKoje') {
         document.getElementById('fKojeId').value = '';
         document.getElementById('fKojeZnaceni').value = '';
+        document.getElementById('fKojeTyp').value = 'M';
         document.getElementById('fKojeNajemce').value = '';
         document.getElementById('fKojeKontakt').value = '';
         document.getElementById('fKojePopis').value = '';

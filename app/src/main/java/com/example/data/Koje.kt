@@ -43,6 +43,8 @@ const val MAPA_GRID_STEP = 200
 const val MAPA_DEFAULT_WIDTH = 11600
 const val MAPA_DEFAULT_HEIGHT = 2600
 
+val CANONICAL_KOJE_TYPES = listOf("XS", "S", "M", "L", "L+", "XL")
+
 fun shortKojeSizeCode(typ: String): String {
     val raw = typ.trim().uppercase()
     if (raw.isEmpty()) return "K"
@@ -59,6 +61,11 @@ fun shortKojeSizeCode(typ: String): String {
         stripped.startsWith("S") -> "S"
         else -> stripped.take(4).ifBlank { "K" }
     }
+}
+
+fun normalizeKojeTypeCode(typ: String): String {
+    val code = shortKojeSizeCode(typ)
+    return if (code in CANONICAL_KOJE_TYPES) code else "M"
 }
 
 fun defaultMapaSirka(typ: String): Int = when (shortKojeSizeCode(typ)) {
