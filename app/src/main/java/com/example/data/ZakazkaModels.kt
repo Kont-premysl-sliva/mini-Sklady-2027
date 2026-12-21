@@ -101,6 +101,7 @@ data class VyklizeniPrilohaRef(
 data class ZakazkaVyklizeni(
     val datumVyklizeni: String = "",
     val pritomni: List<String> = List(VYKLIZENI_PRITOMNI_COUNT) { "" },
+    val pritomniTelefony: List<String> = List(VYKLIZENI_PRITOMNI_COUNT) { "" },
     val fotografie: List<VyklizeniPrilohaRef> = List(VYKLIZENI_FOTO_COUNT) { VyklizeniPrilohaRef() },
     val videa: List<VyklizeniPrilohaRef> = List(VYKLIZENI_VIDEO_COUNT) { VyklizeniPrilohaRef() },
     val dokumentyPdf: List<VyklizeniPrilohaRef> = List(VYKLIZENI_PDF_COUNT) { VyklizeniPrilohaRef() },
@@ -109,6 +110,7 @@ data class ZakazkaVyklizeni(
     fun normalized(): ZakazkaVyklizeni = ZakazkaVyklizeni(
         datumVyklizeni = datumVyklizeni.trim().take(50),
         pritomni = List(VYKLIZENI_PRITOMNI_COUNT) { idx -> pritomni.getOrNull(idx)?.trim()?.take(150).orEmpty() },
+        pritomniTelefony = List(VYKLIZENI_PRITOMNI_COUNT) { idx -> pritomniTelefony.getOrNull(idx)?.trim()?.take(60).orEmpty() },
         fotografie = List(VYKLIZENI_FOTO_COUNT) { idx -> fotografie.getOrNull(idx) ?: VyklizeniPrilohaRef() },
         videa = List(VYKLIZENI_VIDEO_COUNT) { idx -> videa.getOrNull(idx) ?: VyklizeniPrilohaRef() },
         dokumentyPdf = List(VYKLIZENI_PDF_COUNT) { idx -> dokumentyPdf.getOrNull(idx) ?: VyklizeniPrilohaRef() },
@@ -124,6 +126,7 @@ data class ZakazkaVyklizeni(
         datumVyklizeni.isNotBlank() ||
             poznamka.isNotBlank() ||
             witnessCount > 0 ||
+            pritomniTelefony.any { it.isNotBlank() } ||
             photoCount > 0 ||
             videoCount > 0 ||
             pdfCount > 0
@@ -417,3 +420,65 @@ data class Zakazka(
         }
     }
 }
+
+/**
+ * Resolves the order number ("Zakázka") for a tenant row in Koje detail.
+ * Prefers an explicitly saved `zaznam.zakazka`; otherwise looks up the best matching Zakázka
+ * by customer name, unit ID/marking, and active/returned status.
+ */
+fun resolveZakazkaForNajemce(
+    zaznam: NajemceZaznam,
+    kojeId: String?,
+    kojeZnaceni: String,
+    zakazky: List<Zakazka>
+): String {
+    val explicit = zaznam.zakazka.trim()
+    if (explicit.isNotEmpty()) return explicit
+    val tenantName = zaznam.nazev.trim()
+    if (tenantName.isEmpty() || zakazky.isEmpty()) return ""
+
+    val cleanKojeId = kojeId?.trim().orEmpty()
+    val cleanMark = kojeZnaceni.trim().lowercase(Locale.getDefault())
+    val cleanKont = zaznam.kontejner.trim().lowercase(Locale.getDefault())
+    val isActiveRow = zaznam.vraceno.isBlank()
+
+    fun matchesUnit(z: Zakazka): Boolean {
+        if (cleanKojeId.isNotEmpty() && z.kojeId?.trim() == cleanKojeId) return true
+        return z.polozky.any { p ->
+            (cleanKojeId.isNotEmpty() && p.kojeId.trim() == cleanKojeId) ||
+                (cleanMark.isNotEmpty() && p.popis.lowercase(Locale.getDefault()).contains(cleanMark)) ||
+                (cleanKont.isNotEmpty() && p.popis.lowercase(Locale.getDefault()).contains(cleanKont))
+        }
+    }
+
+    val customerMatches = zakazky.filter { z ->
+        z.cisloZakazky.isNotBlank() && personNamesMatch(z.zakaznikJmeno, tenantName)
+    }
+    if (customerMatches.isEmpty()) return ""
+
+    val unitMatches = customerMatches.filter { matchesUnit(it) }
+    val pool = when {
+        unitMatches.isNotEmpty() -> unitMatches
+        isActiveRow -> customerMatches.filter { Zakazka.normalizeStav(it.stav) != STAV_ZAKAZKY_UKONCENA }
+            .ifEmpty { customerMatches }
+        else -> return ""
+    }
+
+    val best = pool.maxByOrNull { z ->
+        var score = 0
+        if (matchesUnit(z)) score += 20
+        val st = Zakazka.normalizeStav(z.stav)
+        if (isActiveRow) {
+            if (st == STAV_ZAKAZKY_AKTUALNI) score += 8
+            else if (st == STAV_ZAKAZKY_NOVA) score += 5
+        } else {
+            if (st == STAV_ZAKAZKY_UKONCENA) score += 8
+        }
+        if (zaznam.predano.isNotBlank() && (z.obdobiOd.trim() == zaznam.predano.trim() || z.dodano.trim() == zaznam.predano.trim())) {
+            score += 6
+        }
+        score
+    }
+    return best?.cisloZakazky?.trim().orEmpty()
+}
+

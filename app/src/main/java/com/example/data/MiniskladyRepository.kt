@@ -310,14 +310,16 @@ class MiniskladyRepository(
             val predano = n.predano.trim().take(50)
             val vraceno = n.vraceno.trim().take(50)
             val kontejner = n.kontejner.trim().take(150)
-            if (nazev.isEmpty() && predano.isEmpty() && vraceno.isEmpty() && kontejner.isEmpty()) {
+            val zakazka = n.zakazka.trim().take(60)
+            if (nazev.isEmpty() && predano.isEmpty() && vraceno.isEmpty() && kontejner.isEmpty() && zakazka.isEmpty()) {
                 null
             } else {
                 mapOf(
                     "nazev" to nazev,
                     "predano" to predano,
                     "vraceno" to vraceno,
-                    "kontejner" to kontejner
+                    "kontejner" to kontejner,
+                    "zakazka" to zakazka
                 )
             }
         }
@@ -900,6 +902,7 @@ class MiniskladyRepository(
         return mapOf(
             "datumVyklizeni" to v.datumVyklizeni,
             "pritomni" to v.pritomni,
+            "pritomniTelefony" to v.pritomniTelefony,
             "fotografie" to v.fotografie.map { serializeVyklizeniPriloha(it) },
             "videa" to v.videa.map { serializeVyklizeniPriloha(it) },
             "dokumentyPdf" to v.dokumentyPdf.map { serializeVyklizeniPriloha(it) },
@@ -2367,7 +2370,8 @@ class MiniskladyRepository(
                 nazev = m["nazev"]?.toString() ?: "",
                 predano = m["predano"]?.toString() ?: "",
                 vraceno = m["vraceno"]?.toString() ?: "",
-                kontejner = m["kontejner"]?.toString() ?: ""
+                kontejner = m["kontejner"]?.toString() ?: "",
+                zakazka = m["zakazka"]?.toString() ?: ""
             )
         }
     }
@@ -2607,12 +2611,14 @@ class MiniskladyRepository(
     private fun parseVyklizeniFromRaw(raw: Any?): ZakazkaVyklizeni {
         val m = raw as? Map<*, *> ?: return ZakazkaVyklizeni()
         val pritomniRaw = (m["pritomni"] as? List<*>)?.map { it?.toString()?.trim().orEmpty() } ?: emptyList()
+        val pritomniTelefonyRaw = (m["pritomniTelefony"] as? List<*>)?.map { it?.toString()?.trim().orEmpty() } ?: emptyList()
         val fotoRaw = (m["fotografie"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
         val videaRaw = (m["videa"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
         val pdfRaw = (m["dokumentyPdf"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
         return ZakazkaVyklizeni(
             datumVyklizeni = m["datumVyklizeni"]?.toString()?.trim().orEmpty(),
             pritomni = pritomniRaw,
+            pritomniTelefony = pritomniTelefonyRaw,
             fotografie = fotoRaw,
             videa = videaRaw,
             dokumentyPdf = pdfRaw,
@@ -2662,7 +2668,8 @@ class MiniskladyRepository(
                                     nazev = no.optString("nazev", ""),
                                     predano = no.optString("predano", ""),
                                     vraceno = no.optString("vraceno", ""),
-                                    kontejner = no.optString("kontejner", "")
+                                    kontejner = no.optString("kontejner", ""),
+                                    zakazka = no.optString("zakazka", "")
                                 )
                             )
                         }
@@ -2769,6 +2776,7 @@ class MiniskladyRepository(
                                 put("predano", n.predano)
                                 put("vraceno", n.vraceno)
                                 put("kontejner", n.kontejner)
+                                put("zakazka", n.zakazka)
                             })
                         }
                     })

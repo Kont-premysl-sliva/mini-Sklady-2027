@@ -283,7 +283,8 @@ fun applyAssignmentEntryToKoje(
             nazev = entry.najemce,
             predano = alreadyActive?.predano?.takeIf { it.isNotBlank() } ?: todayCz,
             vraceno = "",
-            kontejner = entry.kojeZnaceni
+            kontejner = entry.kojeZnaceni,
+            zakazka = alreadyActive?.zakazka.orEmpty()
         )
         sortNajemciWithActiveFirst(listOf(activeRow) + closedOthers)
     } else {

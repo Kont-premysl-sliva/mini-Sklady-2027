@@ -1329,7 +1329,7 @@ tbody tr:hover td { background: #f8e8ed; }
 }
 .najemci-add-row {
     display: grid;
-    grid-template-columns: 1.5fr 1fr 1fr 1.3fr auto;
+    grid-template-columns: 1.4fr 0.9fr 0.9fr 1.1fr 0.95fr auto;
     gap: 6px;
     padding: 8px;
     background: #fafafa;
@@ -1342,6 +1342,21 @@ tbody tr:hover td { background: #f8e8ed; }
     border: 1px solid #cbd5e1;
     border-radius: 4px;
     font-size: 12px;
+}
+.najemce-zakazka-link {
+    background: var(--wine-50);
+    color: var(--wine-900);
+    border: 1px solid var(--border-light);
+    border-radius: 5px;
+    padding: 2px 7px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+}
+.najemce-zakazka-link:hover {
+    background: var(--wine-100);
+    border-color: var(--primary);
 }
 @media (max-width: 700px) {
     .najemci-add-row { grid-template-columns: 1fr 1fr; }
@@ -2473,6 +2488,9 @@ tbody tr:hover td { background: #f8e8ed; }
 .erp-btn-gray:hover { background: #374151; }
 .erp-btn-red { background: #b91c1c; }
 .erp-btn-red:hover { background: #991b1b; }
+.erp-btn-wine { background: #8c1435; }
+.erp-btn-wine:hover { background: #6b0f28; }
+.erp-btn-wine.active { background: #5a0a20; box-shadow: 0 0 0 2px #fde68a; }
 
 .erp-sheet {
     background: #fff;
@@ -2682,6 +2700,15 @@ tbody tr:hover td { background: #f8e8ed; }
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+}
+.vyk-witness-card {
+    background: #fafafa;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 .vyk-photo-grid {
     display: grid;
@@ -2967,10 +2994,108 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button type="button" class="erp-btn erp-btn-blue" onclick="generateContractFromZakazka('email')">E-mail</button>
                 <button type="button" class="erp-btn erp-btn-green" onclick="generateContractFromZakazka('whatsapp')">WhatsApp</button>
                 <button type="button" class="erp-btn erp-btn-amber" id="zakSignBtn" onclick="confirmZakazkaSignature()">Potvrdit podpis</button>
+                <button type="button" class="erp-btn erp-btn-wine" id="zakVyklizeniBtn" onclick="toggleZakazkaVyklizeniView()">VYKLIZENÍ</button>
                 <button type="button" class="erp-btn erp-btn-red" style="margin-left:auto;" onclick="deleteActiveZakazka()">Smazat</button>
             </div>
 
             <div class="erp-sheet">
+                <!-- VYKLIZENÍ SECTION (zobrazí se až po kliknutí na VYKLIZENÍ v horním menu) -->
+                <div class="vyk-section hidden" id="zakVyklizeniSection" style="margin-top:0;">
+                    <div class="vyk-head">
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-out btn-sm" onclick="setZakazkaVyklizeniView(false)">← Zpět na zakázku</button>
+                            <span style="font-size:15px;font-weight:900;color:var(--wine-800);letter-spacing:0.4px;">VYKLIZENÍ</span>
+                            <span id="zakVyklizeniStatusBadge" class="zak-vyklizeni-pill">Foto 0/6 • Video 0/2 • PDF 0/3</span>
+                        </div>
+                        <span id="zakVyklizeniBusyText" style="font-size:12px;font-weight:700;color:var(--wine-700);"></span>
+                    </div>
+                    <div class="vyk-body">
+                        <!-- 1. Datum vyklizení -->
+                        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+                            <div style="min-width:220px;flex:0 1 260px;">
+                                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Datum vyklizení</label>
+                                <input type="text" id="zVykDatum" placeholder="dd.MM.rrrr" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                            </div>
+                            <button type="button" class="btn btn-out btn-sm" onclick="setVyklizeniTodayPc()">Dnes</button>
+                        </div>
+
+                        <!-- 2. Přítomni (3x jméno, příjmení + telefon) -->
+                        <div>
+                            <div class="vyk-subhead"><span>Přítomni (3× jméno, příjmení a telefon)</span></div>
+                            <div class="vyk-witness-grid">
+                                <div class="vyk-witness-card">
+                                    <div>
+                                        <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 1</label>
+                                        <input type="text" id="zVykPritomny1" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                    <div>
+                                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:var(--muted);">Telefon</label>
+                                        <input type="tel" id="zVykPritomnyTel1" placeholder="+420 777 111 222" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                </div>
+                                <div class="vyk-witness-card">
+                                    <div>
+                                        <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 2</label>
+                                        <input type="text" id="zVykPritomny2" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                    <div>
+                                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:var(--muted);">Telefon</label>
+                                        <input type="tel" id="zVykPritomnyTel2" placeholder="+420 777 111 222" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                </div>
+                                <div class="vyk-witness-card">
+                                    <div>
+                                        <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 3</label>
+                                        <input type="text" id="zVykPritomny3" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                    <div>
+                                        <label style="display:block;font-size:11px;font-weight:700;margin-bottom:3px;color:var(--muted);">Telefon</label>
+                                        <input type="tel" id="zVykPritomnyTel3" placeholder="+420 777 111 222" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Foto dokumentace (6x foto) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Foto dokumentace (6× foto)</span>
+                                <span id="zakVyklizeniFotoCount" style="color:var(--muted);font-weight:700;">0 / 6</span>
+                            </div>
+                            <div class="vyk-photo-grid" id="zakVyklizeniFotoGrid"></div>
+                        </div>
+
+                        <!-- 4. Video (2x video) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Video dokumentace (2× video)</span>
+                                <span id="zakVyklizeniVideoCount" style="color:var(--muted);font-weight:700;">0 / 2 (max 15 MB)</span>
+                            </div>
+                            <div class="vyk-video-grid" id="zakVyklizeniVideoGrid"></div>
+                        </div>
+
+                        <!-- 5. Dokumenty PDF : Upomínky, maily (3x dokument) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Dokumenty PDF – Upomínky, maily (3× dokument)</span>
+                                <span id="zakVyklizeniPdfCount" style="color:var(--muted);font-weight:700;">0 / 3 (max 10 MB)</span>
+                            </div>
+                            <div class="vyk-pdf-list" id="zakVyklizeniPdfList"></div>
+                        </div>
+
+                        <!-- 6. Poznámka -->
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Poznámka k vyklizení</label>
+                            <textarea id="zVykPoznamka" rows="3" class="inp" style="width:100%;resize:vertical;" placeholder="Stav kóje, obsah, předání klíčů, poznámky k upomínkám a e-mailům..." oninput="readZakazkaFormIntoDraft()"></textarea>
+                        </div>
+
+                        <input type="file" id="vykPhotoFileInput" accept="image/*" class="hidden" onchange="handleVyklizeniPhotoFile(this)">
+                        <input type="file" id="vykVideoFileInput" accept="video/*" class="hidden" onchange="handleVyklizeniVideoFile(this)">
+                        <input type="file" id="vykPdfFileInput" accept="application/pdf,.pdf" class="hidden" onchange="handleVyklizeniPdfFile(this)">
+                    </div>
+                </div>
+
+                <div id="zakNormalContent">
                 <div class="erp-grid-2">
                     <!-- LEFT COLUMN: ZÁKAZNÍK / OBJEDNÁVKA -->
                     <div class="erp-col">
@@ -3133,82 +3258,6 @@ tbody tr:hover td { background: #f8e8ed; }
                         <tbody id="zakFakturaceTbody"></tbody>
                     </table>
                 </div>
-
-                <!-- VYKLIZENÍ SECTION (Datum, 3x Přítomní, 6x Foto, 2x Video, 3x PDF, Poznámka) -->
-                <div class="vyk-section" id="zakVyklizeniSection">
-                    <div class="vyk-head">
-                        <div style="display:flex;align-items:center;gap:10px;">
-                            <span style="font-size:15px;font-weight:900;color:var(--wine-800);letter-spacing:0.4px;">VYKLIZENÍ</span>
-                            <span id="zakVyklizeniStatusBadge" class="zak-vyklizeni-pill">Foto 0/6 • Video 0/2 • PDF 0/3</span>
-                        </div>
-                        <span id="zakVyklizeniBusyText" style="font-size:12px;font-weight:700;color:var(--wine-700);"></span>
-                    </div>
-                    <div class="vyk-body">
-                        <!-- 1. Datum vyklizení -->
-                        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
-                            <div style="min-width:220px;flex:0 1 260px;">
-                                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Datum vyklizení</label>
-                                <input type="text" id="zVykDatum" placeholder="dd.MM.rrrr" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
-                            </div>
-                            <button type="button" class="btn btn-out btn-sm" onclick="setVyklizeniTodayPc()">Dnes</button>
-                        </div>
-
-                        <!-- 2. Přítomni (3x jméno příjmení) -->
-                        <div>
-                            <div class="vyk-subhead"><span>Přítomni (3× jméno a příjmení)</span></div>
-                            <div class="vyk-witness-grid">
-                                <div>
-                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 1</label>
-                                    <input type="text" id="zVykPritomny1" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
-                                </div>
-                                <div>
-                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 2</label>
-                                    <input type="text" id="zVykPritomny2" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
-                                </div>
-                                <div>
-                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 3</label>
-                                    <input type="text" id="zVykPritomny3" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 3. Foto dokumentace (6x foto) -->
-                        <div>
-                            <div class="vyk-subhead">
-                                <span>Foto dokumentace (6× foto)</span>
-                                <span id="zakVyklizeniFotoCount" style="color:var(--muted);font-weight:700;">0 / 6</span>
-                            </div>
-                            <div class="vyk-photo-grid" id="zakVyklizeniFotoGrid"></div>
-                        </div>
-
-                        <!-- 4. Video (2x video) -->
-                        <div>
-                            <div class="vyk-subhead">
-                                <span>Video dokumentace (2× video)</span>
-                                <span id="zakVyklizeniVideoCount" style="color:var(--muted);font-weight:700;">0 / 2 (max 15 MB)</span>
-                            </div>
-                            <div class="vyk-video-grid" id="zakVyklizeniVideoGrid"></div>
-                        </div>
-
-                        <!-- 5. Dokumenty PDF : Upomínky, maily (3x dokument) -->
-                        <div>
-                            <div class="vyk-subhead">
-                                <span>Dokumenty PDF – Upomínky, maily (3× dokument)</span>
-                                <span id="zakVyklizeniPdfCount" style="color:var(--muted);font-weight:700;">0 / 3 (max 10 MB)</span>
-                            </div>
-                            <div class="vyk-pdf-list" id="zakVyklizeniPdfList"></div>
-                        </div>
-
-                        <!-- 6. Poznámka -->
-                        <div>
-                            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Poznámka k vyklizení</label>
-                            <textarea id="zVykPoznamka" rows="3" class="inp" style="width:100%;resize:vertical;" placeholder="Stav kóje, obsah, předání klíčů, poznámky k upomínkám a e-mailům..." oninput="readZakazkaFormIntoDraft()"></textarea>
-                        </div>
-
-                        <input type="file" id="vykPhotoFileInput" accept="image/*" class="hidden" onchange="handleVyklizeniPhotoFile(this)">
-                        <input type="file" id="vykVideoFileInput" accept="video/*" class="hidden" onchange="handleVyklizeniVideoFile(this)">
-                        <input type="file" id="vykPdfFileInput" accept="application/pdf,.pdf" class="hidden" onchange="handleVyklizeniPdfFile(this)">
-                    </div>
                 </div>
             </div>
         </div>
@@ -3565,7 +3614,7 @@ tbody tr:hover td { background: #f8e8ed; }
 
 <!-- ===== MODALS ===== -->
 <div class="modal-bg" id="modalKoje">
-    <div class="modal" style="max-width:740px;">
+    <div class="modal" style="max-width:820px;">
         <div class="m-head"><h3 id="mKojeTitle">Nová kóje</h3><button class="m-close" onclick="closeModal('modalKoje')">&times;</button></div>
         <div class="m-body">
             <input type="hidden" id="fKojeId">
@@ -3592,7 +3641,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <input type="text" id="fKojePopis" placeholder="Přízemí u vchodu, plocha 4 m²...">
             </div>
 
-            <!-- NÁJEMCI TABLE (Název | Předáno | Vráceno | Kontejner) + ACTIVE TENANT VERIFICATION -->
+            <!-- NÁJEMCI TABLE (Název | Předáno | Vráceno | Kontejner | Zakázka) + ACTIVE TENANT VERIFICATION -->
             <div class="najemci-box">
                 <div class="najemci-hdr">
                     <span class="najemci-hdr-title">Nájemci</span>
@@ -3610,6 +3659,7 @@ tbody tr:hover td { background: #f8e8ed; }
                                 <th>Předáno</th>
                                 <th>Vráceno</th>
                                 <th>Kontejner</th>
+                                <th>Zakázka</th>
                                 <th style="width:74px;text-align:right;">Akce</th>
                             </tr>
                         </thead>
@@ -3628,6 +3678,7 @@ tbody tr:hover td { background: #f8e8ed; }
                     <input type="text" id="fNajemcePredano" placeholder="Předáno (DD.MM.RRRR)">
                     <input type="text" id="fNajemceVraceno" placeholder="Vráceno (volitelné)">
                     <input type="text" id="fNajemceKontejner" placeholder="Kontejner (např. Skladový S 17003)">
+                    <input type="text" id="fNajemceZakazka" placeholder="Zakázka (např. 2026001)">
                     <button type="button" class="btn btn-p btn-sm" id="btnAddNajemceRow" onclick="saveNajemceRow()">+ Přidat</button>
                 </div>
             </div>
@@ -4485,8 +4536,9 @@ function normalizeNajemci(raw) {
         nazev: String(n?.nazev || '').trim().slice(0, 200),
         predano: String(n?.predano || '').trim().slice(0, 50),
         vraceno: String(n?.vraceno || '').trim().slice(0, 50),
-        kontejner: String(n?.kontejner || '').trim().slice(0, 150)
-    })).filter(n => n.nazev || n.predano || n.vraceno || n.kontejner);
+        kontejner: String(n?.kontejner || '').trim().slice(0, 150),
+        zakazka: String(n?.zakazka || '').trim().slice(0, 60)
+    })).filter(n => n.nazev || n.predano || n.vraceno || n.kontejner || n.zakazka);
 }
 
 function formatTodayCz() {
@@ -4619,6 +4671,74 @@ function populateNajemceZakaznikSelect() {
     if (prev && sorted.some(r => r.id === prev)) sel.value = prev;
 }
 
+function resolveZakazkaForNajemcePc(n, kojeId, kojeZnaceni) {
+    const zakList = Array.isArray(appData.zakazky) ? appData.zakazky : [];
+    const explicit = String(n?.zakazka || '').trim();
+    if (explicit) {
+        const cleanExp = explicit.replace(/^č\.\s*/i, '').trim().toLowerCase();
+        const found = zakList.find(z => String(z.cisloZakazky || '').trim().toLowerCase() === cleanExp);
+        return { label: explicit, zakazkaId: found ? found.id : '' };
+    }
+    const tenantName = String(n?.nazev || '').trim();
+    if (!tenantName || !zakList.length) return { label: '', zakazkaId: '' };
+
+    const cleanKojeId = String(kojeId || '').trim();
+    const cleanMark = String(kojeZnaceni || '').trim().toLowerCase();
+    const cleanKont = String(n?.kontejner || '').trim().toLowerCase();
+    const isActiveRow = !String(n?.vraceno || '').trim();
+
+    const matchesUnit = (z) => {
+        if (cleanKojeId && String(z.kojeId || '').trim() === cleanKojeId) return true;
+        return Array.isArray(z.polozky) && z.polozky.some(p => {
+            const pKid = String(p?.kojeId || '').trim();
+            const pPop = String(p?.popis || '').toLowerCase();
+            return (cleanKojeId && pKid === cleanKojeId) ||
+                (cleanMark && pPop.includes(cleanMark)) ||
+                (cleanKont && pPop.includes(cleanKont));
+        });
+    };
+
+    const customerMatches = zakList.filter(z =>
+        String(z.cisloZakazky || '').trim() && personNamesMatch(z.zakaznikJmeno, tenantName)
+    );
+    if (!customerMatches.length) return { label: '', zakazkaId: '' };
+
+    const unitMatches = customerMatches.filter(matchesUnit);
+    let pool = unitMatches;
+    if (!pool.length) {
+        if (!isActiveRow) return { label: '', zakazkaId: '' };
+        const nonEnded = customerMatches.filter(z => normalizeZakazkaStav(z.stav) !== 'Ukončená');
+        pool = nonEnded.length ? nonEnded : customerMatches;
+    }
+
+    const scoreZak = (z) => {
+        let s = 0;
+        if (matchesUnit(z)) s += 20;
+        const st = normalizeZakazkaStav(z.stav);
+        if (isActiveRow) {
+            if (st === 'Aktuální') s += 8;
+            else if (st === 'Nová') s += 5;
+        } else if (st === 'Ukončená') {
+            s += 8;
+        }
+        const pred = String(n?.predano || '').trim();
+        if (pred && (String(z.obdobiOd || '').trim() === pred || String(z.dodano || '').trim() === pred)) {
+            s += 6;
+        }
+        return s;
+    };
+
+    const best = [...pool].sort((a, b) => scoreZak(b) - scoreZak(a))[0];
+    return best ? { label: String(best.cisloZakazky || '').trim(), zakazkaId: best.id || '' } : { label: '', zakazkaId: '' };
+}
+
+function openZakazkaFromKojeModal(zakId) {
+    if (!zakId) return;
+    closeModal('modalKoje');
+    if (activeView !== 'zakazky') switchView('zakazky');
+    openZakazkaDetail(zakId);
+}
+
 function applyZakaznikToNajemceForm() {
     const sel = document.getElementById('fNajemceZakaznikSel');
     if (!sel || !sel.value) return;
@@ -4629,9 +4749,20 @@ function applyZakaznikToNajemceForm() {
     document.getElementById('fNajemceVraceno').value = formatMillisCz(r.ukonceniPronajmu) || '';
     pendingZakaznikKontakt = r.telefon || r.email || '';
     const kontEl = document.getElementById('fNajemceKontejner');
+    const zn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
     if (kontEl && !kontEl.value.trim()) {
-        const zn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
         kontEl.value = zn ? ('Skladový ' + zn) : '';
+    }
+    const zakEl = document.getElementById('fNajemceZakazka');
+    if (zakEl) {
+        const kojeId = (document.getElementById('fKojeId')?.value || '').trim();
+        const resolved = resolveZakazkaForNajemcePc({
+            nazev: r.jmeno || '',
+            predano: document.getElementById('fNajemcePredano').value,
+            vraceno: document.getElementById('fNajemceVraceno').value,
+            kontejner: kontEl ? kontEl.value : ''
+        }, kojeId, zn);
+        if (resolved.label) zakEl.value = resolved.label;
     }
 }
 
@@ -4663,6 +4794,8 @@ function renderNajemciModalTable() {
     const tb = document.getElementById('najemciTableBody');
     const stavVal = document.getElementById('fKojeStav')?.value || 'Volná';
     const curNaj = document.getElementById('fKojeNajemce')?.value || '';
+    const curKojeId = (document.getElementById('fKojeId')?.value || '').trim();
+    const curKojeZn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
     const check = verifyActiveTenant(currentKojeNajemci, curNaj, stavVal);
 
     const bar = document.getElementById('najemceVerifyBar');
@@ -4676,18 +4809,25 @@ function renderNajemciModalTable() {
 
     if (!tb) return;
     if (!currentKojeNajemci.length) {
-        tb.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--muted);padding:12px;">Zatím žádní zapsaní nájemci. Vyberte zákazníka ze seznamu Zákazníci níže.</td></tr>';
+        tb.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:12px;">Zatím žádní zapsaní nájemci. Vyberte zákazníka ze seznamu Zákazníci níže.</td></tr>';
         return;
     }
     tb.innerHTML = currentKojeNajemci.map((n, idx) => {
         const isVerifiedActive = idx === check.activeIndex;
         const badge = isVerifiedActive ? '<span class="najemce-badge">Aktuální</span>' : '';
+        const resolvedZak = resolveZakazkaForNajemcePc(n, curKojeId, curKojeZn);
+        const zakCellHtml = resolvedZak.label
+            ? (resolvedZak.zakazkaId
+                ? `<button type="button" class="najemce-zakazka-link" onclick="openZakazkaFromKojeModal('${escapeHtml(resolvedZak.zakazkaId)}')" title="Otevřít zakázku">${escapeHtml(resolvedZak.label)}</button>`
+                : escapeHtml(resolvedZak.label))
+            : '';
         return `
             <tr class="${isVerifiedActive ? 'active-tenant' : ''}">
                 <td>${escapeHtml(n.nazev || '-')}${badge}</td>
                 <td>${escapeHtml(n.predano)}</td>
                 <td>${escapeHtml(n.vraceno)}</td>
                 <td>${escapeHtml(n.kontejner)}</td>
+                <td>${zakCellHtml}</td>
                 <td>
                     <button type="button" class="btn btn-out btn-sm" style="padding:2px 6px;font-size:11px;" onclick="editNajemceRow(${idx})" title="Upravit řádek">&#9998;</button>
                     <button type="button" class="btn btn-danger btn-sm" style="padding:2px 6px;font-size:11px;" onclick="delNajemceRow(${idx})" title="Smazat řádek">&times;</button>
@@ -4707,6 +4847,7 @@ function resetNajemceInputs() {
     const predanoEl = document.getElementById('fNajemcePredano');
     const vracenoEl = document.getElementById('fNajemceVraceno');
     const kontejnerEl = document.getElementById('fNajemceKontejner');
+    const zakazkaEl = document.getElementById('fNajemceZakazka');
     const btnEl = document.getElementById('btnAddNajemceRow');
     if (nazevEl) nazevEl.value = '';
     if (predanoEl) predanoEl.value = formatTodayCz();
@@ -4716,6 +4857,7 @@ function resetNajemceInputs() {
         const zn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
         kontejnerEl.value = latestKont || (zn ? ('Skladový ' + zn) : '');
     }
+    if (zakazkaEl) zakazkaEl.value = '';
     if (btnEl) btnEl.textContent = '+ Přidat';
 }
 
@@ -4724,8 +4866,9 @@ function saveNajemceRow() {
     const predano = (document.getElementById('fNajemcePredano')?.value || '').trim();
     const vraceno = (document.getElementById('fNajemceVraceno')?.value || '').trim();
     const kontejner = (document.getElementById('fNajemceKontejner')?.value || '').trim();
+    const zakazka = (document.getElementById('fNajemceZakazka')?.value || '').trim();
     if (!nazev) return alert('Vyberte zákazníka nebo zadejte název nájemce.');
-    const entry = { nazev, predano, vraceno, kontejner };
+    const entry = { nazev, predano, vraceno, kontejner, zakazka };
     const rawIdx = document.getElementById('fNajemceEditIdx')?.value;
     if (rawIdx !== '' && rawIdx != null && !isNaN(Number(rawIdx)) && currentKojeNajemci[Number(rawIdx)]) {
         currentKojeNajemci[Number(rawIdx)] = entry;
@@ -4754,11 +4897,16 @@ function saveNajemceRow() {
 function editNajemceRow(idx) {
     const n = currentKojeNajemci[idx];
     if (!n) return;
+    const curKojeId = (document.getElementById('fKojeId')?.value || '').trim();
+    const curKojeZn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
+    const resolvedZak = resolveZakazkaForNajemcePc(n, curKojeId, curKojeZn);
     document.getElementById('fNajemceEditIdx').value = String(idx);
     document.getElementById('fNajemceNazev').value = n.nazev || '';
     document.getElementById('fNajemcePredano').value = n.predano || '';
     document.getElementById('fNajemceVraceno').value = n.vraceno || '';
     document.getElementById('fNajemceKontejner').value = n.kontejner || '';
+    const zakEl = document.getElementById('fNajemceZakazka');
+    if (zakEl) zakEl.value = n.zakazka || resolvedZak.label || '';
     const btnEl = document.getElementById('btnAddNajemceRow');
     if (btnEl) btnEl.textContent = 'Uložit';
 }
@@ -5703,12 +5851,14 @@ function normalizeVyklizeniPrilohaPc(ref) {
 function normalizeVyklizeniPc(raw) {
     const v = raw && typeof raw === 'object' ? raw : {};
     const pr = Array.isArray(v.pritomni) ? v.pritomni : [];
+    const pt = Array.isArray(v.pritomniTelefony) ? v.pritomniTelefony : [];
     const fo = Array.isArray(v.fotografie) ? v.fotografie : [];
     const vi = Array.isArray(v.videa) ? v.videa : [];
     const pd = Array.isArray(v.dokumentyPdf) ? v.dokumentyPdf : [];
     return {
         datumVyklizeni: String(v.datumVyklizeni || '').trim().slice(0, 50),
         pritomni: Array.from({ length: 3 }, (_, i) => String(pr[i] || '').trim().slice(0, 150)),
+        pritomniTelefony: Array.from({ length: 3 }, (_, i) => String(pt[i] || '').trim().slice(0, 60)),
         fotografie: Array.from({ length: 6 }, (_, i) => normalizeVyklizeniPrilohaPc(fo[i])),
         videa: Array.from({ length: 2 }, (_, i) => normalizeVyklizeniPrilohaPc(vi[i])),
         dokumentyPdf: Array.from({ length: 3 }, (_, i) => normalizeVyklizeniPrilohaPc(pd[i])),
@@ -5726,6 +5876,7 @@ function vyklizeniHasAnyContentPc(raw) {
         v.datumVyklizeni ||
         v.poznamka ||
         v.pritomni.some(Boolean) ||
+        v.pritomniTelefony.some(Boolean) ||
         v.fotografie.some(vyklizeniIsRefFilledPc) ||
         v.videa.some(vyklizeniIsRefFilledPc) ||
         v.dokumentyPdf.some(vyklizeniIsRefFilledPc)
@@ -7819,7 +7970,8 @@ function buildAssignmentKojeRecord(existing, entry, todayCz, fallbackKod, matche
                 nazev: entry.najemce,
                 predano: (alreadyActive && String(alreadyActive.predano || '').trim()) || todayCz,
                 vraceno: '',
-                kontejner: kojeZnaceni
+                kontejner: kojeZnaceni,
+                zakazka: (alreadyActive && String(alreadyActive.zakazka || '').trim()) || ''
             },
             ...closedOthers
         ]);
@@ -10984,12 +11136,15 @@ async function assignRezToKoje(rezId, refreshModal = false) {
     );
     if (!alreadyActive && customerName) {
         const latestKont = (existingList.find(x => x && x.kontejner) || {}).kontejner || '';
-        existingList.unshift({
+        const newRow = {
             nazev: customerName,
             predano: formatMillisCz(r.datumZahajeni) || formatTodayCz(),
             vraceno: formatMillisCz(r.ukonceniPronajmu) || '',
             kontejner: latestKont || (t.znaceni ? ('Skladový ' + t.znaceni) : '')
-        });
+        };
+        const resolvedZak = resolveZakazkaForNajemcePc(newRow, t.id, t.znaceni);
+        newRow.zakazka = resolvedZak.label || '';
+        existingList.unshift(newRow);
     }
     t.najemci = sortNajemciWithActiveFirst(existingList);
     r.stav = STAV_REZ_REALIZOVANE;
@@ -12812,8 +12967,29 @@ function createNewZakazka(kojeId, rezervaceId) {
         vyklizeni: normalizeVyklizeniPc(null),
         datumVytvoreni: Date.now()
     };
+    isZakazkaVyklizeniOpen = false;
     if (activeView !== 'zakazky') switchView('zakazky');
     else renderZakazky();
+}
+
+let isZakazkaVyklizeniOpen = false;
+
+function applyZakazkaVyklizeniViewState() {
+    const sec = document.getElementById('zakVyklizeniSection');
+    const norm = document.getElementById('zakNormalContent');
+    const btn = document.getElementById('zakVyklizeniBtn');
+    if (sec) sec.classList.toggle('hidden', !isZakazkaVyklizeniOpen);
+    if (norm) norm.classList.toggle('hidden', isZakazkaVyklizeniOpen);
+    if (btn) btn.classList.toggle('active', isZakazkaVyklizeniOpen);
+}
+
+function setZakazkaVyklizeniView(open) {
+    isZakazkaVyklizeniOpen = Boolean(open);
+    applyZakazkaVyklizeniViewState();
+}
+
+function toggleZakazkaVyklizeniView() {
+    setZakazkaVyklizeniView(!isZakazkaVyklizeniOpen);
 }
 
 function openZakazkaDetail(id, autoAction = '') {
@@ -12822,6 +12998,7 @@ function openZakazkaDetail(id, autoAction = '') {
     activeZakazkaId = found.id;
     activeZakazkaDraft = JSON.parse(JSON.stringify(found));
     activeZakazkaDraft.vyklizeni = normalizeVyklizeniPc(activeZakazkaDraft.vyklizeni);
+    isZakazkaVyklizeniOpen = false;
     renderZakazky();
     if (autoAction === 'email') setTimeout(() => generateContractFromZakazka('email'), 120);
     if (autoAction === 'whatsapp') setTimeout(() => generateContractFromZakazka('whatsapp'), 120);
@@ -12830,6 +13007,7 @@ function openZakazkaDetail(id, autoAction = '') {
 function closeZakazkaDetail() {
     activeZakazkaId = '';
     activeZakazkaDraft = null;
+    isZakazkaVyklizeniOpen = false;
     renderZakazky();
 }
 
@@ -12989,6 +13167,11 @@ function readZakazkaFormIntoDraft() {
             g('zVykPritomny1').slice(0, 150),
             g('zVykPritomny2').slice(0, 150),
             g('zVykPritomny3').slice(0, 150)
+        ];
+        vyk.pritomniTelefony = [
+            g('zVykPritomnyTel1').slice(0, 60),
+            g('zVykPritomnyTel2').slice(0, 60),
+            g('zVykPritomnyTel3').slice(0, 60)
         ];
         vyk.poznamka = g('zVykPoznamka').slice(0, 4000);
     }
@@ -13517,7 +13700,11 @@ function renderZakazkaVyklizeniSection() {
     setVal('zVykPritomny1', v.pritomni[0]);
     setVal('zVykPritomny2', v.pritomni[1]);
     setVal('zVykPritomny3', v.pritomni[2]);
+    setVal('zVykPritomnyTel1', v.pritomniTelefony[0]);
+    setVal('zVykPritomnyTel2', v.pritomniTelefony[1]);
+    setVal('zVykPritomnyTel3', v.pritomniTelefony[2]);
     setVal('zVykPoznamka', v.poznamka);
+    applyZakazkaVyklizeniViewState();
 
     const fCount = v.fotografie.filter(vyklizeniIsRefFilledPc).length;
     const vCount = v.videa.filter(vyklizeniIsRefFilledPc).length;

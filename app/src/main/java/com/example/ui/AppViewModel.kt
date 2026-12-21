@@ -858,15 +858,20 @@ class AppViewModel(
         val nextNajemci = if (alreadyHasActiveSameCustomer) {
             com.example.data.sortNajemciWithActiveFirst(koje.najemci)
         } else {
+            val draftRow = com.example.data.NajemceZaznam(
+                nazev = customerName,
+                predano = predanoStr,
+                vraceno = vracenoStr,
+                kontejner = defaultKontejner
+            )
+            val resolvedZak = com.example.data.resolveZakazkaForNajemce(
+                zaznam = draftRow,
+                kojeId = koje.id,
+                kojeZnaceni = koje.znaceni,
+                zakazky = vsechnyZakazky.value
+            )
             com.example.data.sortNajemciWithActiveFirst(
-                listOf(
-                    com.example.data.NajemceZaznam(
-                        nazev = customerName,
-                        predano = predanoStr,
-                        vraceno = vracenoStr,
-                        kontejner = defaultKontejner
-                    )
-                ) + koje.najemci
+                listOf(draftRow.copy(zakazka = resolvedZak)) + koje.najemci
             )
         }
 

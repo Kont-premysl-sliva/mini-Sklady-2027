@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddAPhoto
 import androidx.compose.material.icons.filled.Close
@@ -47,6 +48,7 @@ import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
@@ -54,6 +56,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material.icons.filled.Videocam
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -677,8 +680,8 @@ fun ZakazkaVyklizeniSection(
 
             HorizontalDivider()
 
-            // 2. Přítomni (3x jméno příjmení)
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            // 2. Přítomni (3x jméno, příjmení + telefon)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -690,26 +693,62 @@ fun ZakazkaVyklizeniSection(
                         modifier = Modifier.size(18.dp)
                     )
                     Text(
-                        text = "Přítomni (3× jméno a příjmení)",
+                        text = "Přítomni (3× jméno, příjmení a telefon)",
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary
                     )
                 }
                 for (i in 0 until VYKLIZENI_PRITOMNI_COUNT) {
-                    OutlinedTextField(
-                        value = vyklizeni.pritomni.getOrElse(i) { "" },
-                        onValueChange = { nextVal ->
-                            val updatedList = vyklizeni.pritomni.toMutableList()
-                            updatedList[i] = nextVal
-                            onVyklizeniChange(vyklizeni.copy(pritomni = updatedList), false)
-                        },
-                        label = { Text("Přítomný ${i + 1} – jméno a příjmení") },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("vyklizeni_pritomny_${i + 1}_input")
-                    )
+                    Surface(
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = vyklizeni.pritomni.getOrElse(i) { "" },
+                                onValueChange = { nextVal ->
+                                    val updatedList = vyklizeni.pritomni.toMutableList()
+                                    updatedList[i] = nextVal
+                                    onVyklizeniChange(vyklizeni.copy(pritomni = updatedList), false)
+                                },
+                                label = { Text("Přítomný ${i + 1} – jméno a příjmení") },
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("vyklizeni_pritomny_${i + 1}_input")
+                            )
+                            OutlinedTextField(
+                                value = vyklizeni.pritomniTelefony.getOrElse(i) { "" },
+                                onValueChange = { nextTel ->
+                                    val updatedPhones = vyklizeni.pritomniTelefony.toMutableList()
+                                    updatedPhones[i] = nextTel
+                                    onVyklizeniChange(vyklizeni.copy(pritomniTelefony = updatedPhones), false)
+                                },
+                                label = { Text("Telefon") },
+                                placeholder = { Text("+420 777 111 222") },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Default.Phone,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                                singleLine = true,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("vyklizeni_pritomny_${i + 1}_telefon_input")
+                            )
+                        }
+                    }
                 }
             }
 

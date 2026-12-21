@@ -1,6 +1,7 @@
 package com.example.ui
 
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Save
@@ -60,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -105,6 +108,11 @@ fun ZakazkaDetailScreen(
     var showDigitalSignaturePad by remember { mutableStateOf(false) }
     var promoteOnDigitalSign by remember { mutableStateOf(true) }
     var showDeleteDialog by remember { mutableStateOf(false) }
+    var showVyklizeniSection by rememberSaveable(zakazkaId) { mutableStateOf(false) }
+
+    BackHandler(enabled = showVyklizeniSection) {
+        showVyklizeniSection = false
+    }
 
     LaunchedEffect(zakazkaId, zakazkyList, kojeList, rezervaceList) {
         if (!initialized) {
@@ -455,8 +463,60 @@ fun ZakazkaDetailScreen(
                     Spacer(Modifier.width(6.dp))
                     Text(if (draft.smlouvaPodepsana) "Podepsáno" else "Potvrdit podpis")
                 }
+                Button(
+                    onClick = { showVyklizeniSection = !showVyklizeniSection },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (showVyklizeniSection) Color(0xFF5A0A20) else Color(0xFF8C1435)
+                    ),
+                    border = if (showVyklizeniSection) BorderStroke(2.dp, Color(0xFFFDE68A)) else null,
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("zakazka_action_vyklizeni"),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Inventory2, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("VYKLIZENÍ")
+                }
             }
 
+            if (showVyklizeniSection) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = { showVyklizeniSection = false },
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 48.dp)
+                            .testTag("zakazka_vyklizeni_back_button"),
+                        shape = RoundedCornerShape(8.dp)
+                    ) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Zpět na detail zakázky")
+                    }
+                }
+                ZakazkaVyklizeniSection(
+                    zakazkaId = draft.id.ifBlank { draft.cisloZakazky },
+                    vyklizeniRaw = draft.vyklizeni,
+                    viewModel = viewModel,
+                    onVyklizeniChange = { updatedVyklizeni, autoPersist ->
+                        val nextDraft = draft.copy(vyklizeni = updatedVyklizeni)
+                        draft = nextDraft
+                        if (autoPersist) {
+                            val toSave = nextDraft.copy(
+                                cisloZakazky = nextDraft.cisloZakazky.ifBlank { Zakazka.nextOrderNumber(zakazkyList) },
+                                zakaznikJmeno = nextDraft.zakaznikJmeno.trim().ifBlank { "Nový zákazník" }
+                            )
+                            viewModel.saveZakazka(toSave) { ok, idOrErr ->
+                                if (ok && !idOrErr.isNullOrBlank()) {
+                                    draft = toSave.copy(id = idOrErr)
+                                }
+                            }
+                        }
+                    }
+                )
+            } else {
             // Status switcher (NOVÉ / AKTUÁLNÍ / UKONČENÉ)
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -806,27 +866,7 @@ fun ZakazkaDetailScreen(
                     }
                 }
             }
-
-            ZakazkaVyklizeniSection(
-                zakazkaId = draft.id.ifBlank { draft.cisloZakazky },
-                vyklizeniRaw = draft.vyklizeni,
-                viewModel = viewModel,
-                onVyklizeniChange = { updatedVyklizeni, autoPersist ->
-                    val nextDraft = draft.copy(vyklizeni = updatedVyklizeni)
-                    draft = nextDraft
-                    if (autoPersist) {
-                        val toSave = nextDraft.copy(
-                            cisloZakazky = nextDraft.cisloZakazky.ifBlank { Zakazka.nextOrderNumber(zakazkyList) },
-                            zakaznikJmeno = nextDraft.zakaznikJmeno.trim().ifBlank { "Nový zákazník" }
-                        )
-                        viewModel.saveZakazka(toSave) { ok, idOrErr ->
-                            if (ok && !idOrErr.isNullOrBlank()) {
-                                draft = toSave.copy(id = idOrErr)
-                            }
-                        }
-                    }
-                }
-            )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
         }

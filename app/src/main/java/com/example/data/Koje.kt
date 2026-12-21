@@ -12,7 +12,8 @@ data class NajemceZaznam(
     val nazev: String = "",
     val predano: String = "",
     val vraceno: String = "",
-    val kontejner: String = ""
+    val kontejner: String = "",
+    val zakazka: String = ""
 )
 
 @Keep

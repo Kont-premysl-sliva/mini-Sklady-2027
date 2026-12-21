@@ -93,6 +93,7 @@ fun KojeDetailScreen(
         if (isNew) null else allKojeList.find { it.id == kojeId }
     }
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
+    val zakazkyList by viewModel.vsechnyZakazky.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
 
     var znaceni by rememberSaveable(draftKey) { mutableStateOf("") }
@@ -195,6 +196,7 @@ fun KojeDetailScreen(
     var dPredano by remember { mutableStateOf("") }
     var dVraceno by remember { mutableStateOf("") }
     var dKontejner by remember { mutableStateOf("") }
+    var dZakazka by remember { mutableStateOf("") }
     var dSelectedKontakt by remember { mutableStateOf("") }
     var dCustomerDropdownExpanded by remember { mutableStateOf(false) }
     var dCustomerFilter by remember { mutableStateOf("") }
@@ -223,6 +225,20 @@ fun KojeDetailScreen(
         dPredano = formatMillisOrEmpty(zakaznik.datumZahajeni).ifBlank { todayFormatted }
         dVraceno = formatMillisOrEmpty(zakaznik.ukonceniPronajmu)
         dSelectedKontakt = zakaznik.telefon.ifBlank { zakaznik.email }
+        val resolvedZak = com.example.data.resolveZakazkaForNajemce(
+            zaznam = NajemceZaznam(
+                nazev = zakaznik.jmeno,
+                predano = dPredano,
+                vraceno = dVraceno,
+                kontejner = dKontejner
+            ),
+            kojeId = kojeId,
+            kojeZnaceni = znaceni,
+            zakazky = zakazkyList
+        )
+        if (resolvedZak.isNotBlank()) {
+            dZakazka = resolvedZak
+        }
     }
 
     fun openAddNajemceDialog() {
@@ -230,6 +246,7 @@ fun KojeDetailScreen(
         dNazev = ""
         dPredano = todayFormatted
         dVraceno = ""
+        dZakazka = ""
         dSelectedKontakt = ""
         dCustomerFilter = ""
         dCustomerDropdownExpanded = false
@@ -245,6 +262,12 @@ fun KojeDetailScreen(
         dPredano = entry.predano
         dVraceno = entry.vraceno
         dKontejner = entry.kontejner
+        dZakazka = com.example.data.resolveZakazkaForNajemce(
+            zaznam = entry,
+            kojeId = kojeId,
+            kojeZnaceni = znaceni,
+            zakazky = zakazkyList
+        )
         dSelectedKontakt = ""
         dCustomerFilter = ""
         dCustomerDropdownExpanded = false
@@ -810,6 +833,16 @@ fun KojeDetailScreen(
                             .testTag("najemce_kontejner_input"),
                         singleLine = true
                     )
+                    OutlinedTextField(
+                        value = dZakazka,
+                        onValueChange = { dZakazka = it },
+                        label = { Text("Zakázka") },
+                        placeholder = { Text("např. 2026001") },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("najemce_zakazka_input"),
+                        singleLine = true
+                    )
                 }
             },
             confirmButton = {
@@ -824,7 +857,8 @@ fun KojeDetailScreen(
                             nazev = cleanedNazev,
                             predano = dPredano.trim(),
                             vraceno = dVraceno.trim(),
-                            kontejner = dKontejner.trim()
+                            kontejner = dKontejner.trim(),
+                            zakazka = dZakazka.trim()
                         )
                         val idx = editingNajemceIndex
                         val rawUpdated = if (idx != null && idx in najemci.indices) {
@@ -909,15 +943,20 @@ fun KojeDetailScreen(
                                             ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
                                         val predanoStr = formatMillisOrEmpty(zakaznik.datumZahajeni).ifBlank { todayFormatted }
                                         val vracenoStr = formatMillisOrEmpty(zakaznik.ukonceniPronajmu)
+                                        val draftRow = NajemceZaznam(
+                                            nazev = zakaznik.jmeno,
+                                            predano = predanoStr,
+                                            vraceno = vracenoStr,
+                                            kontejner = defaultKontejner
+                                        )
+                                        val resolvedZak = com.example.data.resolveZakazkaForNajemce(
+                                            zaznam = draftRow,
+                                            kojeId = kojeId,
+                                            kojeZnaceni = znaceni,
+                                            zakazky = zakazkyList
+                                        )
                                         najemci = sortNajemciWithActiveFirst(
-                                            listOf(
-                                                NajemceZaznam(
-                                                    nazev = zakaznik.jmeno,
-                                                    predano = predanoStr,
-                                                    vraceno = vracenoStr,
-                                                    kontejner = defaultKontejner
-                                                )
-                                            ) + najemci
+                                            listOf(draftRow.copy(zakazka = resolvedZak)) + najemci
                                         )
                                         if (!com.example.data.isRealizovaneRezervaceStatus(zakaznik.stav)) {
                                             viewModel.updateRezervace(
@@ -1529,6 +1568,12 @@ fun KojeDetailScreen(
                                         fontWeight = FontWeight.Bold,
                                         modifier = Modifier.width(135.dp)
                                     )
+                                    Text(
+                                        text = "Zakázka",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        modifier = Modifier.width(105.dp)
+                                    )
                                     Spacer(modifier = Modifier.width(48.dp))
                                 }
 
@@ -1536,6 +1581,12 @@ fun KojeDetailScreen(
 
                                 najemci.forEachIndexed { index, zaznam ->
                                     val isCurrentActiveRow = index == tenantCheck.activeIndex
+                                    val resolvedZakazka = com.example.data.resolveZakazkaForNajemce(
+                                        zaznam = zaznam,
+                                        kojeId = kojeId,
+                                        kojeZnaceni = znaceni,
+                                        zakazky = zakazkyList
+                                    )
                                     Row(
                                         modifier = Modifier
                                             .clickable { openEditNajemceDialog(index) }
@@ -1586,6 +1637,15 @@ fun KojeDetailScreen(
                                             maxLines = 2,
                                             overflow = TextOverflow.Ellipsis,
                                             modifier = Modifier.width(135.dp)
+                                        )
+                                        Text(
+                                            text = resolvedZakazka,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            fontWeight = if (resolvedZakazka.isNotBlank()) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = if (resolvedZakazka.isNotBlank()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier.width(105.dp)
                                         )
                                         IconButton(
                                             onClick = {
