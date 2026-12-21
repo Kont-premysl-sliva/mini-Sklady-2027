@@ -86,7 +86,8 @@ fun ZakazkyScreen(
     viewModel: AppViewModel,
     onNavigateToDetail: (String) -> Unit,
     onNavigateToNewZakazka: (String?, String?) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSelectAgenda: (MainAgendaTab) -> Unit = {}
 ) {
     val context = LocalContext.current
     val zakazkyList by viewModel.vsechnyZakazky.collectAsStateWithLifecycle()
@@ -99,6 +100,7 @@ fun ZakazkyScreen(
     var autoSwitchedTab by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var showCreateDialog by remember { mutableStateOf(false) }
+    var zakazkaToDelete by remember { mutableStateOf<Zakazka?>(null) }
 
     val orderComparator = remember {
         compareByDescending<Zakazka> { zakazkaNumberSortKey(it.cisloZakazky) }
@@ -163,6 +165,24 @@ fun ZakazkyScreen(
         )
     }
 
+    zakazkaToDelete?.let { target ->
+        TwoStepDeleteDialog(
+            itemTitle = "zakázku č. ${target.cisloZakazky.ifBlank { target.id }}",
+            detailText = "Chcete trvale smazat zakázku č. ${target.cisloZakazky} (${target.zakaznikJmeno}) z databáze Firebase?",
+            onConfirmDelete = {
+                zakazkaToDelete = null
+                viewModel.deleteZakazka(target) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Zakázka smazána" else "Chyba: ${err ?: "selhalo"}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            },
+            onDismiss = { zakazkaToDelete = null }
+        )
+    }
+
     Scaffold(
         topBar = {
             Column {
@@ -182,30 +202,17 @@ fun ZakazkyScreen(
                         navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
-                TabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Tab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        modifier = Modifier.testTag("zakazky_tab_nove"),
-                        text = { Text("NOVÉ (${noveList.size})", maxLines = 1) }
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        modifier = Modifier.testTag("zakazky_tab_aktualni"),
-                        text = { Text("AKTUÁLNÍ (${aktualniList.size})", maxLines = 1) }
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 2,
-                        onClick = { selectedTabIndex = 2 },
-                        modifier = Modifier.testTag("zakazky_tab_ukoncene"),
-                        text = { Text("UKONČENÉ (${ukonceneList.size})", maxLines = 1) }
-                    )
-                }
+                TwoRowAgendaNavBar(
+                    activeAgenda = MainAgendaTab.ZAKAZKY,
+                    subTabs = listOf(
+                        "NOVÉ (${noveList.size})",
+                        "AKTUÁLNÍ (${aktualniList.size})",
+                        "UKONČENÉ (${ukonceneList.size})"
+                    ),
+                    selectedSubIndex = selectedTabIndex,
+                    onSelectAgenda = onSelectAgenda,
+                    onSelectSubTab = { selectedTabIndex = it }
+                )
             }
         },
         floatingActionButton = {
@@ -221,19 +228,14 @@ fun ZakazkyScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 92.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 92.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             item {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    label = { Text("Hledat č. zakázky, zákazníka, kóji, telefon...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    singleLine = true,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .testTag("zakazky_search_field")
+                CompactSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    testTag = "zakazky_search_field"
                 )
             }
 
@@ -348,7 +350,8 @@ fun ZakazkyScreen(
                                 contractTemplate = contractTemplate,
                                 vopTemplate = vopTemplate
                             )
-                        }
+                        },
+                        onDelete = { zakazkaToDelete = zakazka }
                     )
                 }
             }
@@ -362,7 +365,8 @@ private fun ZakazkaCard(
     onOpenDetail: () -> Unit,
     onSendEmail: () -> Unit,
     onSendWhatsApp: () -> Unit,
-    onOpenPdf: () -> Unit
+    onOpenPdf: () -> Unit,
+    onDelete: () -> Unit
 ) {
     val normalized = Zakazka.normalizeStav(zakazka.stav)
     val statusColor = when (normalized) {
@@ -520,49 +524,54 @@ private fun ZakazkaCard(
                 OutlinedButton(
                     onClick = onOpenDetail,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.2f)
                         .defaultMinSize(minHeight = 48.dp),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Icon(Icons.Default.Description, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("Detail", maxLines = 1)
+                    Text("DETAIL", maxLines = 1)
                 }
                 FilledTonalButton(
                     onClick = onSendEmail,
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(1.2f)
                         .defaultMinSize(minHeight = 48.dp),
                     shape = RoundedCornerShape(8.dp),
-                    contentPadding = PaddingValues(horizontal = 6.dp)
+                    contentPadding = PaddingValues(horizontal = 4.dp)
                 ) {
-                    Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(4.dp))
-                    Text("E-mail", maxLines = 1)
+                    Text("E-MAIL", maxLines = 1)
                 }
                 Button(
                     onClick = onSendWhatsApp,
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(0.9f)
                         .defaultMinSize(minHeight = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    Text("WA", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onOpenPdf,
+                    modifier = Modifier
+                        .weight(0.9f)
+                        .defaultMinSize(minHeight = 48.dp),
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 4.dp)
+                ) {
+                    Text("PDF", maxLines = 1)
+                }
+                OutlinedButton(
+                    onClick = onDelete,
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier
+                        .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                        .testTag("zakazka_delete_${zakazka.id}"),
                     shape = RoundedCornerShape(8.dp),
                     contentPadding = PaddingValues(horizontal = 6.dp)
                 ) {
-                    Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(modifier = Modifier.width(3.dp))
-                    Text("WA", maxLines = 1)
-                }
-                IconButton(
-                    onClick = onOpenPdf,
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Icon(
-                        Icons.Default.PictureAsPdf,
-                        contentDescription = "Náhled smlouvy PDF",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
+                    Text("X", fontWeight = FontWeight.Black)
                 }
             }
         }
@@ -630,12 +639,10 @@ private fun NewZakazkaPickerDialog(
                     }
                 }
 
-                OutlinedTextField(
-                    value = search,
-                    onValueChange = { search = it },
-                    label = { Text(if (mode == 0) "Hledat zákazníka" else "Hledat kóji") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
+                CompactSearchBar(
+                    query = search,
+                    onQueryChange = { search = it },
+                    testTag = "new_zakazka_picker_search"
                 )
 
                 val q = search.trim().lowercase()

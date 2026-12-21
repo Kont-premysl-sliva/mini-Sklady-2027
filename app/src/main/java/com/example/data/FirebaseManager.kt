@@ -12,8 +12,33 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+data class AgendaSyncStatus(
+    val key: String,
+    val label: String,
+    val state: String = "Načítám",
+    val count: Int = 0,
+    val lastSyncAtMs: Long = 0L,
+    val errorMessage: String? = null
+) {
+    val synced: Boolean get() = state == "OK"
+    val error: String? get() = errorMessage
+}
+
 object FirebaseManager {
     const val EXPECTED_FIREBASE_UID = "8ca5hFqacLbZpdqhD2ArV8klsBj2"
+
+    private val defaultAgendaLabels = linkedMapOf(
+        "koje" to "Kóje",
+        "rezervace" to "Zákazníci",
+        "zakazky" to "Zakázky",
+        "smlouvy" to "Smlouvy",
+        "dokumenty" to "Šablony / VOP",
+        "sklady" to "Sklady",
+        "udalosti" to "Události"
+    )
+
+    private fun initialAgendaMap(): Map<String, AgendaSyncStatus> =
+        defaultAgendaLabels.mapValues { (k, label) -> AgendaSyncStatus(key = k, label = label) }
 
     private val _isFirestoreConnected = MutableStateFlow(false)
     val isFirestoreConnected: StateFlow<Boolean> = _isFirestoreConnected.asStateFlow()
@@ -21,9 +46,39 @@ object FirebaseManager {
     private val _firestoreError = MutableStateFlow<String?>(null)
     val firestoreError: StateFlow<String?> = _firestoreError.asStateFlow()
 
+    private val _agendaSyncStatuses = MutableStateFlow<Map<String, AgendaSyncStatus>>(initialAgendaMap())
+    val agendaSyncStatuses: StateFlow<Map<String, AgendaSyncStatus>> = _agendaSyncStatuses.asStateFlow()
+
     fun updateFirestoreStatus(connected: Boolean, errorMsg: String? = null) {
         _isFirestoreConnected.value = connected
         _firestoreError.value = errorMsg
+    }
+
+    fun updateAgendaStatus(
+        key: String,
+        ok: Boolean,
+        count: Int? = null,
+        errorMsg: String? = null
+    ) {
+        val current = _agendaSyncStatuses.value.toMutableMap()
+        val prev = current[key] ?: AgendaSyncStatus(key = key, label = defaultAgendaLabels[key] ?: key)
+        current[key] = prev.copy(
+            state = if (ok) "OK" else "Chyba",
+            count = count ?: prev.count,
+            lastSyncAtMs = if (ok) System.currentTimeMillis() else prev.lastSyncAtMs,
+            errorMessage = if (ok) null else (errorMsg ?: "Chyba synchronizace")
+        )
+        _agendaSyncStatuses.value = current
+        val anyErr = current.values.firstOrNull { it.state == "Chyba" }?.let { "${it.label}: ${it.errorMessage}" }
+        val anyOk = current.values.any { it.state == "OK" }
+        _isFirestoreConnected.value = anyOk && anyErr == null
+        _firestoreError.value = anyErr
+    }
+
+    fun resetAgendaStatuses() {
+        _agendaSyncStatuses.value = initialAgendaMap()
+        _isFirestoreConnected.value = false
+        _firestoreError.value = null
     }
 
     fun getDatabaseId(context: Context): String {

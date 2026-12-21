@@ -7,36 +7,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Chat
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Navigation
-import androidx.compose.material.icons.filled.PhotoCamera
-import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.Koje
 import com.example.data.Rezervace
-import com.example.data.hasMapPosition
-import com.example.data.photoCount
+import com.example.data.STAV_ZAKAZKY_AKTUALNI
+import com.example.data.STAV_ZAKAZKY_NOVA
+import com.example.data.WebOrderParser
+import com.example.data.Zakazka
+import com.example.data.canonicalPersonMatchKey
 import com.example.data.resolveActiveTenantNameForKoje
-import com.example.data.verifyActiveTenant
 
 private val KojeBurgundy = Color(0xFF7F102F)
-private val KojeBurgundyDark = Color(0xFF630A23)
 private val KojeBlushBg = Color(0xFFFFF3F5)
 private val KojeDividerColor = Color(0xFFF1D5DC)
 private val KojeStatusFreeBg = Color(0xFF14532D)
@@ -47,18 +41,20 @@ private val KojeStatusRepairBg = Color(0xFF92400E)
 private val KojeStatusRepairBorder = Color(0xFF5C2606)
 private val KojeActionBlue = Color(0xFF0284C7)
 private val KojeActionDark = Color(0xFF1E293B)
-private val KojeActionGreen = Color(0xFF16A34A)
 private val KojeDeleteBg = Color(0xFFFEF2F2)
 private val KojeDeleteBorder = Color(0xFFFCA5A5)
-private val KojeDeleteIcon = Color(0xFFDC2626)
+private val KojeDeleteText = Color(0xFFDC2626)
 
 fun findMatchingRezervaceForKoje(koje: Koje, rezervaceList: List<Rezervace>): Rezervace? {
     val activeName = resolveActiveTenantNameForKoje(koje)
         .ifBlank { koje.najemceJmeno.orEmpty() }
         .trim()
-        .lowercase()
     if (activeName.isEmpty()) return null
-    return rezervaceList.firstOrNull { it.jmeno.trim().lowercase() == activeName }
+    val targetKey = canonicalPersonMatchKey(activeName)
+    return rezervaceList.firstOrNull { r ->
+        r.jmeno.trim().equals(activeName, ignoreCase = true) ||
+            (targetKey.isNotEmpty() && canonicalPersonMatchKey(r.jmeno) == targetKey)
+    }
 }
 
 fun extractPhoneForKoje(koje: Koje, matchedRezervace: Rezervace?): String? {
@@ -84,34 +80,76 @@ fun formatWhatsAppDigits(rawPhone: String): String? {
     return digits.takeIf { it.length >= 9 }
 }
 
+/**
+ * Resolves expected rental end date for the compact Koje card:
+ * 1) Active Zakazka (`Aktuální` preferred over `Nová`) matching kojeId, item kojeId, or tenant canonical key -> `obdobiDo`
+ * 2) Matched Rezervace -> `ukonceniPronajmu` formatted as dd.MM.yyyy
+ * 3) Fallback "—"
+ */
+fun resolveExpectedRentalEndDate(
+    koje: Koje,
+    zakazkyList: List<Zakazka>,
+    matchedRezervace: Rezervace?
+): String {
+    val activeTenant = resolveActiveTenantNameForKoje(koje)
+        .ifBlank { koje.najemceJmeno.orEmpty().trim() }
+    val tenantKey = canonicalPersonMatchKey(activeTenant)
+
+    val activeOrders = zakazkyList.filter { z ->
+        val norm = Zakazka.normalizeStav(z.stav)
+        norm == STAV_ZAKAZKY_AKTUALNI || norm == STAV_ZAKAZKY_NOVA
+    }
+
+    val matchedOrders = activeOrders.filter { z ->
+        val byKojeId = koje.id.isNotBlank() && (
+            z.kojeId == koje.id || z.polozky.any { it.kojeId == koje.id }
+            )
+        val byTenant = tenantKey.isNotEmpty() && canonicalPersonMatchKey(z.zakaznikJmeno) == tenantKey
+        byKojeId || byTenant
+    }
+
+    val bestOrder = matchedOrders
+        .sortedWith(
+            compareByDescending<Zakazka> { Zakazka.normalizeStav(it.stav) == STAV_ZAKAZKY_AKTUALNI }
+                .thenByDescending { it.obdobiDo.isNotBlank() }
+                .thenByDescending { it.datumVytvoreni }
+        )
+        .firstOrNull()
+
+    val orderEnd = bestOrder?.obdobiDo?.trim().orEmpty()
+    if (orderEnd.isNotEmpty()) return orderEnd
+
+    val rezEnd = WebOrderParser.formatMillisToCzDate(matchedRezervace?.ukonceniPronajmu).trim()
+    if (rezEnd.isNotEmpty()) return rezEnd
+
+    return "—"
+}
+
 @Composable
 fun KojeCard(
     koje: Koje,
     matchedRezervace: Rezervace?,
-    onClick: () -> Unit,
+    zakazkyList: List<Zakazka> = emptyList(),
+    onOpenDetail: () -> Unit,
     onStatusChange: (String) -> Unit,
     onOpenMap: () -> Unit,
-    onOpenContract: () -> Unit,
-    onWhatsApp: () -> Unit,
-    onEmail: () -> Unit,
+    onCallPhone: (String) -> Unit,
     onDelete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var statusMenuExpanded by remember { mutableStateOf(false) }
 
-    val activeCheck = remember(koje.najemci, koje.najemceJmeno, koje.stav) {
-        verifyActiveTenant(koje.najemci, koje.najemceJmeno.orEmpty(), koje.stav)
-    }
-    val activeTenantName = remember(koje, activeCheck) {
+    val activeTenantName = remember(koje) {
         resolveActiveTenantNameForKoje(koje).ifBlank { koje.najemceJmeno.orEmpty().trim() }
     }
     val primaryPhoto = remember(koje.obrazekUri, koje.fotografie) {
         koje.obrazekUri?.takeIf { it.isNotBlank() }
             ?: koje.fotografie.firstOrNull { it.isNotBlank() }
     }
-    val photoTotal = remember(koje.obrazekUri, koje.fotografie) { koje.photoCount() }
     val phone = remember(koje, matchedRezervace) { extractPhoneForKoje(koje, matchedRezervace) }
-    val email = remember(koje, matchedRezervace) { extractEmailForKoje(koje, matchedRezervace) }
+    val expectedEndDate = remember(koje, zakazkyList, matchedRezervace) {
+        resolveExpectedRentalEndDate(koje, zakazkyList, matchedRezervace)
+    }
 
     val statusNormalized = koje.stav.trim()
     val (statusBg, statusBorder, statusLabel) = when {
@@ -123,64 +161,29 @@ fun KojeCard(
             Triple(KojeStatusFreeBg, KojeStatusFreeBorder, "VOLNÁ")
     }
 
-    val headerMetaText = remember(activeCheck, koje.kod) {
-        val predano = activeCheck.activeTenant?.predano?.trim().orEmpty()
-        when {
-            predano.isNotEmpty() -> predano
-            koje.kod.isNotBlank() -> "#${koje.kod}"
-            else -> ""
-        }
-    }
-
-    val line1Title = when {
+    val tenantDisplay = when {
         activeTenantName.isNotBlank() -> activeTenantName
-        statusNormalized.equals("Oprava", ignoreCase = true) -> "Kóje v opravě"
-        else -> "Volná kóje"
-    }
-    val line2Code = buildString {
-        append(koje.znaceni.ifBlank { "Bez značení" })
-        if (koje.kod.isNotBlank()) append(" • #${koje.kod}")
-    }
-    val line3TypeDesc = buildString {
-        val rawTyp = koje.typ.trim()
-        append(if (rawTyp.startsWith("Skladový", ignoreCase = true)) rawTyp else "Typ ${rawTyp.ifBlank { "-" }}")
-        if (koje.popis.isNotBlank()) append(" • ${koje.popis.trim()}")
-    }
-    val line4Contact = when {
-        !phone.isNullOrBlank() && !email.isNullOrBlank() -> "$phone • $email"
-        !phone.isNullOrBlank() -> phone
-        !email.isNullOrBlank() -> email
-        !koje.najemceKontakt.isNullOrBlank() -> koje.najemceKontakt.trim()
-        else -> "Kontakt neuveden"
-    }
-    val line5Summary = when {
-        !activeCheck.activeTenant?.predano.isNullOrBlank() ->
-            "Předáno: ${activeCheck.activeTenant?.predano}"
-        koje.najemci.isNotEmpty() ->
-            "Historie nájemců: ${koje.najemci.size}"
-        koje.hasMapPosition() ->
-            "Umístěno na mapě areálu"
-        else ->
-            "Čeká na umístění na mapu"
+        statusNormalized.equals("Oprava", ignoreCase = true) -> "Oprava"
+        else -> "Volná"
     }
 
     Card(
         modifier = modifier
             .fillMaxWidth()
             .testTag("koje_card_${koje.id}")
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(14.dp),
-        border = BorderStroke(2.dp, KojeBurgundy),
+            .clickable(onClick = onOpenDetail),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.5.dp, KojeBurgundy),
         colors = CardDefaults.cardColors(containerColor = Color.White),
-        elevation = CardDefaults.cardElevation(defaultElevation = 3.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 1. Burgundy Header Bar
+            // Compact Burgundy Header: Size + Marking + Status Dropdown
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(KojeBurgundy)
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
@@ -189,63 +192,40 @@ fun KojeCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    // White square unit type badge
                     Surface(
                         color = Color.White,
-                        shape = RoundedCornerShape(6.dp),
-                        modifier = Modifier.defaultMinSize(minWidth = 28.dp, minHeight = 28.dp)
+                        shape = RoundedCornerShape(5.dp),
+                        modifier = Modifier.defaultMinSize(minWidth = 26.dp, minHeight = 26.dp)
                     ) {
                         Box(
                             contentAlignment = Alignment.Center,
-                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
                         ) {
                             Text(
                                 text = com.example.data.shortKojeSizeCode(koje.typ),
                                 color = KojeBurgundy,
-                                fontSize = 13.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.Black,
                                 maxLines = 1
                             )
                         }
                     }
 
-                    // White pill marking badge
-                    Surface(
+                    Text(
+                        text = koje.znaceni.trim().ifBlank { "KÓJE" }.uppercase(),
                         color = Color.White,
-                        shape = RoundedCornerShape(6.dp)
-                    ) {
-                        Text(
-                            text = koje.znaceni.trim().ifBlank { "KÓJE" }.uppercase(),
-                            color = KojeBurgundy,
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-
-                    // Handover date or system code
-                    if (headerMetaText.isNotEmpty()) {
-                        Text(
-                            text = headerMetaText,
-                            color = Color.White,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
 
-                Spacer(modifier = Modifier.width(6.dp))
-
-                // Interactive status dropdown pill (>= 48dp touch target)
                 Box {
                     Surface(
                         color = statusBg,
-                        shape = RoundedCornerShape(8.dp),
-                        border = BorderStroke(1.5.dp, statusBorder),
+                        shape = RoundedCornerShape(7.dp),
+                        border = BorderStroke(1.dp, statusBorder),
                         modifier = Modifier
                             .minimumInteractiveComponentSize()
                             .testTag("koje_status_dropdown_${koje.id}")
@@ -253,21 +233,21 @@ fun KojeCard(
                     ) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                            modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
                         ) {
                             Text(
                                 text = statusLabel,
                                 color = Color.White,
-                                fontSize = 11.5.sp,
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 maxLines = 1
                             )
-                            Spacer(modifier = Modifier.width(3.dp))
+                            Spacer(modifier = Modifier.width(2.dp))
                             Icon(
                                 imageVector = Icons.Default.KeyboardArrowDown,
                                 contentDescription = "Změnit stav kóje",
                                 tint = Color.White,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(15.dp)
                             )
                         }
                     }
@@ -300,21 +280,21 @@ fun KojeCard(
                 }
             }
 
-            // 2. Light Blush-Rose Middle Body
+            // Middle Compact Body: Left Square Photo (preserved 104.dp) + Right 3 Lines ONLY
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .background(KojeBlushBg)
-                    .padding(12.dp),
+                    .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Square photo thumbnail with top-left icon badge & bottom-right camera count badge
                 Box(
                     modifier = Modifier
                         .size(104.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .border(1.5.dp, KojeBurgundy, RoundedCornerShape(10.dp))
-                        .background(Color(0xFFFCE7EB))
+                        .background(Color(0xFFFCE7EB)),
+                    contentAlignment = Alignment.Center
                 ) {
                     if (!primaryPhoto.isNullOrBlank()) {
                         AppAsyncImage(
@@ -324,123 +304,75 @@ fun KojeCard(
                             contentScale = ContentScale.Crop
                         )
                     } else {
-                        Box(
-                            modifier = Modifier.fillMaxSize(),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Icon(
-                                    imageVector = Icons.Default.PhotoCamera,
-                                    contentDescription = null,
-                                    tint = KojeBurgundy.copy(alpha = 0.5f),
-                                    modifier = Modifier.size(28.dp)
-                                )
-                                Spacer(modifier = Modifier.height(2.dp))
-                                Text(
-                                    text = "Bez fotky",
-                                    fontSize = 10.sp,
-                                    color = KojeBurgundy.copy(alpha = 0.7f),
-                                    fontWeight = FontWeight.Medium
-                                )
-                            }
-                        }
-                    }
-
-                    // Top-left dark translucent quick badge
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.TopStart)
-                            .padding(5.dp)
-                            .size(22.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(Color(0xCC111827)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Refresh,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(13.dp)
-                        )
-                    }
-
-                    // Bottom-right dark translucent photo count badge
-                    Row(
-                        modifier = Modifier
-                            .align(Alignment.BottomEnd)
-                            .padding(5.dp)
-                            .clip(RoundedCornerShape(5.dp))
-                            .background(Color(0xBF111827))
-                            .padding(horizontal = 5.dp, vertical = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PhotoCamera,
-                            contentDescription = null,
-                            tint = Color.White,
-                            modifier = Modifier.size(11.dp)
-                        )
-                        Spacer(modifier = Modifier.width(3.dp))
                         Text(
-                            text = photoTotal.toString(),
-                            color = Color.White,
-                            fontSize = 10.5.sp,
-                            fontWeight = FontWeight.Bold
+                            text = "Bez fotky",
+                            fontSize = 11.sp,
+                            color = KojeBurgundy.copy(alpha = 0.72f),
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Right 5-line stacked info column
+                // Right column: strictly 3 items (Tenant Bold, Callable Phone, Expected End Date)
                 Column(
                     modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
+                    // 1. NÁZEV NÁJEMCE (tučně)
                     Text(
-                        text = line1Title,
+                        text = tenantDisplay,
                         color = KojeBurgundy,
-                        fontSize = 16.5.sp,
+                        fontSize = 16.sp,
                         fontWeight = FontWeight.ExtraBold,
-                        maxLines = 1,
+                        maxLines = 2,
                         overflow = TextOverflow.Ellipsis
                     )
+
+                    // 2. Telefonní číslo s možností prozvonění (>= 48dp touch target)
+                    if (!phone.isNullOrBlank()) {
+                        Box(
+                            modifier = Modifier
+                                .defaultMinSize(minHeight = 48.dp)
+                                .clickable { onCallPhone(phone) }
+                                .testTag("koje_phone_call_${koje.id}"),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            Text(
+                                text = phone,
+                                color = KojeActionBlue,
+                                fontSize = 14.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                textDecoration = TextDecoration.Underline,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    } else {
+                        Text(
+                            text = "Bez telefonu",
+                            color = Color(0xFF64748B),
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1
+                        )
+                    }
+
+                    // 3. Datum ukončení nájmu (předpokládaný)
                     Text(
-                        text = line2Code,
-                        color = KojeBurgundyDark,
-                        fontSize = 13.5.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = line3TypeDesc,
+                        text = "Do: $expectedEndDate",
                         color = Color(0xFF1E293B),
                         fontSize = 13.sp,
                         fontWeight = FontWeight.SemiBold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = line4Contact,
-                        color = Color(0xFF475569),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        text = line5Summary,
-                        color = Color(0xFF881337),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("koje_end_date_${koje.id}")
                     )
                 }
             }
 
-            // 3. White Bottom Action Bar (5 rounded buttons, all >= 48dp touch target)
+            // Bottom Action Bar: Strictly 40% MAPA | 40% DETAIL | 20% X (all >= 48dp height, no icons)
             HorizontalDivider(thickness = 1.dp, color = KojeDividerColor)
 
             Row(
@@ -448,113 +380,70 @@ fun KojeCard(
                     .fillMaxWidth()
                     .background(Color.White)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(5.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                KojeCardActionButton(
-                    label = "MAPA",
-                    icon = Icons.Default.Navigation,
-                    containerColor = KojeActionBlue,
-                    contentColor = Color.White,
-                    onClick = onOpenMap,
+                Surface(
+                    color = KojeActionBlue,
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
-                        .weight(1f)
+                        .weight(2f)
+                        .height(48.dp)
                         .testTag("koje_action_mapa_${koje.id}")
-                )
-                KojeCardActionButton(
-                    label = "SMLOUVA",
-                    icon = Icons.Default.Description,
-                    containerColor = KojeActionDark,
-                    contentColor = Color.White,
-                    onClick = onOpenContract,
+                        .clickable(onClick = onOpenMap)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "MAPA",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
+                Surface(
+                    color = KojeActionDark,
+                    shape = RoundedCornerShape(8.dp),
                     modifier = Modifier
-                        .weight(1.1f)
-                        .testTag("koje_action_smlouva_${koje.id}")
-                )
-                KojeCardActionButton(
-                    label = "WhatsApp",
-                    icon = Icons.Default.Chat,
-                    containerColor = KojeActionGreen,
-                    contentColor = Color.White,
-                    onClick = onWhatsApp,
-                    modifier = Modifier
-                        .weight(1.1f)
-                        .testTag("koje_action_whatsapp_${koje.id}")
-                )
-                KojeCardActionButton(
-                    label = "EMAIL",
-                    icon = Icons.Default.Email,
-                    containerColor = KojeActionBlue,
-                    contentColor = Color.White,
-                    onClick = onEmail,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("koje_action_email_${koje.id}")
-                )
+                        .weight(2f)
+                        .height(48.dp)
+                        .testTag("koje_action_detail_${koje.id}")
+                        .clickable(onClick = onOpenDetail)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "DETAIL",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1
+                        )
+                    }
+                }
+
                 Surface(
                     color = KojeDeleteBg,
                     shape = RoundedCornerShape(8.dp),
                     border = BorderStroke(1.dp, KojeDeleteBorder),
                     modifier = Modifier
-                        .width(48.dp)
+                        .weight(1f)
                         .height(48.dp)
                         .testTag("koje_action_delete_${koje.id}")
                         .clickable(onClick = onDelete)
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = Icons.Default.Close,
-                            contentDescription = "Smazat kóji ${koje.znaceni}",
-                            tint = KojeDeleteIcon,
-                            modifier = Modifier.size(20.dp)
+                        Text(
+                            text = "X",
+                            color = KojeDeleteText,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.Black,
+                            maxLines = 1
                         )
                     }
                 }
             }
-        }
-    }
-}
-
-@Composable
-private fun KojeCardActionButton(
-    label: String,
-    icon: ImageVector,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        color = containerColor,
-        shape = RoundedCornerShape(8.dp),
-        modifier = modifier
-            .height(48.dp)
-            .clickable(onClick = onClick)
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 3.dp, vertical = 4.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = contentColor,
-                modifier = Modifier.size(16.dp)
-            )
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(
-                text = label,
-                color = contentColor,
-                fontSize = 9.5.sp,
-                lineHeight = 11.sp,
-                fontWeight = FontWeight.ExtraBold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Clip
-            )
         }
     }
 }

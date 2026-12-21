@@ -75,7 +75,8 @@ private val MapPhotoDotRing = Color(0xFFFFFFFF)
 fun FloorPlanScreen(
     viewModel: AppViewModel,
     onNavigateToDetail: (String?) -> Unit,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSelectAgenda: (MainAgendaTab) -> Unit = {}
 ) {
     val context = LocalContext.current
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
@@ -121,67 +122,90 @@ fun FloorPlanScreen(
     val hScrollState = rememberScrollState()
     val vScrollState = rememberScrollState()
 
+    val selectedMapSubTab = when (activeStatusFilter) {
+        "Volná" -> 1
+        "Obsazeno" -> 2
+        "Oprava" -> 3
+        else -> 0
+    }
+
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = "Mapa areálu",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = "Měřítko osy XY: $MAPA_GRID_STEP • ${placedUnits.size}/${kojeList.size} na mapě",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(
-                        onClick = onNavigateBack,
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("floor_plan_back_button")
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = "Zpět na přehled"
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = { zoomLevel = (zoomLevel - 0.2f).coerceAtLeast(0.55f) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("floor_plan_zoom_out")
-                    ) {
-                        Icon(Icons.Default.ZoomOut, contentDescription = "Oddálit mapu")
-                    }
-                    IconButton(
-                        onClick = { zoomLevel = 1.0f },
-                        modifier = Modifier.minimumInteractiveComponentSize()
-                    ) {
-                        Icon(Icons.Default.CenterFocusStrong, contentDescription = "Výchozí měřítko")
-                    }
-                    IconButton(
-                        onClick = { zoomLevel = (zoomLevel + 0.2f).coerceAtMost(2.2f) },
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .testTag("floor_plan_zoom_in")
-                    ) {
-                        Icon(Icons.Default.ZoomIn, contentDescription = "Přiblížit mapu")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    titleContentColor = MaterialTheme.colorScheme.onPrimary,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
-                    actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+            Column {
+                TopAppBar(
+                    title = {
+                        Column {
+                            Text(
+                                text = "Mapa areálu",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = "${placedUnits.size}/${kojeList.size} na mapě",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onPrimary.copy(alpha = 0.88f)
+                            )
+                        }
+                    },
+                    navigationIcon = {
+                        IconButton(
+                            onClick = onNavigateBack,
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("floor_plan_back_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                                contentDescription = "Zpět"
+                            )
+                        }
+                    },
+                    actions = {
+                        IconButton(
+                            onClick = { zoomLevel = (zoomLevel - 0.2f).coerceAtLeast(0.55f) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("floor_plan_zoom_out")
+                        ) {
+                            Icon(Icons.Default.ZoomOut, contentDescription = "Oddálit mapu")
+                        }
+                        IconButton(
+                            onClick = { zoomLevel = 1.0f },
+                            modifier = Modifier.minimumInteractiveComponentSize()
+                        ) {
+                            Icon(Icons.Default.CenterFocusStrong, contentDescription = "Výchozí měřítko")
+                        }
+                        IconButton(
+                            onClick = { zoomLevel = (zoomLevel + 0.2f).coerceAtMost(2.2f) },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .testTag("floor_plan_zoom_in")
+                        ) {
+                            Icon(Icons.Default.ZoomIn, contentDescription = "Přiblížit mapu")
+                        }
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.primary,
+                        titleContentColor = MaterialTheme.colorScheme.onPrimary,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onPrimary,
+                        actionIconContentColor = MaterialTheme.colorScheme.onPrimary
+                    )
                 )
-            )
+                TwoRowAgendaNavBar(
+                    activeAgenda = MainAgendaTab.MAPA,
+                    subTabs = listOf("VŠE", "VOLNÉ", "OBSAZENO", "OPRAVA"),
+                    selectedSubIndex = selectedMapSubTab,
+                    onSelectAgenda = onSelectAgenda,
+                    onSelectSubTab = { idx ->
+                        activeStatusFilter = when (idx) {
+                            1 -> "Volná"
+                            2 -> "Obsazeno"
+                            3 -> "Oprava"
+                            else -> null
+                        }
+                    }
+                )
+            }
         },
         floatingActionButton = {
             FloatingActionButton(

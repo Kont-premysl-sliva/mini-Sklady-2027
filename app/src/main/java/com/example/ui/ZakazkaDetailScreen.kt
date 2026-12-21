@@ -283,30 +283,57 @@ fun ZakazkaDetailScreen(
         )
     }
 
+    var pendingDeleteItemIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingDeleteBillingIndex by remember { mutableStateOf<Int?>(null) }
+
     if (showDeleteDialog) {
-        AlertDialog(
-            onDismissRequest = { showDeleteDialog = false },
-            title = { Text("Smazat zakázku č. ${draft.cisloZakazky}?") },
-            text = { Text("Opravdu chcete trvale odstranit tuto zakázku? Uložené smlouvy zůstanou zachovány v sekci Smlouvy.") },
-            confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    onClick = {
-                        showDeleteDialog = false
-                        viewModel.deleteZakazka(draft) { ok, err ->
-                            Toast.makeText(
-                                context,
-                                if (ok) "Zakázka smazána" else "Chyba: ${err ?: ""}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                            if (ok) onNavigateBack()
-                        }
-                    }
-                ) { Text("Smazat") }
+        TwoStepDeleteDialog(
+            itemTitle = "zakázku č. ${draft.cisloZakazky.ifBlank { draft.id }}",
+            detailText = "Chcete trvale odstranit zakázku č. ${draft.cisloZakazky} (${draft.zakaznikJmeno})? Uložené smlouvy zůstanou v sekci Smlouvy.",
+            onConfirmDelete = {
+                showDeleteDialog = false
+                viewModel.deleteZakazka(draft) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Zakázka smazána" else "Chyba: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    if (ok) onNavigateBack()
+                }
             },
-            dismissButton = {
-                TextButton(onClick = { showDeleteDialog = false }) { Text("Zrušit") }
-            }
+            onDismiss = { showDeleteDialog = false }
+        )
+    }
+
+    pendingDeleteItemIndex?.let { delIdx ->
+        val itemLabel = draft.polozky.getOrNull(delIdx)?.popis?.ifBlank { "položku #${delIdx + 1}" } ?: "položku"
+        TwoStepDeleteDialog(
+            itemTitle = itemLabel,
+            detailText = "Chcete smazat položku „$itemLabel“ ze zakázky č. ${draft.cisloZakazky}?",
+            onConfirmDelete = {
+                if (delIdx in draft.polozky.indices) {
+                    val updated = draft.polozky.toMutableList().apply { removeAt(delIdx) }
+                    draft = draft.copy(polozky = updated)
+                }
+                pendingDeleteItemIndex = null
+            },
+            onDismiss = { pendingDeleteItemIndex = null }
+        )
+    }
+
+    pendingDeleteBillingIndex?.let { delIdx ->
+        val billLabel = draft.fakturaceZaznamy.getOrNull(delIdx)?.obdobi?.ifBlank { "fakturaci #${delIdx + 1}" } ?: "fakturaci"
+        TwoStepDeleteDialog(
+            itemTitle = "fakturaci $billLabel",
+            detailText = "Chcete smazat záznam fakturace „$billLabel“?",
+            onConfirmDelete = {
+                if (delIdx in draft.fakturaceZaznamy.indices) {
+                    val next = draft.fakturaceZaznamy.toMutableList().apply { removeAt(delIdx) }
+                    draft = draft.copy(fakturaceZaznamy = next)
+                }
+                pendingDeleteBillingIndex = null
+            },
+            onDismiss = { pendingDeleteBillingIndex = null }
         )
     }
 
@@ -585,8 +612,7 @@ fun ZakazkaDetailScreen(
                                                 Icon(Icons.Default.Edit, contentDescription = "Upravit položku")
                                             }
                                             IconButton(onClick = {
-                                                val updated = draft.polozky.toMutableList().apply { removeAt(idx) }
-                                                draft = draft.copy(polozky = updated)
+                                                pendingDeleteItemIndex = idx
                                             }) {
                                                 Icon(Icons.Default.Delete, contentDescription = "Smazat položku", tint = MaterialTheme.colorScheme.error)
                                             }
@@ -770,10 +796,7 @@ fun ZakazkaDetailScreen(
                                     fontWeight = FontWeight.Medium
                                 )
                                 IconButton(
-                                    onClick = {
-                                        val next = draft.fakturaceZaznamy.toMutableList().apply { removeAt(idx) }
-                                        draft = draft.copy(fakturaceZaznamy = next)
-                                    }
+                                    onClick = { pendingDeleteBillingIndex = idx }
                                 ) {
                                     Icon(Icons.Default.Delete, contentDescription = "Smazat fakturaci", tint = MaterialTheme.colorScheme.error)
                                 }

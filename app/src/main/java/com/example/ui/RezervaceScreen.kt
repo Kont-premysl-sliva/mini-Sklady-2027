@@ -72,7 +72,8 @@ private const val WEB_ORDER_PLACEHOLDER =
 fun RezervaceScreen(
     viewModel: AppViewModel,
     onNavigateBack: () -> Unit,
-    onNavigateToDetail: (String) -> Unit
+    onNavigateToDetail: (String) -> Unit,
+    onSelectAgenda: (MainAgendaTab) -> Unit = {}
 ) {
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
@@ -497,10 +498,11 @@ fun RezervaceScreen(
         }
     }
 
-    val tabs = listOf(
-        "Nové (${noveList.size})",
-        "Realizované (${realizovaneList.size})",
-        "Storno (${stornoList.size})"
+    val subTabs = listOf(
+        "NOVÉ (${noveList.size})",
+        "REALIZOVANÉ (${realizovaneList.size})",
+        "STORNO (${stornoList.size})",
+        "VŠE (${rezervaceList.size})"
     )
 
     val tabFiltered = when (selectedTabIndex) {
@@ -571,15 +573,13 @@ fun RezervaceScreen(
                         actionIconContentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
-                TabRow(selectedTabIndex = selectedTabIndex) {
-                    tabs.forEachIndexed { index, title ->
-                        Tab(
-                            selected = selectedTabIndex == index,
-                            onClick = { selectedTabIndex = index },
-                            text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-                        )
-                    }
-                }
+                TwoRowAgendaNavBar(
+                    activeAgenda = MainAgendaTab.ZAKAZNICI,
+                    subTabs = subTabs,
+                    selectedSubIndex = selectedTabIndex,
+                    onSelectAgenda = onSelectAgenda,
+                    onSelectSubTab = { selectedTabIndex = it }
+                )
             }
         },
         floatingActionButton = {
@@ -594,24 +594,11 @@ fun RezervaceScreen(
     ) { paddingValues ->
         Box(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
             Column(modifier = Modifier.fillMaxSize()) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = { Text("Hledat zákazníka, firmu, IČO, telefon, e-mail…") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Vymazat hledání")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                        .testTag("customers_search_field")
+                CompactSearchBar(
+                    query = searchQuery,
+                    onQueryChange = { searchQuery = it },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    testTag = "customers_search_field"
                 )
 
                 if (!firestoreError.isNullOrBlank()) {
@@ -665,46 +652,26 @@ fun RezervaceScreen(
                         Text("Označit všechny zákazníky jako Nové ($nonNewCount)")
                     }
                 } else {
-                    // Quick banner to import customer directly from miniSKLADY.cz web order
                     Surface(
                         onClick = { showWebOrderDialog = true },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
+                            .padding(horizontal = 12.dp, vertical = 4.dp)
                             .testTag("import_web_order_banner"),
-                        shape = RoundedCornerShape(12.dp),
+                        shape = RoundedCornerShape(10.dp),
                         color = MaterialTheme.colorScheme.secondaryContainer,
                         tonalElevation = 1.dp
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(horizontal = 12.dp, vertical = 8.dp)
                         ) {
-                            Icon(
-                                imageVector = Icons.Default.Language,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = "Načíst zákazníka z objednávky webu",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer
-                                )
-                                Text(
-                                    text = "Vložte text objednávky z miniSKLADY.cz (Kóje, cena, adresa, termín)",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.8f)
-                                )
-                            }
-                            Icon(
-                                imageVector = Icons.Default.ContentPaste,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary
+                            Text(
+                                text = "Načíst z objednávky webu",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                         }
                     }

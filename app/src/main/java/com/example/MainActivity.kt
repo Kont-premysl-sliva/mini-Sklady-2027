@@ -102,6 +102,24 @@ private fun AuthenticatedAppNavigation(
 ) {
     val navController = rememberNavController()
 
+    val navigateToAgenda: (com.example.ui.MainAgendaTab) -> Unit = { tab ->
+        val targetRoute = when (tab) {
+            com.example.ui.MainAgendaTab.ZAKAZNICI -> "rezervace"
+            com.example.ui.MainAgendaTab.KOJE -> "dashboard"
+            com.example.ui.MainAgendaTab.ZAKAZKY -> "zakazky"
+            com.example.ui.MainAgendaTab.MAPA -> "floor_plan"
+            com.example.ui.MainAgendaTab.SMLOUVY -> "smlouvy"
+        }
+        val currentRoute = navController.currentDestination?.route
+        if (currentRoute != targetRoute) {
+            navController.navigate(targetRoute) {
+                popUpTo("dashboard") { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+    }
+
     NavHost(navController = navController, startDestination = "dashboard") {
         composable("dashboard") {
             DashboardScreen(
@@ -117,24 +135,25 @@ private fun AuthenticatedAppNavigation(
                     navController.navigate("udalosti")
                 },
                 onNavigateToRezervace = {
-                    navController.navigate("rezervace")
+                    navigateToAgenda(com.example.ui.MainAgendaTab.ZAKAZNICI)
                 },
                 onNavigateToSklady = {
                     navController.navigate("sklady")
                 },
                 onNavigateToFloorPlan = {
-                    navController.navigate("floor_plan")
+                    navigateToAgenda(com.example.ui.MainAgendaTab.MAPA)
                 },
                 onNavigateToSmlouvy = { kojeId ->
                     if (kojeId.isNullOrBlank()) {
-                        navController.navigate("smlouvy")
+                        navigateToAgenda(com.example.ui.MainAgendaTab.SMLOUVY)
                     } else {
                         navController.navigate("smlouvy/$kojeId")
                     }
                 },
                 onNavigateToZakazky = {
-                    navController.navigate("zakazky")
+                    navigateToAgenda(com.example.ui.MainAgendaTab.ZAKAZKY)
                 },
+                onSelectAgenda = navigateToAgenda,
                 onLogout = onSignOut
             )
         }
@@ -149,6 +168,7 @@ private fun AuthenticatedAppNavigation(
                         navController.navigate("detail/-1")
                     }
                 },
+                onSelectAgenda = navigateToAgenda,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -212,6 +232,7 @@ private fun AuthenticatedAppNavigation(
             SmlouvyScreen(
                 viewModel = viewModel,
                 initialKojeId = null,
+                onSelectAgenda = navigateToAgenda,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -224,6 +245,7 @@ private fun AuthenticatedAppNavigation(
             SmlouvyScreen(
                 viewModel = viewModel,
                 initialKojeId = kId,
+                onSelectAgenda = navigateToAgenda,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -241,6 +263,7 @@ private fun AuthenticatedAppNavigation(
                 onNavigateToDetail = { rezervaceId ->
                     navController.navigate("rezervace_detail/$rezervaceId")
                 },
+                onSelectAgenda = navigateToAgenda,
                 onNavigateBack = { navController.popBackStack() }
             )
         }
@@ -276,6 +299,7 @@ private fun AuthenticatedAppNavigation(
                     val rParam = rId.orEmpty()
                     navController.navigate("zakazka_new?kojeId=$kParam&rezervaceId=$rParam")
                 },
+                onSelectAgenda = navigateToAgenda,
                 onNavigateBack = { navController.popBackStack() }
             )
         }

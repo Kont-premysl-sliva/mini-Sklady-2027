@@ -92,12 +92,10 @@ internal fun ZakazkaPolozkaEditorDialog(
             title = { Text("Vybrat kóji do položky") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = kojeSearch,
-                        onValueChange = { kojeSearch = it },
-                        label = { Text("Hledat kód nebo označení kóje") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    CompactSearchBar(
+                        query = kojeSearch,
+                        onQueryChange = { kojeSearch = it },
+                        testTag = "zakazka_item_koje_search"
                     )
                     LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
                         items(filtered, key = { it.id }) { k ->

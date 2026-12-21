@@ -38,7 +38,11 @@ data class GitHubVersionInfo(
     val downloadPageUrl: String,
     val apkDownloadUrl: String?,
     val apkReady: Boolean,
-    val sourceLabel: String = ""
+    val sourceLabel: String = "",
+    val apkVersionName: String = "",
+    val apkSizeBytes: Long = 0L,
+    val diagnosticSummary: String = "",
+    val rateLimited: Boolean = false
 ) {
     val preferredUpdateUrl: String
         get() = if (apkReady && !apkDownloadUrl.isNullOrBlank()) apkDownloadUrl else downloadPageUrl
@@ -52,7 +56,7 @@ enum class ApkInstallResult {
 
 /**
  * Centralized GitHub repository, Releases API, & GitHub Pages version checker
- * with real in-app APK downloading and Android package installation.
+ * with real in-app APK downloading, stale-APK protection, and Android package installation.
  */
 object GitHubVersionChecker {
     const val GITHUB_OWNER = "Kont-premysl-sliva"
@@ -61,6 +65,7 @@ object GitHubVersionChecker {
     const val GITHUB_REPO_SLUG = "$GITHUB_OWNER/$GITHUB_REPO"
     const val GITHUB_REPO_URL = "https://github.com/$GITHUB_REPO_SLUG"
     const val GITHUB_RELEASES_URL = "$GITHUB_REPO_URL/releases/latest"
+    const val GITHUB_ACTIONS_URL = "$GITHUB_REPO_URL/actions"
     const val GITHUB_RELEASE_APK_URL = "$GITHUB_REPO_URL/releases/latest/download/Minisklady-aktualni.apk"
     const val GITHUB_PAGES_BASE_URL = "https://kont-premysl-sliva.github.io/$GITHUB_REPO/"
     const val GITHUB_DOWNLOAD_PAGE_URL = "${GITHUB_PAGES_BASE_URL}download.html"
@@ -102,55 +107,26 @@ object GitHubVersionChecker {
             .build()
     }
 
+    private fun versionsMatch(a: GitHubVersionInfo, b: GitHubVersionInfo): Boolean {
+        if (a.versionCode > 0 && b.versionCode > 0 && a.versionCode == b.versionCode) return true
+        val normA = a.versionName.trim().removePrefix("v").removePrefix("V")
+        val normB = b.versionName.trim().removePrefix("v").removePrefix("V")
+        return normA.isNotBlank() && normA == normB
+    }
+
     suspend fun fetchLatestVersion(): Result<GitHubVersionInfo> = withContext(Dispatchers.IO) {
         val ts = System.currentTimeMillis()
         var best: GitHubVersionInfo? = null
+        var bestWithApk: GitHubVersionInfo? = null
         var lastError: Throwable? = null
-        var discoveredApkUrl: String? = null
+        var apiRateLimited = false
 
-        // 1. Check GitHub Releases API (most reliable source of built APK assets even if Pages is 404/stale)
-        val releaseApiUrls = listOf(
-            GITHUB_API_LATEST_RELEASE_URL to "GitHub Releases (latest)",
-            GITHUB_API_AKTUALNI_RELEASE_URL to "GitHub Releases (aktualni-verze)"
-        )
-        for ((apiUrl, label) in releaseApiUrls) {
-            try {
-                val request = Request.Builder()
-                    .url(apiUrl)
-                    .cacheControl(CacheControl.FORCE_NETWORK)
-                    .header("Accept", "application/vnd.github+json")
-                    .header("User-Agent", "Minisklady-Android-Updater")
-                    .header("Cache-Control", "no-cache")
-                    .build()
-                client.newCall(request).execute().use { response ->
-                    if (!response.isSuccessful) {
-                        lastError = IllegalStateException("GitHub API HTTP ${response.code}")
-                        return@use
-                    }
-                    val body = response.body?.string().orEmpty()
-                    if (body.isNotBlank()) {
-                        val parsed = parseGitHubReleaseJson(body, label)
-                        if (parsed != null) {
-                            if (parsed.apkReady && !parsed.apkDownloadUrl.isNullOrBlank()) {
-                                discoveredApkUrl = parsed.apkDownloadUrl
-                            }
-                            best = pickBetterVersion(best, parsed)
-                        }
-                    }
-                }
-            } catch (e: Throwable) {
-                lastError = e
-            }
-        }
-
-        // 2. Check version.json across raw GitHub & GitHub Pages
-        val jsonUrls = listOf(
-            "$RAW_ROOT_VERSION_JSON_URL?t=$ts" to "GitHub main/version.json",
-            "$RAW_SUBDIR_VERSION_JSON_URL?t=$ts" to "GitHub aktualni-verze/version.json",
+        // 1. Check GitHub Pages version.json FIRST (no API rate limits; populated by CI after APK build)
+        val pagesJsonUrls = listOf(
             "$PAGES_ROOT_VERSION_JSON_URL?t=$ts" to "GitHub Pages version.json",
             "$PAGES_SUBDIR_VERSION_JSON_URL?t=$ts" to "GitHub Pages aktualni-verze"
         )
-        for ((url, label) in jsonUrls) {
+        for ((url, label) in pagesJsonUrls) {
             try {
                 val request = Request.Builder()
                     .url(url)
@@ -165,18 +141,89 @@ object GitHubVersionChecker {
                         return@use
                     }
                     val body = response.body?.string().orEmpty()
-                    if (body.isBlank()) {
-                        lastError = IllegalStateException("Prázdná odpověď z GitHubu")
+                    if (body.isNotBlank()) {
+                        val parsed = parseVersionJson(body, label)
+                        if (parsed != null) {
+                            best = pickBetterVersion(best, parsed)
+                            if (parsed.apkReady && !parsed.apkDownloadUrl.isNullOrBlank()) {
+                                bestWithApk = pickBetterVersion(bestWithApk, parsed)
+                            }
+                        }
+                    }
+                }
+            } catch (e: Throwable) {
+                lastError = e
+            }
+        }
+
+        // 2. Check GitHub Releases API (canonical source of built APK release assets)
+        val releaseApiUrls = listOf(
+            GITHUB_API_LATEST_RELEASE_URL to "GitHub Releases (latest)",
+            GITHUB_API_AKTUALNI_RELEASE_URL to "GitHub Releases (aktualni-verze)"
+        )
+        for ((apiUrl, label) in releaseApiUrls) {
+            try {
+                val request = Request.Builder()
+                    .url(apiUrl)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("User-Agent", "Minisklady-Android-Updater")
+                    .header("Cache-Control", "no-cache")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (response.code == 403 || response.code == 429) {
+                        apiRateLimited = true
+                        lastError = IllegalStateException("GitHub API limit (HTTP ${response.code})")
                         return@use
                     }
-                    val parsed = parseVersionJson(body, label)
-                    if (parsed != null) {
-                        if (parsed.apkReady && !parsed.apkDownloadUrl.isNullOrBlank() && discoveredApkUrl == null) {
-                            discoveredApkUrl = parsed.apkDownloadUrl
+                    if (!response.isSuccessful) {
+                        lastError = IllegalStateException("GitHub API HTTP ${response.code}")
+                        return@use
+                    }
+                    val body = response.body?.string().orEmpty()
+                    if (body.isNotBlank()) {
+                        val parsed = parseGitHubReleaseJson(body, label)
+                        if (parsed != null) {
+                            best = pickBetterVersion(best, parsed)
+                            if (parsed.apkReady && !parsed.apkDownloadUrl.isNullOrBlank()) {
+                                bestWithApk = pickBetterVersion(bestWithApk, parsed)
+                            }
                         }
-                        best = pickBetterVersion(best, parsed)
-                    } else {
-                        lastError = IllegalStateException("Neplatný formát version.json")
+                    }
+                }
+            } catch (e: Throwable) {
+                lastError = e
+            }
+        }
+
+        // 3. Check raw main branch version.json to detect repo version even if Actions hasn't built APK yet
+        val rawJsonUrls = listOf(
+            "$RAW_ROOT_VERSION_JSON_URL?t=$ts" to "GitHub main/version.json",
+            "$RAW_SUBDIR_VERSION_JSON_URL?t=$ts" to "GitHub aktualni-verze/version.json"
+        )
+        for ((url, label) in rawJsonUrls) {
+            try {
+                val request = Request.Builder()
+                    .url(url)
+                    .cacheControl(CacheControl.FORCE_NETWORK)
+                    .header("User-Agent", "Minisklady-Android-Updater")
+                    .header("Cache-Control", "no-cache, no-store, must-revalidate")
+                    .header("Pragma", "no-cache")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        lastError = IllegalStateException("HTTP ${response.code} ($label)")
+                        return@use
+                    }
+                    val body = response.body?.string().orEmpty()
+                    if (body.isNotBlank()) {
+                        val parsed = parseVersionJson(body, label)
+                        if (parsed != null) {
+                            best = pickBetterVersion(best, parsed)
+                            if (parsed.apkReady && !parsed.apkDownloadUrl.isNullOrBlank()) {
+                                bestWithApk = pickBetterVersion(bestWithApk, parsed)
+                            }
+                        }
                     }
                 }
             } catch (e: Throwable) {
@@ -185,11 +232,32 @@ object GitHubVersionChecker {
         }
 
         var winner = best
-        // 3. If winner has no APK URL yet, attach discovered Release APK URL or probe standard Release APK endpoint
-        if (winner != null && (!winner.apkReady || winner.apkDownloadUrl.isNullOrBlank())) {
-            val fallbackApk = discoveredApkUrl ?: probeDirectApkUrl(GITHUB_RELEASE_APK_URL)
-            if (!fallbackApk.isNullOrBlank()) {
-                winner = winner.copy(apkDownloadUrl = fallbackApk, apkReady = true)
+        // 4. Attach APK ONLY if its version matches winner (never silently install an older/stale APK!)
+        if (winner != null) {
+            val matchingApk = bestWithApk?.takeIf { versionsMatch(it, winner) }
+            if (matchingApk != null) {
+                winner = winner.copy(
+                    apkDownloadUrl = matchingApk.apkDownloadUrl,
+                    apkReady = true,
+                    apkVersionName = matchingApk.apkVersionName.ifBlank { matchingApk.versionName },
+                    apkSizeBytes = if (matchingApk.apkSizeBytes > 0L) matchingApk.apkSizeBytes else winner.apkSizeBytes,
+                    rateLimited = apiRateLimited
+                )
+            } else if (!winner.apkReady || winner.apkDownloadUrl.isNullOrBlank()) {
+                val staleHint = bestWithApk?.let { older ->
+                    "Na GitHub Releases je zatím jen starší APK (${older.version}), ale v kódu je ${winner.version}. Zkontrolujte GitHub Actions build."
+                } ?: if (apiRateLimited) {
+                    "GitHub API dočasně dosáhlo limitu požadavků (HTTP 403/429). Zkuste za chvíli nebo otevřete GitHub Releases."
+                } else {
+                    "Pro verzi ${winner.version} ještě není sestaveno APK na GitHub Releases. Zkontrolujte GitHub Actions."
+                }
+                winner = winner.copy(
+                    apkReady = false,
+                    apkDownloadUrl = null,
+                    apkVersionName = bestWithApk?.versionName.orEmpty(),
+                    diagnosticSummary = staleHint,
+                    rateLimited = apiRateLimited
+                )
             }
         }
 
@@ -384,6 +452,7 @@ object GitHubVersionChecker {
                 ?: 0
 
             var apkUrl: String? = null
+            var apkSizeBytes = 0L
             val assets = obj.optJSONArray("assets")
             if (assets != null) {
                 for (i in 0 until assets.length()) {
@@ -392,6 +461,7 @@ object GitHubVersionChecker {
                     val dlUrl = asset.optString("browser_download_url", "").trim()
                     if (assetName.endsWith(".apk") && dlUrl.startsWith("https://", ignoreCase = true)) {
                         apkUrl = dlUrl
+                        apkSizeBytes = asset.optLong("size", 0L)
                         if (assetName.contains("aktualni")) break
                     }
                 }
@@ -415,7 +485,9 @@ object GitHubVersionChecker {
                 downloadPageUrl = htmlUrl,
                 apkDownloadUrl = apkUrl,
                 apkReady = !apkUrl.isNullOrBlank(),
-                sourceLabel = sourceLabel
+                sourceLabel = sourceLabel,
+                apkVersionName = if (!apkUrl.isNullOrBlank()) versionName else "",
+                apkSizeBytes = apkSizeBytes
             )
         } catch (_: Throwable) {
             null

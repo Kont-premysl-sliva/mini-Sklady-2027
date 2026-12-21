@@ -428,8 +428,9 @@ body {
 }
 
 .search-wrap {
-    flex: 1;
-    min-width: 220px;
+    flex: 0 1 240px;
+    min-width: 140px;
+    max-width: 260px;
     position: relative;
     display: flex;
     align-items: center;
@@ -437,8 +438,8 @@ body {
 
 .search-input {
     width: 100%;
-    height: 34px;
-    padding: 0 32px 0 11px;
+    height: 32px;
+    padding: 0 30px 0 10px;
     background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 4px;
@@ -451,7 +452,7 @@ body {
     border-color: var(--wine-600);
     box-shadow: 0 0 0 2px rgba(140, 20, 53, 0.16);
 }
-.search-input::placeholder { color: #8c7b81; }
+.search-input::placeholder { color: #8c7b81; font-weight: 700; letter-spacing: 0.4px; }
 
 .search-icon {
     position: absolute;
@@ -860,7 +861,8 @@ body {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    justify-content: center;
+    gap: 6px;
 }
 .koje-info-l1 {
     color: #7f102f;
@@ -871,36 +873,27 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
 }
-.koje-info-l2 {
-    color: #630a23;
+.koje-info-phone {
+    color: #0284c7;
     font-size: 13.5px;
-    font-weight: 800;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-.koje-info-l3 {
-    color: #1e293b;
-    font-size: 13px;
     font-weight: 700;
     line-height: 1.25;
+    text-decoration: underline;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    display: inline-block;
+    max-width: 100%;
 }
-.koje-info-l4 {
-    color: #475569;
-    font-size: 12px;
+.koje-info-phone:hover { color: #0369a1; }
+.koje-info-phone.muted {
+    color: #64748b;
+    text-decoration: none;
     font-weight: 600;
-    line-height: 1.25;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
-.koje-info-l5 {
-    color: #881337;
-    font-size: 12px;
+.koje-info-end {
+    color: #334155;
+    font-size: 12.5px;
     font-weight: 700;
     line-height: 1.25;
     white-space: nowrap;
@@ -911,37 +904,35 @@ body {
     background: #ffffff;
     border-top: 1px solid #f1d5dc;
     padding: 7px 8px;
-    display: grid;
-    grid-template-columns: 1fr 1.15fr 1.15fr 1fr 38px;
-    gap: 5px;
+    display: flex;
+    gap: 6px;
     align-items: center;
 }
 .ka-btn {
     height: 36px;
     border-radius: 7px;
     border: 1px solid transparent;
-    font-size: 10.5px;
+    font-size: 12px;
     font-weight: 800;
     cursor: pointer;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 4px;
-    padding: 0 5px;
+    padding: 0 6px;
     white-space: nowrap;
     transition: filter 0.12s;
+    min-width: 0;
 }
 .ka-btn:hover { filter: brightness(1.08); }
-.ka-btn svg { width: 13px; height: 13px; fill: currentColor; flex-shrink: 0; }
-.ka-mapa { background: #0284c7; color: #ffffff; }
-.ka-smlouva { background: #1e293b; color: #ffffff; }
-.ka-wa { background: #16a34a; color: #ffffff; }
-.ka-email { background: #0284c7; color: #ffffff; }
+.ka-mapa { flex: 2 1 0%; background: #0284c7; color: #ffffff; }
+.ka-detail { flex: 2 1 0%; background: #1e293b; color: #ffffff; }
 .ka-del {
+    flex: 1 1 0%;
     background: #fef2f2;
     color: #dc2626;
     border-color: #fca5a5;
-    font-size: 16px;
+    font-size: 14px;
+    font-weight: 900;
     padding: 0;
 }
 
@@ -2616,7 +2607,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.17 • Připojování...</span>
+            <span id="syncText">v2.44 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -2660,7 +2651,7 @@ tbody tr:hover td { background: #f8e8ed; }
 <!-- 4. FILTER & ACTION TOOLBAR -->
 <div class="filter-toolbar" id="filterToolbar">
     <div class="search-wrap">
-        <input type="text" id="globalSearch" class="search-input" placeholder="Hledat systémové číslo (001), označení kóje, jméno nájemce, telefon, e-mail, popis..." oninput="renderActiveView()">
+        <input type="text" id="globalSearch" class="search-input" placeholder="HLEDAT" oninput="renderActiveView()">
         <svg class="search-icon" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
     </div>
 
@@ -2730,9 +2721,9 @@ tbody tr:hover td { background: #f8e8ed; }
                 <div style="font-size:12px;color:var(--muted);">Vložte text objednávky (Kóje, Délka nájmu, Cena, Zákazník, Adresa, Telefon, E-mail, Datum zahájení, Ukončení pronájmu, Poznámka).</div>
             </div>
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button class="btn btn-p btn-sm" onclick="openModal('modalAiParse')">📥 Načíst z objednávky webu</button>
+                <button class="btn btn-p btn-sm" onclick="openModal('modalAiParse')">Načíst z objednávky webu</button>
                 <button class="btn btn-out btn-sm" onclick="openModal('modalRezervace')">+ Nový zákazník ručně</button>
-                <button class="btn btn-out btn-sm" onclick="markAllCustomersAsNew(false, true)" title="Označit všechny zákazníky jako Nová (bez přiřazené kóje)">🔄 Označit všechny jako Nové</button>
+                <button class="btn btn-out btn-sm" onclick="markAllCustomersAsNew(false, true)" title="Označit všechny zákazníky jako Nová (bez přiřazené kóje)">Označit všechny jako Nové</button>
             </div>
         </div>
         <div id="rezCardsWrap" class="pohoda-grid"></div>
@@ -2791,12 +2782,12 @@ tbody tr:hover td { background: #f8e8ed; }
         <div id="zakazkaDetailPane" class="hidden">
             <div class="erp-topbar">
                 <button type="button" class="erp-btn erp-btn-gray" onclick="closeZakazkaDetail()">← Zpět na seznam</button>
-                <button type="button" class="erp-btn erp-btn-blue" onclick="saveActiveZakazka(true)">💾 Uložit</button>
-                <button type="button" class="erp-btn erp-btn-blue" onclick="openZakazkaItemPrompt(-1)">📦 Kóje / Položka</button>
-                <button type="button" class="erp-btn erp-btn-purple" onclick="generateContractFromZakazka('print')">📄 Generovat smlouvu</button>
-                <button type="button" class="erp-btn erp-btn-blue" onclick="generateContractFromZakazka('email')">✉️ E-mail</button>
-                <button type="button" class="erp-btn erp-btn-green" onclick="generateContractFromZakazka('whatsapp')">💬 WhatsApp</button>
-                <button type="button" class="erp-btn erp-btn-amber" id="zakSignBtn" onclick="confirmZakazkaSignature()">✍️ Potvrdit podpis</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="saveActiveZakazka(true)">Uložit</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="openZakazkaItemPrompt(-1)">Kóje / Položka</button>
+                <button type="button" class="erp-btn erp-btn-purple" onclick="generateContractFromZakazka('print')">Generovat smlouvu</button>
+                <button type="button" class="erp-btn erp-btn-blue" onclick="generateContractFromZakazka('email')">E-mail</button>
+                <button type="button" class="erp-btn erp-btn-green" onclick="generateContractFromZakazka('whatsapp')">WhatsApp</button>
+                <button type="button" class="erp-btn erp-btn-amber" id="zakSignBtn" onclick="confirmZakazkaSignature()">Potvrdit podpis</button>
                 <button type="button" class="erp-btn erp-btn-red" style="margin-left:auto;" onclick="deleteActiveZakazka()">Smazat</button>
             </div>
 
@@ -2948,7 +2939,7 @@ tbody tr:hover td { background: #f8e8ed; }
                     <div class="erp-sec-head">
                         <span>Fakturace</span>
                         <div style="display:flex;gap:6px;">
-                            <button type="button" class="btn btn-out btn-sm" onclick="generateZakazkaMonthlyBilling()">⚡ Vygenerovat měsíční období</button>
+                            <button type="button" class="btn btn-out btn-sm" onclick="generateZakazkaMonthlyBilling()">Vygenerovat měsíční období</button>
                             <button type="button" class="btn btn-p btn-sm" onclick="addZakazkaFakturacePrompt()">+ Přidat fakturaci</button>
                         </div>
                     </div>
@@ -2981,7 +2972,7 @@ tbody tr:hover td { background: #f8e8ed; }
             <div style="display:flex;gap:8px;flex-wrap:wrap;">
                 <button class="btn btn-p" onclick="openModal('modalKoje')">+ Přidat kóji</button>
                 <button class="btn btn-out" onclick="openModal('modalRezervace')">+ Nový zákazník / poptávka</button>
-                <button class="btn btn-out" onclick="openModal('modalAiParse')">📥 Načíst zákazníka z objednávky webu</button>
+                <button class="btn btn-out" onclick="openModal('modalAiParse')">Načíst zákazníka z objednávky webu</button>
                 <button class="btn btn-out" onclick="switchView('smlouva')">Vytvořit smlouvu</button>
             </div>
         </div>
@@ -3006,11 +2997,11 @@ tbody tr:hover td { background: #f8e8ed; }
                         <input type="checkbox" id="smlouvaAttachVop" onchange="toggleContractVop(this.checked)" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;">
                         Připojit VOP při odesílání (+9 str.)
                     </label>
-                    <button class="btn btn-out" id="smlouvaEditTplBtn" onclick="openContractTemplateEditor()">✏️ Upravit vzor smlouvy</button>
-                    <button class="btn btn-ok" id="smlouvaSaveBtn" onclick="saveCurrentContractSnapshot(true)">💾 Uložit smlouvu</button>
-                    <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">✉️ E-mail</button>
-                    <button class="btn btn-ok" style="background:#16a34a;border-color:#15803d;" id="smlouvaSendWaBtn" onclick="sendContractWhatsApp()">💬 WhatsApp</button>
-                    <button class="btn btn-p" id="smlouvaPrintBtn" onclick="printAndSaveContract()">🖨 Vytisknout / Uložit 2stranné PDF</button>
+                    <button class="btn btn-out" id="smlouvaEditTplBtn" onclick="openContractTemplateEditor()">Upravit vzor smlouvy</button>
+                    <button class="btn btn-ok" id="smlouvaSaveBtn" onclick="saveCurrentContractSnapshot(true)">Uložit smlouvu</button>
+                    <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">E-mail</button>
+                    <button class="btn btn-ok" style="background:#16a34a;border-color:#15803d;" id="smlouvaSendWaBtn" onclick="sendContractWhatsApp()">WhatsApp</button>
+                    <button class="btn btn-p" id="smlouvaPrintBtn" onclick="printAndSaveContract()">Vytisknout / PDF</button>
                 </div>
             </div>
             <div id="smlouvaEditingBanner" class="hidden" style="margin-bottom:10px;padding:8px 12px;border-radius:8px;background:#fef3c7;border:1px solid #fcd34d;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:700;color:#92400e;">
@@ -3178,15 +3169,15 @@ tbody tr:hover td { background: #f8e8ed; }
                         <div id="vopPaneSubtitle" style="font-size:12px;color:var(--muted);margin-top:2px;">Oficiální znění (9 stran PDF) • Účinné od 28.07.2021 • www.minisklady-ostrava.cz</div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                        <button class="btn btn-out" onclick="openVopTemplateEditor()">✏️ Upravit VOP</button>
-                        <a class="btn btn-p" href="./MiniSklady_VOP_2026.pdf" target="_blank" rel="noopener noreferrer" download="MiniSklady_VOP_2026.pdf">📥 Otevřít / Stáhnout VOP (PDF)</a>
-                        <button class="btn btn-out" onclick="printVopOnly()">🖨 Vytisknout VOP</button>
-                        <button class="btn btn-out" onclick="sendContractEmail(true)">✉️ Odeslat VOP e-mailem</button>
-                        <button class="btn btn-ok" onclick="attachVopAndGoToContract()">📎 Připojit VOP ke smlouvě a přejít na odeslání</button>
+                        <button class="btn btn-out" onclick="openVopTemplateEditor()">Upravit VOP</button>
+                        <a class="btn btn-p" href="./MiniSklady_VOP_2026.pdf" target="_blank" rel="noopener noreferrer" download="MiniSklady_VOP_2026.pdf">Stáhnout VOP (PDF)</a>
+                        <button class="btn btn-out" onclick="printVopOnly()">Vytisknout VOP</button>
+                        <button class="btn btn-out" onclick="sendContractEmail(true)">Odeslat VOP e-mailem</button>
+                        <button class="btn btn-ok" onclick="attachVopAndGoToContract()">Připojit VOP ke smlouvě</button>
                     </div>
                 </div>
                 <div class="form-grp" style="margin-top:6px;">
-                    <input type="text" id="vopSearchInput" placeholder="Hledat v textu VOP (např. kauce, čip, pojistné, pokuta, zadržovací právo...)" oninput="renderVopContent()">
+                    <input type="text" id="vopSearchInput" class="search-input" style="max-width:240px;" placeholder="HLEDAT" oninput="renderVopContent()">
                 </div>
             </div>
             <div id="vopReaderContent" class="vop-reader-list"></div>
@@ -3204,7 +3195,7 @@ tbody tr:hover td { background: #f8e8ed; }
                     </div>
                 </div>
                 <div class="form-grp" style="margin-top:6px;">
-                    <input type="text" id="savedContractsSearchInput" placeholder="Hledat podle nájemce, kóje, čísla smlouvy nebo stavu..." oninput="renderSavedContracts()">
+                    <input type="text" id="savedContractsSearchInput" class="search-input" style="max-width:240px;" placeholder="HLEDAT" oninput="renderSavedContracts()">
                 </div>
             </div>
             <div id="savedContractsList" class="saved-contracts-grid"></div>
@@ -3422,7 +3413,7 @@ tbody tr:hover td { background: #f8e8ed; }
                         Vybrat foto / Půdorys
                         <input type="file" id="fSkladFotoFile" accept="image/*" style="display:none;" onchange="handleSkladFotoSelect(event)">
                     </label>
-                    <button type="button" class="btn btn-out btn-sm hidden" id="fSkladFotoRemoveBtn" onclick="removeSkladFoto()">Smazat foto</button>
+                    <button type="button" class="btn btn-out btn-sm hidden" id="fSkladFotoRemoveBtn" onclick="confirmRemoveSkladFoto()">Smazat foto</button>
                 </div>
                 <div id="fSkladFotoPreviewWrap" class="hidden" style="position:relative;width:100%;max-height:160px;overflow:hidden;border-radius:6px;border:1px solid var(--border);margin-bottom:4px;">
                     <img id="fSkladFotoPreview" src="" alt="Náhled skladu" style="width:100%;height:140px;object-fit:cover;display:block;">
@@ -3494,7 +3485,7 @@ tbody tr:hover td { background: #f8e8ed; }
             <div id="fRezAssignedKojeBox" class="hidden" style="margin-bottom:12px;"></div>
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:8px 10px;border-radius:6px;background:#f8eef2;border:1px solid #e6ccd7;margin-bottom:12px;">
                 <span style="font-size:12px;font-weight:700;color:var(--wine-900);">Máte text objednávky z webu miniSKLADY.cz?</span>
-                <button type="button" class="btn btn-p btn-sm" onclick="openWebOrderForForm()">📥 Načíst z objednávky webu</button>
+                <button type="button" class="btn btn-p btn-sm" onclick="openWebOrderForForm()">Načíst z objednávky webu</button>
             </div>
             <div style="font-size:11.5px;font-weight:800;color:var(--wine-800);text-transform:uppercase;letter-spacing:.4px;margin-bottom:6px;">Rezervace skladu</div>
             <div class="form-row">
@@ -3522,7 +3513,7 @@ tbody tr:hover td { background: #f8e8ed; }
             <div style="padding:10px 12px;border-radius:8px;background:#f7f2f5;border:1px solid #e2cdd8;margin-bottom:10px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
                     <label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-size:12.5px;font-weight:700;color:var(--wine-900);margin:0;">
-                        <input type="checkbox" id="fRezIsCompany" onchange="toggleRezCompany()"> 🏢 Zákazník je firma s IČO (ARES)
+                        <input type="checkbox" id="fRezIsCompany" onchange="toggleRezCompany()"> Zákazník je firma s IČO (ARES)
                     </label>
                     <span style="font-size:11px;color:var(--muted);">Automatické ověření údajů v registru ARES</span>
                 </div>
@@ -3538,7 +3529,7 @@ tbody tr:hover td { background: #f8e8ed; }
                         </div>
                     </div>
                     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                        <button type="button" class="btn btn-p btn-sm" id="btnRezAresFetch" onclick="fetchAresForForm()">🔄 Aktualizovat data z ARES</button>
+                        <button type="button" class="btn btn-p btn-sm" id="btnRezAresFetch" onclick="fetchAresForForm()">Aktualizovat data z ARES</button>
                         <span style="font-size:11px;color:var(--muted);">Načte přesné obchodní jméno, sídlo, DIČ a plátcovství DPH.</span>
                     </div>
                     <div id="fRezAresBox" class="hidden" style="margin-top:8px;padding:9px 10px;border-radius:6px;font-size:12px;line-height:1.45;"></div>
@@ -3563,7 +3554,7 @@ tbody tr:hover td { background: #f8e8ed; }
             <div class="form-grp"><label>Poznámka</label><textarea id="fRezZprava" rows="3" placeholder="Možné prodloužení..."></textarea></div>
         </div>
         <div class="m-foot">
-            <button type="button" class="btn btn-out" onclick="openContractForCurrentModalCustomer()">📄 Nájemní smlouva</button>
+            <button type="button" class="btn btn-out" onclick="openContractForCurrentModalCustomer()">Nájemní smlouva</button>
             <button class="btn btn-out" onclick="closeModal('modalRezervace')">Zrušit</button>
             <button class="btn btn-p" onclick="saveRezervace()">Uložit zákazníka</button>
         </div>
@@ -3576,7 +3567,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="m-body">
             <p style="font-size:12.5px;color:var(--muted);margin-bottom:8px;">Vložte text objednávky z <strong>miniSKLADY.cz</strong>. Všechna pole (Kóje, Délka nájmu, Cena, Zákazník, Adresa, Telefon, E-mail, Datum zahájení, Ukončení pronájmu, Poznámka) se načtou automaticky.</p>
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
-                <button type="button" class="btn btn-out btn-sm" onclick="pasteWebOrderFromClipboard()">📋 Vložit ze schránky</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="pasteWebOrderFromClipboard()">Vložit ze schránky</button>
                 <button type="button" class="btn btn-out btn-sm" onclick="clearWebOrderInput()">Vymazat</button>
             </div>
             <textarea id="aiInput" rows="10" oninput="updateWebOrderPreview()" style="width:100%;padding:9px;border:1px solid var(--border);border-radius:6px;font-family:monospace;font-size:12px;line-height:1.45;" placeholder="REZERVACE SKLADU - miniSKLADY.cz
@@ -3773,14 +3764,99 @@ Poznámka: Možné prodloužení"></textarea>
     </div>
 </div>
 
+<!-- UNIVERSAL 2-STEP DELETE CONFIRMATION MODAL -->
+<div class="modal-bg" id="modalTwoStepDelete" style="z-index:12000;">
+    <div class="modal" style="max-width:440px;">
+        <div class="m-head">
+            <h3 id="twoStepDelTitle">Smazat položku (Krok 1/2)</h3>
+            <button type="button" class="m-close" onclick="twoStepDeleteCancel()">&times;</button>
+        </div>
+        <div class="m-body">
+            <div id="twoStepDelItem" style="font-weight:800;font-size:14.5px;color:var(--wine-900);margin-bottom:6px;"></div>
+            <div id="twoStepDelDetail" style="font-size:13px;color:var(--muted);line-height:1.45;"></div>
+            <div id="twoStepDelWarn" class="hidden" style="margin-top:10px;padding:9px 11px;border-radius:6px;background:#fef2f2;border:1px solid #fca5a5;color:#991b1b;font-size:12.5px;font-weight:700;">
+                Pozor: Tuto akci nelze vrátit zpět. Klikněte na „Potvrdit smazání“ pro trvalé odstranění.
+            </div>
+        </div>
+        <div class="m-foot" style="justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn btn-out" id="twoStepDelCancelBtn" onclick="twoStepDeleteBackOrCancel()">Zrušit</button>
+            <button type="button" class="btn btn-danger" id="twoStepDelConfirmBtn" onclick="twoStepDeleteNext()">Pokračovat</button>
+        </div>
+    </div>
+</div>
+
 <script>
 /* =========================================================================
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.43";
-const APP_VERSION_CODE = 44;
-const APP_VERSION_DATE = "20.12.2026";
+const APP_VERSION = "v2.44";
+const APP_VERSION_CODE = 45;
+const APP_VERSION_DATE = "21.12.2026";
+
+/* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
+let _twoStepDelState = null;
+
+function confirmTwoStepDelete(itemTitle, detailText, onConfirm, actionVerb = 'smazání') {
+    _twoStepDelState = {
+        step: 1,
+        itemTitle: String(itemTitle || 'Položka'),
+        detailText: String(detailText || 'Opravdu chcete pokračovat?'),
+        onConfirm,
+        actionVerb: String(actionVerb || 'smazání')
+    };
+    renderTwoStepDeleteModal();
+    openModal('modalTwoStepDelete');
+}
+
+function renderTwoStepDeleteModal() {
+    if (!_twoStepDelState) return;
+    const isStep2 = _twoStepDelState.step === 2;
+    const titleEl = document.getElementById('twoStepDelTitle');
+    const itemEl = document.getElementById('twoStepDelItem');
+    const detailEl = document.getElementById('twoStepDelDetail');
+    const warnEl = document.getElementById('twoStepDelWarn');
+    const cancelBtn = document.getElementById('twoStepDelCancelBtn');
+    const confirmBtn = document.getElementById('twoStepDelConfirmBtn');
+    if (titleEl) titleEl.textContent = isStep2 ? 'Potvrzení (Krok 2/2)' : 'Ověření akce (Krok 1/2)';
+    if (itemEl) itemEl.textContent = _twoStepDelState.itemTitle;
+    if (detailEl) detailEl.textContent = _twoStepDelState.detailText;
+    if (warnEl) {
+        warnEl.classList.toggle('hidden', !isStep2);
+        warnEl.textContent = `Pozor: Tuto akci nelze vrátit zpět. Klikněte na „Potvrdit ${_twoStepDelState.actionVerb}“ pro dokončení.`;
+    }
+    if (cancelBtn) cancelBtn.textContent = isStep2 ? 'Zpět' : 'Zrušit';
+    if (confirmBtn) confirmBtn.textContent = isStep2 ? `Potvrdit ${_twoStepDelState.actionVerb}` : 'Pokračovat';
+}
+
+function twoStepDeleteCancel() {
+    _twoStepDelState = null;
+    closeModal('modalTwoStepDelete');
+}
+
+function twoStepDeleteBackOrCancel() {
+    if (!_twoStepDelState) return twoStepDeleteCancel();
+    if (_twoStepDelState.step === 2) {
+        _twoStepDelState.step = 1;
+        renderTwoStepDeleteModal();
+    } else {
+        twoStepDeleteCancel();
+    }
+}
+
+async function twoStepDeleteNext() {
+    if (!_twoStepDelState) return;
+    if (_twoStepDelState.step === 1) {
+        _twoStepDelState.step = 2;
+        renderTwoStepDeleteModal();
+        return;
+    }
+    const fn = _twoStepDelState.onConfirm;
+    twoStepDeleteCancel();
+    if (typeof fn === 'function') {
+        await fn();
+    }
+}
 const GITHUB_CONFIG = Object.freeze({
     owner: "Kont-premysl-sliva",
     repo: "mini-Sklady-2027",
@@ -4409,9 +4485,17 @@ function editNajemceRow(idx) {
 
 function delNajemceRow(idx) {
     if (idx < 0 || idx >= currentKojeNajemci.length) return;
-    currentKojeNajemci.splice(idx, 1);
-    renderNajemciModalTable();
-    resetNajemceInputs();
+    const row = currentKojeNajemci[idx];
+    confirmTwoStepDelete(
+        `Záznam nájemce: ${row?.nazev || 'řádek'}`,
+        'Opravdu chcete odstranit tento záznam z historie nájemců kóje?',
+        () => {
+            if (idx < 0 || idx >= currentKojeNajemci.length) return;
+            currentKojeNajemci.splice(idx, 1);
+            renderNajemciModalTable();
+            resetNajemceInputs();
+        }
+    );
 }
 
 function escapeHtml(str) {
@@ -4734,9 +4818,15 @@ async function handleKojeFotoSlotSelect(event) {
 
 async function removeKojeFotoSlot(slotIdx) {
     if (slotIdx < 0 || slotIdx >= MAX_KOJE_PHOTOS) return;
-    currentKojeFotos[slotIdx] = "";
-    renderKojeFotosGrid();
-    await autoSaveExistingKojePhotos('Fotografie odstraněna');
+    confirmTwoStepDelete(
+        `Fotografie kóje #${slotIdx + 1}`,
+        'Opravdu chcete smazat tuto fotografii z karty kóje?',
+        async () => {
+            currentKojeFotos[slotIdx] = "";
+            renderKojeFotosGrid();
+            await autoSaveExistingKojePhotos('Fotografie odstraněna');
+        }
+    );
 }
 
 function resetAllKojeFotos() {
@@ -4968,6 +5058,13 @@ function removeSkladFoto() {
     document.getElementById('fSkladFotoPreviewWrap')?.classList.add('hidden');
     document.getElementById('fSkladFotoRemoveBtn')?.classList.add('hidden');
     const inp = document.getElementById('fSkladFotoFile'); if (inp) inp.value = "";
+}
+function confirmRemoveSkladFoto() {
+    confirmTwoStepDelete(
+        'Fotografie skladu',
+        'Opravdu chcete odstranit fotografii / půdorys budovy?',
+        () => removeSkladFoto()
+    );
 }
 function openLightbox(src, title) {
     const safeSrc = safeImageUrl(src);
@@ -6912,20 +7009,24 @@ function applyLocalOccupiedToFree() {
     });
     return count;
 }
-async function markAllOccupiedKojeAsFree(onlyIfNotMigratedV219 = false, showAlerts = true) {
+async function markAllOccupiedKojeAsFree(onlyIfNotMigratedV219 = false, showAlerts = true, _confirmedTwoStep = false) {
     if (isFreeOccupiedBusy) {
         if (showAlerts) alert('Uvolňování obsazených kójí již probíhá, počkejte prosím okamžik.');
         return 0;
     }
-    if (!onlyIfNotMigratedV219 && showAlerts) {
+    if (!onlyIfNotMigratedV219 && showAlerts && !_confirmedTwoStep) {
         const occCount = (appData.koje || []).filter(k => String(k.stav || '').toLowerCase() === 'obsazeno' || Boolean(k.obsazeno)).length;
         if (occCount === 0) {
             alert('Žádná kóje není aktuálně označena jako Obsazeno.');
             return 0;
         }
-        if (!confirm(`Opravdu chcete označit všech ${occCount} obsazených kójí jako Volná?\n\nKóje ve stavu Oprava zůstanou beze změny.`)) {
-            return 0;
-        }
+        confirmTwoStepDelete(
+            `Hromadné uvolnění ${occCount} kójí`,
+            `Opravdu chcete označit všech ${occCount} obsazených kójí jako Volná? Kóje ve stavu Oprava zůstanou beze změny.`,
+            () => markAllOccupiedKojeAsFree(false, true, true),
+            'uvolnění'
+        );
+        return 0;
     }
     isFreeOccupiedBusy = true;
     try {
@@ -7042,20 +7143,24 @@ function applyLocalAllCustomersToNew() {
     });
     return count;
 }
-async function markAllCustomersAsNew(onlyIfNotMigratedV223 = false, showAlerts = true) {
+async function markAllCustomersAsNew(onlyIfNotMigratedV223 = false, showAlerts = true, _confirmedTwoStep = false) {
     if (isMarkCustomersNewBusy) {
         if (showAlerts) alert('Přepínání zákazníků na Nová již probíhá, počkejte prosím okamžik.');
         return 0;
     }
-    if (!onlyIfNotMigratedV223 && showAlerts) {
+    if (!onlyIfNotMigratedV223 && showAlerts && !_confirmedTwoStep) {
         const nonNewCount = (appData.rezervace || []).filter(r => String(r.stav || '').trim().toLowerCase() !== 'nová').length;
         if (nonNewCount === 0) {
             alert('Všichni zákazníci jsou již označeni jako Nová.');
             return 0;
         }
-        if (!confirm(`Opravdu chcete označit všech ${nonNewCount} zákazníků jako Nová (čekají na přiřazení kóje)?`)) {
-            return 0;
-        }
+        confirmTwoStepDelete(
+            `Přepnutí ${nonNewCount} zákazníků na Nová`,
+            `Opravdu chcete označit všech ${nonNewCount} zákazníků jako Nová (čekají na přiřazení kóje)?`,
+            () => markAllCustomersAsNew(false, true, true),
+            'změnu'
+        );
+        return 0;
     }
     isMarkCustomersNewBusy = true;
     try {
@@ -8387,7 +8492,7 @@ function renderRezAssignedKojeBox(customerName, rezId) {
             const safeKojeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
             const codePrefix = k.kod ? `#${escapeHtml(k.kod)} ` : '';
             const label = `${codePrefix}${escapeHtml(k.znaceni || k.id)}${k.typ ? ` (${escapeHtml(k.typ)})` : ''}`;
-            return `<button type="button" class="btn btn-sm" onclick="openAssignedKojeFromCustomerModal('${safeKojeId}')" style="background:#ffffff;color:#14532d;border:1px solid #86efac;font-weight:800;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;cursor:pointer;">📦 ${label} <span style="font-size:11px;opacity:.75;">↗ Detail kóje</span></button>`;
+            return `<button type="button" class="btn btn-sm" onclick="openAssignedKojeFromCustomerModal('${safeKojeId}')" style="background:#ffffff;color:#14532d;border:1px solid #86efac;font-weight:800;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:6px;cursor:pointer;">${label} <span style="font-size:11px;opacity:.75;">Detail kóje</span></button>`;
         }).join('')
         : `<span style="font-size:12px;color:#64748b;">Zákazník zatím nemá přidělenou žádnou kóji.</span>`;
 
@@ -8395,7 +8500,7 @@ function renderRezAssignedKojeBox(customerName, rezId) {
         <div style="padding:10px 12px;border-radius:8px;background:${assigned.length ? '#f0fdf4' : '#f8fafc'};border:1px solid ${assigned.length ? '#86efac' : '#cbd5e1'};">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
                 <span style="font-size:12px;font-weight:800;color:${assigned.length ? '#166534' : 'var(--wine-900)'};text-transform:uppercase;letter-spacing:.3px;">
-                    📦 ${assigned.length > 1 ? `Přidělené kóje (${assigned.length})` : 'Přidělená kóje'}
+                    ${assigned.length > 1 ? `Přidělené kóje (${assigned.length})` : 'Přidělená kóje'}
                 </span>
                 <button type="button" class="btn btn-p btn-sm" onclick="assignRezToKoje('${safeRezId}', true)">+ Přiřadit volnou kóji</button>
             </div>
@@ -8454,6 +8559,48 @@ function renderMapaView() {
     renderFloorPlan(list);
 }
 
+function resolveExpectedRentalEndDatePc(k, matchedRez) {
+    const zakList = Array.isArray(appData.zakazky) ? appData.zakazky : [];
+    const activeName = resolveActiveTenantForKoje(k) || k.najemceJmeno || '';
+    const tenantKey = normalizePersonKey(activeName);
+    const kojeId = String(k.id || '').trim();
+    const kojeMark = String(k.znaceni || '').trim().toLowerCase();
+
+    const matchingZakazky = zakList.filter(z => {
+        const st = normalizeZakazkaStav(z.stav);
+        if (st === 'Ukončená') return false;
+        const zKojeId = String(z.kojeId || '').trim();
+        const itemMatch = Array.isArray(z.polozky) && z.polozky.some(p =>
+            (kojeId && String(p.kojeId || '').trim() === kojeId) ||
+            (kojeMark && String(p.popis || '').toLowerCase().includes(kojeMark))
+        );
+        const directMatch = kojeId && zKojeId === kojeId;
+        const personMatch = tenantKey && normalizePersonKey(z.zakaznikJmeno) === tenantKey;
+        return directMatch || itemMatch || personMatch;
+    });
+
+    const rankZak = (z) => {
+        const st = normalizeZakazkaStav(z.stav);
+        const statusScore = st === 'Aktuální' ? 2 : 1;
+        const hasEnd = String(z.obdobiDo || '').trim() ? 10 : 0;
+        const direct = (String(z.kojeId || '').trim() === kojeId) ? 4 : 0;
+        return hasEnd + statusScore + direct;
+    };
+
+    matchingZakazky.sort((a, b) => rankZak(b) - rankZak(a));
+    const bestZak = matchingZakazky[0];
+    if (bestZak && String(bestZak.obdobiDo || '').trim()) {
+        return String(bestZak.obdobiDo).trim();
+    }
+
+    if (matchedRez && matchedRez.ukonceniPronajmu) {
+        const cz = formatMillisCz(matchedRez.ukonceniPronajmu);
+        if (cz) return cz;
+    }
+
+    return '—';
+}
+
 function renderKoje() {
     const list = getFilteredKojeList(activeSubTab.koje || 'ALL');
     const bannerEl = document.getElementById('kojeArealBanner');
@@ -8497,29 +8644,17 @@ function renderKoje() {
     cardsWrap.innerHTML = list.map(k => {
         const photos = normalizeFotografie(k.fotografie, k.obrazekUri);
         const safeImg = safeImageUrl(photos[0] || k.obrazekUri);
-        const photoCnt = photos.length;
         const safeId = escapeHtml(sanitizeFsId(k.id, 'koje'));
         const activeTenant = resolveActiveTenantForKoje(k);
         const matchedRez = findMatchedCustomerForKoje(k);
-        const check = verifyActiveTenant(k.najemci || [], k.najemceJmeno || '', k.stav || 'Volná');
-        const predanoDate = String(check?.activeTenant?.predano || '').trim();
-        const hdrDate = predanoDate || (k.kod ? `#${k.kod}` : '—');
+        const rawTypStr = String(k.typ || 'M').trim();
+        const hdrDate = k.kod ? `#${k.kod}` : '—';
         const mainTitle = activeTenant
             ? activeTenant
-            : (k.stav === 'Oprava' ? 'Kóje v údržbě / opravě' : (k.obsazeno ? 'Obsazeno' : 'Volná kóje'));
-        const line2 = k.kod ? `${k.znaceni} • #${k.kod}` : (k.znaceni || 'Kóje');
-        const rawTypStr = String(k.typ || 'M').trim();
-        const typDisplay = /^skladov[ýy]/i.test(rawTypStr) ? rawTypStr : `Kóje ${rawTypStr}`;
-        const line3 = k.popis ? `${typDisplay} – ${k.popis}` : ( /^skladov[ýy]/i.test(rawTypStr) ? rawTypStr : `Skladový kontejner typ ${rawTypStr}` );
+            : (k.stav === 'Oprava' ? 'Oprava' : (k.obsazeno ? 'Obsazeno' : 'Volná'));
         const phone = extractKojePhone(k, matchedRez);
-        const email = extractKojeEmail(k, matchedRez);
-        const contactParts = [phone, email].filter(Boolean);
-        const line4 = contactParts.length ? contactParts.join(' • ') : 'Bez zadaného kontaktu';
-        const line5Parts = [];
-        if (predanoDate) line5Parts.push(`Předáno ${predanoDate}`);
-        if (hasMapPos(k)) line5Parts.push(`Mapa ${k.mapaX}×${k.mapaY}`);
-        if (Array.isArray(k.najemci) && k.najemci.length) line5Parts.push(`Historie: ${k.najemci.length}`);
-        const line5 = line5Parts.length ? line5Parts.join(' • ') : (k.stav === 'Volná' ? 'Připraveno k pronájmu' : `Stav: ${k.stav}`);
+        const dialHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
+        const endDate = resolveExpectedRentalEndDatePc(k, matchedRez);
 
         return `
             <div class="koje-card">
@@ -8537,37 +8672,22 @@ function renderKoje() {
                     <div class="koje-photo-box" ${safeImg ? `data-img="${escapeHtml(safeImg)}" data-title="Kóje ${escapeHtml(k.znaceni)}" onclick="event.stopPropagation();openLightboxFromEl(this)"` : ''}>
                         ${safeImg
                             ? `<img src="${escapeHtml(safeImg)}" alt="Foto ${escapeHtml(k.znaceni)}">`
-                            : `<div class="koje-photo-placeholder"><span style="font-size:24px;">📦</span><span>Bez fotky</span></div>`
+                            : `<div class="koje-photo-placeholder"><span>Bez fotky</span></div>`
                         }
-                        <span class="koje-photo-top-badge" title="${safeImg ? 'Zvětšit fotografii' : 'Skladová kóje'}">${safeImg ? '↻' : '📦'}</span>
-                        ${photoCnt > 0 ? `<span class="koje-photo-count-badge">📷 ${photoCnt}</span>` : ''}
                     </div>
                     <div class="koje-info-col">
                         <div class="koje-info-l1" title="${escapeHtml(mainTitle)}">${escapeHtml(mainTitle)}</div>
-                        <div class="koje-info-l2" title="${escapeHtml(line2)}">${escapeHtml(line2)}</div>
-                        <div class="koje-info-l3" title="${escapeHtml(line3)}">${escapeHtml(line3)}</div>
-                        <div class="koje-info-l4" title="${escapeHtml(line4)}">${escapeHtml(line4)}</div>
-                        <div class="koje-info-l5" title="${escapeHtml(line5)}">${escapeHtml(line5)}</div>
+                        ${phone
+                            ? `<a class="koje-info-phone" href="${escapeHtml(dialHref)}" onclick="event.stopPropagation()" title="Prozvonit ${escapeHtml(phone)}">${escapeHtml(phone)}</a>`
+                            : `<div class="koje-info-phone muted">Bez telefonu</div>`
+                        }
+                        <div class="koje-info-end" title="Předpokládané ukončení nájmu: ${escapeHtml(endDate)}">Do: ${escapeHtml(endDate)}</div>
                     </div>
                 </div>
                 <div class="koje-card-actions">
-                    <button type="button" class="ka-btn ka-mapa" onclick="openKojeOnMap('${safeId}')" title="Zobrazit polohu na mapě areálu">
-                        <svg viewBox="0 0 24 24"><path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/></svg>
-                        <span>MAPA</span>
-                    </button>
-                    <button type="button" class="ka-btn ka-smlouva" onclick="openContractForKoje('${safeId}')" title="Vytvořit nebo zobrazit smlouvu">
-                        <svg viewBox="0 0 24 24"><path d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/></svg>
-                        <span>SMLOUVA</span>
-                    </button>
-                    <button type="button" class="ka-btn ka-wa" onclick="openKojeWhatsApp('${safeId}')" title="Napsat nájemci na WhatsApp">
-                        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/></svg>
-                        <span>WhatsApp</span>
-                    </button>
-                    <button type="button" class="ka-btn ka-email" onclick="openKojeEmail('${safeId}')" title="Odeslat e-mail nájemci">
-                        <svg viewBox="0 0 24 24"><path d="M20 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 4l-8 5-8-5V6l8 5 8-5v2z"/></svg>
-                        <span>EMAIL</span>
-                    </button>
-                    <button type="button" class="ka-btn ka-del" onclick="delKoje('${safeId}')" title="Smazat kóji">&times;</button>
+                    <button type="button" class="ka-btn ka-mapa" onclick="openKojeOnMap('${safeId}')" title="Zobrazit polohu na mapě areálu">MAPA</button>
+                    <button type="button" class="ka-btn ka-detail" onclick="editKoje('${safeId}')" title="Otevřít detail kóje">DETAIL</button>
+                    <button type="button" class="ka-btn ka-del" onclick="delKoje('${safeId}')" title="Smazat kóji">X</button>
                 </div>
             </div>
         `;
@@ -9153,7 +9273,7 @@ function renderRezervace() {
             ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin:4px 0;">` + assignedKoje.map(k => {
                 const safeKId = escapeHtml(sanitizeFsId(k.id, 'koje'));
                 const lbl = `${k.kod ? '#' + escapeHtml(k.kod) + ' ' : ''}${escapeHtml(k.znaceni || k.id)}${k.typ ? ' (' + escapeHtml(k.typ) + ')' : ''}`;
-                return `<button type="button" onclick="editKoje('${safeKId}')" style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:800;cursor:pointer;">📦 Přidělená kóje: ${lbl}</button>`;
+                return `<button type="button" onclick="editKoje('${safeKId}')" style="background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:800;cursor:pointer;">Přidělená kóje: ${lbl}</button>`;
             }).join('') + `</div>`
             : '';
         return `
@@ -9171,18 +9291,18 @@ function renderRezervace() {
                 <div class="p-card-body">
                     <div class="p-card-title">${escapeHtml(r.jmeno)}</div>
                     ${assignedLinksHtml}
-                    ${companyLine ? `<div class="p-card-meta" style="color:var(--wine-800);font-weight:700;">🏢 ${escapeHtml(companyLine)}</div>` : ''}
-                    ${r.adresa ? `<div class="p-card-meta" style="color:var(--ink);">📍 ${escapeHtml(r.adresa)}</div>` : ''}
+                    ${companyLine ? `<div class="p-card-meta" style="color:var(--wine-800);font-weight:700;">${escapeHtml(companyLine)}</div>` : ''}
+                    ${r.adresa ? `<div class="p-card-meta" style="color:var(--ink);">${escapeHtml(r.adresa)}</div>` : ''}
                     <div class="p-card-meta">${escapeHtml(contactLine)}</div>
                     ${rentalLine ? `<div class="p-card-meta" style="color:var(--wine-800);font-weight:700;">${escapeHtml(rentalLine)}</div>` : ''}
-                    ${dateRange ? `<div class="p-card-meta">📅 Pronájem: ${escapeHtml(dateRange)}</div>` : ''}
+                    ${dateRange ? `<div class="p-card-meta">Pronájem: ${escapeHtml(dateRange)}</div>` : ''}
                     <div class="p-card-sub" title="${escapeHtml(r.zprava || '')}">${r.zprava ? `Poznámka: ${escapeHtml(r.zprava)}` : (hasKojeTyp ? `Poptávka kóje ${escapeHtml(r.pozadovanyTyp)}` : 'Zatím bez přiřazené kóje')}</div>
                 </div>
                 <div class="p-card-actions">
                     <button class="c-btn c-btn-detail" onclick="editRezervace('${safeId}')">Detail</button>
-                    ${r.ico ? `<button class="c-btn c-btn-detail" onclick="updateRezervaceFromAres('${safeId}')" title="Aktualizovat údaje firmy z registru ARES">🔄 ARES</button>` : ''}
+                    ${r.ico ? `<button class="c-btn c-btn-detail" onclick="updateRezervaceFromAres('${safeId}')" title="Aktualizovat údaje firmy z registru ARES">ARES</button>` : ''}
                     <button class="c-btn c-btn-act" onclick="assignRezToKoje('${safeId}')">+ Přiřadit kóji</button>
-                    <button class="c-btn c-btn-del" onclick="delRezervace('${safeId}')" title="Smazat zákazníka">&times;</button>
+                    <button class="c-btn c-btn-del" onclick="delRezervace('${safeId}')" title="Smazat zákazníka">X</button>
                 </div>
             </div>
         `;
@@ -9202,7 +9322,7 @@ function renderRezervace() {
             ? assignedKoje.map(k => {
                 const safeKId = escapeHtml(sanitizeFsId(k.id, 'koje'));
                 const lbl = `${k.kod ? '#' + escapeHtml(k.kod) + ' ' : ''}${escapeHtml(k.znaceni || k.id)}${k.typ ? ' (' + escapeHtml(k.typ) + ')' : ''}`;
-                return `<button type="button" onclick="editKoje('${safeKId}')" style="display:inline-block;margin:2px 4px 2px 0;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:800;cursor:pointer;">📦 ${lbl}</button>`;
+                return `<button type="button" onclick="editKoje('${safeKId}')" style="display:inline-block;margin:2px 4px 2px 0;background:#dcfce7;color:#166534;border:1px solid #86efac;border-radius:4px;padding:2px 6px;font-size:11px;font-weight:800;cursor:pointer;">${lbl}</button>`;
             }).join('')
             : '';
         const badgeHtml = assignedTableHtml || (hasKojeTyp
@@ -9212,7 +9332,7 @@ function renderRezervace() {
         <tr>
             <td>
                 <strong style="color:var(--wine-800);">${escapeHtml(r.jmeno)}</strong>
-                ${companyLine ? `<br><span style="font-size:11px;color:var(--wine-700);font-weight:700;">🏢 ${escapeHtml(companyLine)}</span>` : ''}
+                ${companyLine ? `<br><span style="font-size:11px;color:var(--wine-700);font-weight:700;">${escapeHtml(companyLine)}</span>` : ''}
                 ${r.adresa ? `<br><span style="font-size:11px;color:var(--muted);">${escapeHtml(r.adresa)}</span>` : ''}
             </td>
             <td>${escapeHtml(r.telefon || '-')}<br><span style="font-size:11px;color:var(--muted);">${escapeHtml(r.email || '')}</span></td>
@@ -9235,9 +9355,9 @@ function renderRezervace() {
             </td>
             <td style="white-space:nowrap;">
                 <button class="c-btn c-btn-detail" style="height:26px;padding:0 9px;font-size:11px;" onclick="editRezervace('${safeId}')">Detail</button>
-                ${r.ico ? `<button class="c-btn c-btn-detail" style="height:26px;padding:0 8px;font-size:11px;" onclick="updateRezervaceFromAres('${safeId}')" title="Aktualizovat údaje firmy z ARES">🔄 ARES</button>` : ''}
+                ${r.ico ? `<button class="c-btn c-btn-detail" style="height:26px;padding:0 8px;font-size:11px;" onclick="updateRezervaceFromAres('${safeId}')" title="Aktualizovat údaje firmy z ARES">ARES</button>` : ''}
                 <button class="c-btn c-btn-act" style="height:26px;padding:0 9px;font-size:11px;" onclick="assignRezToKoje('${safeId}')">Přiřadit kóji</button>
-                <button class="c-btn c-btn-del" style="height:26px;width:26px;" onclick="delRezervace('${safeId}')">&times;</button>
+                <button class="c-btn c-btn-del" style="height:26px;width:26px;" onclick="delRezervace('${safeId}')">X</button>
             </td>
         </tr>
     `;
@@ -9513,19 +9633,34 @@ function editKoje(id) {
 }
 
 async function delKoje(id) {
-    const k = appData.koje.find(x => x.id === id); if (!k || !confirm(`Smazat kóji ${k.znaceni}?`)) return;
-    appData.koje = appData.koje.filter(x => x.id !== id);
-    saveLocal(); render();
-    await deleteFirestoreDoc('koje', id);
-    await logAction("Smazání", `Kóje ${k.znaceni}`, currentPcActor());
+    const k = appData.koje.find(x => x.id === id);
+    if (!k) return;
+    confirmTwoStepDelete(
+        `Kóje ${k.znaceni}`,
+        `Opravdu chcete trvale smazat celou kartu kóje ${k.znaceni} z databáze?`,
+        async () => {
+            appData.koje = appData.koje.filter(x => x.id !== id);
+            saveLocal(); render();
+            await deleteFirestoreDoc('koje', id);
+            await logAction("Smazání", `Kóje ${k.znaceni}`, currentPcActor());
+        }
+    );
 }
 
 async function releaseKoje(id) {
-    const k = appData.koje.find(x => x.id === id); if (!k || !confirm(`Uvolnit kóji ${k.znaceni}?`)) return;
-    k.stav = 'Volná'; k.obsazeno = false; k.najemceJmeno = ''; k.najemceKontakt = '';
-    saveLocal(); render();
-    await syncSingleDoc('koje', k);
-    await logAction("Uvolnění", `Uvolněna kóje ${k.znaceni}`, currentPcActor());
+    const k = appData.koje.find(x => x.id === id);
+    if (!k) return;
+    confirmTwoStepDelete(
+        `Uvolnit kóji ${k.znaceni}`,
+        `Opravdu chcete uvolnit kóji ${k.znaceni} a odebrat aktuálního nájemce?`,
+        async () => {
+            k.stav = 'Volná'; k.obsazeno = false; k.najemceJmeno = ''; k.najemceKontakt = '';
+            saveLocal(); render();
+            await syncSingleDoc('koje', k);
+            await logAction("Uvolnění", `Uvolněna kóje ${k.znaceni}`, currentPcActor());
+        },
+        'uvolnění'
+    );
 }
 
 async function quickAssign(id) {
@@ -9574,11 +9709,18 @@ function editSklad(id) {
 }
 
 async function delSklad(id) {
-    const s = appData.sklady.find(x => x.id === id); if (!s || !confirm(`Smazat sklad ${s.oznaceni}?`)) return;
-    appData.sklady = appData.sklady.filter(x => x.id !== id);
-    saveLocal(); render();
-    await deleteFirestoreDoc('sklady', id);
-    await logAction("Smazání skladu", s.oznaceni, currentPcActor());
+    const s = appData.sklady.find(x => x.id === id);
+    if (!s) return;
+    confirmTwoStepDelete(
+        `Sklad ${s.oznaceni}`,
+        `Opravdu chcete trvale smazat sklad ${s.oznaceni}?`,
+        async () => {
+            appData.sklady = appData.sklady.filter(x => x.id !== id);
+            saveLocal(); render();
+            await deleteFirestoreDoc('sklady', id);
+            await logAction("Smazání skladu", s.oznaceni, currentPcActor());
+        }
+    );
 }
 
 function parseOrderDateToMillis(raw) {
@@ -9754,14 +9896,14 @@ async function fetchAresForForm() {
         box.style.border = '1px solid #a7dfc0';
         box.style.color = '#14532d';
         box.innerHTML = `
-            <div style="font-weight:800;margin-bottom:4px;">✅ Ověřená data z ARES:</div>
+            <div style="font-weight:800;margin-bottom:4px;">Ověřená data z ARES:</div>
             <div><strong>Obchodní jméno:</strong> ${escapeHtml(subj.obchodniJmeno)}</div>
             <div><strong>IČO:</strong> ${escapeHtml(subj.ico)} &nbsp;|&nbsp; <strong>DIČ:</strong> ${escapeHtml(subj.dic || '—')} &nbsp;|&nbsp; <strong>Plátce DPH:</strong> ${subj.platceDph ? 'Ano' : 'Ne'}</div>
             ${subj.sidloAdresa ? `<div><strong>Sídlo:</strong> ${escapeHtml(subj.sidloAdresa)}</div>` : ''}
             ${subj.datumVzniku ? `<div style="font-size:11px;opacity:.85;">Vznik subjektu: ${escapeHtml(subj.datumVzniku)}</div>` : ''}
             <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;">
-                <button type="button" class="btn btn-p btn-sm" onclick="applyPendingAresToForm(false)">✅ Vložit správná data</button>
-                <button type="button" class="btn btn-out btn-sm" onclick="applyPendingAresToForm(true)">💾 Vložit a uložit zákazníka</button>
+                <button type="button" class="btn btn-p btn-sm" onclick="applyPendingAresToForm(false)">Vložit správná data</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="applyPendingAresToForm(true)">Vložit a uložit zákazníka</button>
             </div>
         `;
     } catch (err) {
@@ -9771,7 +9913,7 @@ async function fetchAresForForm() {
         box.style.color = '#9b1c1c';
         box.textContent = 'Chyba ARES: ' + (err?.message || 'Nepodařilo se načíst údaje.');
     } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '🔄 Aktualizovat data z ARES'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Aktualizovat data z ARES'; }
     }
 }
 
@@ -9791,7 +9933,7 @@ async function applyPendingAresToForm(saveImmediately) {
         box.style.background = '#e7f6ec';
         box.style.border = '1px solid #a7dfc0';
         box.style.color = '#14532d';
-        box.innerHTML = `<strong>✅ Správná data z ARES byla vložena do zákazníka</strong> (${escapeHtml(subj.obchodniJmeno)}, IČO ${escapeHtml(subj.ico)}).`;
+        box.innerHTML = `<strong>Správná data z ARES byla vložena do zákazníka</strong> (${escapeHtml(subj.obchodniJmeno)}, IČO ${escapeHtml(subj.ico)}).`;
     }
     pendingAresSubject = null;
     await logAction("ARES", `Aktualizace firmy ${subj.obchodniJmeno} (IČO ${subj.ico}) z ARES`, currentPcActor());
@@ -10061,11 +10203,18 @@ function editRezervace(id) {
 }
 
 async function delRezervace(id) {
-    const r = appData.rezervace.find(x => x.id === id); if (!r || !confirm(`Smazat zákazníka ${r.jmeno}?`)) return;
-    appData.rezervace = appData.rezervace.filter(x => x.id !== id);
-    saveLocal(); render();
-    await deleteFirestoreDoc('rezervace', id);
-    await logAction("Smazání klienta", r.jmeno, currentPcActor());
+    const r = appData.rezervace.find(x => x.id === id);
+    if (!r) return;
+    confirmTwoStepDelete(
+        `Zákazník ${r.jmeno}`,
+        `Opravdu chcete trvale smazat zákazníka ${r.jmeno} z databáze?`,
+        async () => {
+            appData.rezervace = appData.rezervace.filter(x => x.id !== id);
+            saveLocal(); render();
+            await deleteFirestoreDoc('rezervace', id);
+            await logAction("Smazání klienta", r.jmeno, currentPcActor());
+        }
+    );
 }
 
 async function changeRezStav(id, s) {
@@ -10558,14 +10707,20 @@ async function saveContractTemplateFromModal() {
 }
 
 async function resetContractTemplate() {
-    if (!confirm('Obnovit oficiální výchozí vzor nájemní smlouvy MiniSklady Ostrava?')) return;
-    appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_CONTRACT_TEMPLATE);
-    saveLocal();
-    await deleteFirestoreDoc('dokumenty', DOC_ID_CONTRACT_TEMPLATE);
-    applyContractTemplateToSheet();
-    updateContract();
-    closeModal('modalEditContractTemplate');
-    logAction("Šablona", "Obnoven výchozí vzor nájemní smlouvy", currentPcActor());
+    confirmTwoStepDelete(
+        'Obnovit výchozí vzor smlouvy',
+        'Všechny vlastní úpravy vzoru nájemní smlouvy budou nahrazeny oficiálním výchozím vzorem MiniSklady Ostrava.',
+        async () => {
+            appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_CONTRACT_TEMPLATE);
+            saveLocal();
+            await deleteFirestoreDoc('dokumenty', DOC_ID_CONTRACT_TEMPLATE);
+            applyContractTemplateToSheet();
+            updateContract();
+            closeModal('modalEditContractTemplate');
+            logAction("Šablona", "Obnoven výchozí vzor nájemní smlouvy", currentPcActor());
+        },
+        'obnovení'
+    );
 }
 
 let vopEditorDraftSections = [];
@@ -10661,14 +10816,20 @@ async function saveVopTemplateFromModal() {
 }
 
 async function resetVopTemplate() {
-    if (!confirm('Obnovit oficiální znění Všeobecných obchodních podmínek (VOP)?')) return;
-    appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_VOP_TEMPLATE);
-    saveLocal();
-    await deleteFirestoreDoc('dokumenty', DOC_ID_VOP_TEMPLATE);
-    renderVopContent();
-    renderSubTabs();
-    closeModal('modalEditVopTemplate');
-    logAction("Šablona", "Obnoveno oficiální znění VOP", currentPcActor());
+    confirmTwoStepDelete(
+        'Obnovit oficiální VOP',
+        'Všechny vlastní úpravy VOP budou nahrazeny oficiálním zněním Všeobecných obchodních podmínek.',
+        async () => {
+            appData.dokumenty = (appData.dokumenty || []).filter(d => d.id !== DOC_ID_VOP_TEMPLATE);
+            saveLocal();
+            await deleteFirestoreDoc('dokumenty', DOC_ID_VOP_TEMPLATE);
+            renderVopContent();
+            renderSubTabs();
+            closeModal('modalEditVopTemplate');
+            logAction("Šablona", "Obnoveno oficiální znění VOP", currentPcActor());
+        },
+        'obnovení'
+    );
 }
 
 function renderVopContent() {
@@ -10882,7 +11043,7 @@ function updateEditingContractBanner() {
         }
     }
     if (btn) {
-        btn.textContent = existing ? '💾 Uložit změny smlouvy' : '💾 Uložit smlouvu';
+        btn.textContent = existing ? 'Uložit změny smlouvy' : 'Uložit smlouvu';
     }
 }
 
@@ -10922,14 +11083,14 @@ function renderSavedContracts() {
         const flags = [
             s.includeLetterhead !== false ? 'Hlavičkový papír' : 'Bez pozadí',
             s.attachVop ? '+ VOP' : null,
-            s.podepsano ? '✍️ Podepsáno' : null
+            s.podepsano ? 'Podepsáno' : null
         ].filter(Boolean).join(' • ');
 
         const dispatchHtml = s.odeslanoKdy
-            ? `<div style="margin-top:4px;"><span class="zak-dispatch-pill">✉️ Odesláno: ${escapeHtml(s.odeslanoKdy)} • ${escapeHtml(s.odeslanoKanal || '')} ${s.odeslanoKam ? '(' + escapeHtml(s.odeslanoKam) + ')' : ''}</span></div>`
+            ? `<div style="margin-top:4px;"><span class="zak-dispatch-pill">Odesláno: ${escapeHtml(s.odeslanoKdy)} • ${escapeHtml(s.odeslanoKanal || '')} ${s.odeslanoKam ? '(' + escapeHtml(s.odeslanoKam) + ')' : ''}</span></div>`
             : '';
         const signedHtml = s.podepsanoKdy
-            ? `<div style="margin-top:4px;"><span class="zak-signed-pill">✓ Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
+            ? `<div style="margin-top:4px;"><span class="zak-signed-pill">Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
             : '';
 
         return `
@@ -10939,17 +11100,17 @@ function renderSavedContracts() {
                     <span class="saved-contract-badge ${badgeCls}">${escapeHtml(s.stav || 'Uloženo')}</span>
                 </div>
                 <div style="font-size:15px;font-weight:800;color:var(--text);">${escapeHtml(s.najemceJmeno || 'Nájemce')}</div>
-                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">📦 ${escapeHtml(s.kojeOznaceni || 'Bez kóje')} (${escapeHtml(s.kojeTyp || 'M')})</div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">${escapeHtml(s.kojeOznaceni || 'Bez kóje')} (${escapeHtml(s.kojeTyp || 'M')})</div>
                 <div style="font-size:12px;color:var(--muted);">Doba: ${escapeHtml(s.dobaNajmu || '–')} • Cena: ${escapeHtml(s.cenaNajmu || '–')} • Kauce: ${escapeHtml(s.kauce || '5.000,- Kč')}</div>
                 <div style="font-size:11.5px;color:var(--muted);">Datum: ${escapeHtml(s.datumPodpisu || '-')} • ${escapeHtml(flags)}</div>
                 ${dispatchHtml}
                 ${signedHtml}
                 <div class="saved-contract-actions">
-                    <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">✏️ Upravit</button>
-                    <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">🖨 PDF</button>
-                    <button type="button" class="btn btn-out btn-sm" onclick="emailSavedContract('${safeId}')">✉️ E-mail</button>
-                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="whatsappSavedContract('${safeId}')">💬 WA</button>
-                    <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteSavedContract('${safeId}')" title="Smazat smlouvu">Smazat</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">Upravit</button>
+                    <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">PDF</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="emailSavedContract('${safeId}')">E-mail</button>
+                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="whatsappSavedContract('${safeId}')">WA</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteSavedContract('${safeId}')" title="Smazat smlouvu">X</button>
                 </div>
             </div>
         `;
@@ -11033,18 +11194,23 @@ function sendContractWhatsApp() {
 async function deleteSavedContract(id) {
     const s = (appData.smlouvy || []).find(x => x.id === id);
     if (!s) return;
-    if (!confirm(`Opravdu smazat uloženou smlouvu ${s.cisloSmlouvy || id} (${s.najemceJmeno})?`)) return;
-    appData.smlouvy = (appData.smlouvy || []).filter(x => x.id !== id);
-    if (editingContractId === id) {
-        editingContractId = '';
-        updateEditingContractBanner();
-    }
-    saveLocal();
-    await deleteFirestoreDoc('smlouvy', id);
-    renderMainTabs();
-    renderSubTabs();
-    renderSavedContracts();
-    logAction("Smlouva", `Smazána uložená smlouva ${s.cisloSmlouvy || id}`, currentPcActor());
+    confirmTwoStepDelete(
+        `Smlouva ${s.cisloSmlouvy || id}`,
+        `Opravdu chcete trvale smazat uloženou smlouvu pro ${s.najemceJmeno || 'nájemce'}?`,
+        async () => {
+            appData.smlouvy = (appData.smlouvy || []).filter(x => x.id !== id);
+            if (editingContractId === id) {
+                editingContractId = '';
+                updateEditingContractBanner();
+            }
+            saveLocal();
+            await deleteFirestoreDoc('smlouvy', id);
+            renderMainTabs();
+            renderSubTabs();
+            renderSavedContracts();
+            logAction("Smlouva", `Smazána uložená smlouva ${s.cisloSmlouvy || id}`, currentPcActor());
+        }
+    );
 }
 
 function toggleContractVop(enabled, persist = true) {
@@ -11055,11 +11221,11 @@ function toggleContractVop(enabled, persist = true) {
     if (cb) cb.checked = isOn;
     const emailBtn = document.getElementById('smlouvaSendEmailBtn');
     if (emailBtn) {
-        emailBtn.textContent = isOn ? '✉️ Odeslat smlouvu + VOP' : '✉️ Odeslat smlouvu';
+        emailBtn.textContent = isOn ? 'Odeslat smlouvu + VOP' : 'E-mail';
     }
     const printBtn = document.getElementById('smlouvaPrintBtn');
     if (printBtn) {
-        printBtn.textContent = isOn ? '🖨 Vytisknout / Uložit PDF (Smlouva + VOP)' : '🖨 Vytisknout / Uložit 2stranné PDF';
+        printBtn.textContent = isOn ? 'Vytisknout / PDF (+ VOP)' : 'Vytisknout / PDF';
     }
     if (isOn) renderVopContent();
     if (persist) {
@@ -11278,10 +11444,15 @@ async function logAction(typZmeny, popis, uzivatel) {
     await writeFirestoreEvent(ev);
 }
 function clearEvents() {
-    if (!confirm("Smazat historii událostí?")) return;
-    const toDel = [...(appData.udalosti || [])];
-    appData.udalosti = []; saveLocal(); render();
-    toDel.forEach(ev => deleteFirestoreDoc('udalosti', ev.id));
+    confirmTwoStepDelete(
+        'Historie událostí',
+        'Opravdu chcete trvale vymazat celý audit log událostí?',
+        () => {
+            const toDel = [...(appData.udalosti || [])];
+            appData.udalosti = []; saveLocal(); render();
+            toDel.forEach(ev => deleteFirestoreDoc('udalosti', ev.id));
+        }
+    );
 }
 
 /* ===== BACKUP & DOWNLOAD ===== */
@@ -11557,16 +11728,17 @@ function renderZakazky() {
                     <span class="zak-status-pill ${stCls}">${escapeHtml(st)}</span>
                 </div>
                 <div style="font-size:15.5px;font-weight:800;color:var(--text);">${escapeHtml(z.zakaznikJmeno || 'Bez jména')}</div>
-                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">📦 ${escapeHtml(kojeText)}</div>
-                <div style="font-size:12px;color:var(--muted);">📅 ${escapeHtml(period)} • <strong>${formatCzMoney(tot.s)} Kč s DPH</strong></div>
+                <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">${escapeHtml(kojeText)}</div>
+                <div style="font-size:12px;color:var(--muted);">${escapeHtml(period)} • <strong>${formatCzMoney(tot.s)} Kč s DPH</strong></div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px;">
-                    ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">✉️ Odesláno ${escapeHtml(z.smlouvaOdeslanaKdy || '')} (${escapeHtml(z.smlouvaOdeslanaKanal || '')})</span>` : ''}
-                    ${z.smlouvaPodepsana ? `<span class="zak-signed-pill">✓ Podepsáno ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>` : ''}
+                    ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">Odesláno ${escapeHtml(z.smlouvaOdeslanaKdy || '')} (${escapeHtml(z.smlouvaOdeslanaKanal || '')})</span>` : ''}
+                    ${z.smlouvaPodepsana ? `<span class="zak-signed-pill">Podepsáno ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>` : ''}
                 </div>
                 <div class="saved-contract-actions" onclick="event.stopPropagation()">
-                    <button type="button" class="btn btn-p btn-sm" onclick="openZakazkaDetail('${safeId}')">Otevřít detail</button>
-                    <button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}', 'email')">✉️ E-mail</button>
-                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="openZakazkaDetail('${safeId}', 'whatsapp')">💬 WA</button>
+                    <button type="button" class="btn btn-p btn-sm" onclick="openZakazkaDetail('${safeId}')">Detail</button>
+                    <button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}', 'email')">E-mail</button>
+                    <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="openZakazkaDetail('${safeId}', 'whatsapp')">WA</button>
+                    <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteZakazkaById('${safeId}')" title="Smazat zakázku">X</button>
                 </div>
             </div>
         `;
@@ -11587,10 +11759,13 @@ function renderZakazky() {
                 <td><strong>${formatCzMoney(tot.s)} Kč</strong></td>
                 <td>
                     ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">${escapeHtml(z.smlouvaOdeslanaKanal || 'Odesláno')} ${escapeHtml(z.smlouvaOdeslanaKdy || '')}</span>` : '<span style="color:var(--muted);font-size:11.5px;">Neodesláno</span>'}
-                    ${z.smlouvaPodepsana ? ` <span class="zak-signed-pill">✓ Podpis</span>` : ''}
+                    ${z.smlouvaPodepsana ? ` <span class="zak-signed-pill">Podpis</span>` : ''}
                 </td>
                 <td><span class="zak-status-pill ${stCls}">${escapeHtml(st)}</span></td>
-                <td onclick="event.stopPropagation()"><button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}')">Detail</button></td>
+                <td onclick="event.stopPropagation()" style="white-space:nowrap;">
+                    <button type="button" class="btn btn-out btn-sm" onclick="openZakazkaDetail('${safeId}')">Detail</button>
+                    <button type="button" class="btn btn-danger btn-sm" onclick="deleteZakazkaById('${safeId}')" title="Smazat zakázku">X</button>
+                </td>
             </tr>
         `;
     }).join('');
@@ -11786,7 +11961,7 @@ function renderZakazkaDetailForm() {
 
     const signBtn = document.getElementById('zakSignBtn');
     if (signBtn) {
-        signBtn.textContent = z.smlouvaPodepsana ? '✓ Smlouva podepsána' : '✍️ Potvrdit podpis';
+        signBtn.textContent = z.smlouvaPodepsana ? 'Smlouva podepsána' : 'Potvrdit podpis';
         signBtn.className = z.smlouvaPodepsana ? 'erp-btn erp-btn-green' : 'erp-btn erp-btn-amber';
     }
 
@@ -11913,8 +12088,16 @@ function openZakazkaItemPrompt(idx) {
 
 function deleteZakazkaItem(idx) {
     if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.polozky)) return;
-    activeZakazkaDraft.polozky.splice(idx, 1);
-    renderZakazkaItemsTable();
+    const item = activeZakazkaDraft.polozky[idx];
+    confirmTwoStepDelete(
+        `Položka zakázky: ${item?.popis || '#' + (idx + 1)}`,
+        'Opravdu chcete odstranit tuto položku ze zakázky?',
+        () => {
+            if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.polozky)) return;
+            activeZakazkaDraft.polozky.splice(idx, 1);
+            renderZakazkaItemsTable();
+        }
+    );
 }
 
 function renderZakazkaDispatchHistory() {
@@ -11925,8 +12108,8 @@ function renderZakazkaDispatchHistory() {
 
     const pills = [];
     if (z.smlouvaCislo) pills.push(`<span class="zak-status-pill nova">Smlouva: ${escapeHtml(z.smlouvaCislo)}</span>`);
-    if (z.smlouvaOdeslana) pills.push(`<span class="zak-dispatch-pill">✉️ Odesláno: ${escapeHtml(z.smlouvaOdeslanaKdy || '')} • ${escapeHtml(z.smlouvaOdeslanaKanal || '')}</span>`);
-    if (z.smlouvaPodepsana) pills.push(`<span class="zak-signed-pill">✓ Podepsáno: ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>`);
+    if (z.smlouvaOdeslana) pills.push(`<span class="zak-dispatch-pill">Odesláno: ${escapeHtml(z.smlouvaOdeslanaKdy || '')} • ${escapeHtml(z.smlouvaOdeslanaKanal || '')}</span>`);
+    if (z.smlouvaPodepsana) pills.push(`<span class="zak-signed-pill">Podepsáno: ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>`);
     sum.innerHTML = pills.join('');
 
     const hist = Array.isArray(z.historieOdeslani) ? z.historieOdeslani : [];
@@ -11976,8 +12159,16 @@ function addZakazkaFakturacePrompt() {
 
 function deleteZakazkaFakturace(idx) {
     if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.fakturaceZaznamy)) return;
-    activeZakazkaDraft.fakturaceZaznamy.splice(idx, 1);
-    renderZakazkaFakturaceTable();
+    const row = activeZakazkaDraft.fakturaceZaznamy[idx];
+    confirmTwoStepDelete(
+        `Fakturace: ${row?.obdobi || '#' + (idx + 1)}`,
+        'Opravdu chcete odstranit tento záznam fakturace ze zakázky?',
+        () => {
+            if (!activeZakazkaDraft || !Array.isArray(activeZakazkaDraft.fakturaceZaznamy)) return;
+            activeZakazkaDraft.fakturaceZaznamy.splice(idx, 1);
+            renderZakazkaFakturaceTable();
+        }
+    );
 }
 
 function generateZakazkaMonthlyBilling() {
@@ -12032,18 +12223,47 @@ async function saveActiveZakazka(showToast = false) {
     return copy;
 }
 
+async function deleteZakazkaById(id) {
+    const z = (appData.zakazky || []).find(x => x.id === id);
+    if (!z) return;
+    confirmTwoStepDelete(
+        `Zakázka č. ${z.cisloZakazky || id}`,
+        `Opravdu chcete trvale smazat zakázku pro ${z.zakaznikJmeno || 'zákazníka'}?`,
+        async () => {
+            appData.zakazky = (appData.zakazky || []).filter(x => x.id !== id);
+            if (activeZakazkaId === id) {
+                activeZakazkaId = '';
+                activeZakazkaDraft = null;
+            }
+            saveLocal();
+            await deleteFirestoreDoc('zakazky', id);
+            renderMainTabs();
+            renderSubTabs();
+            renderZakazky();
+            logAction("Zakázka", `Smazána zakázka č. ${z.cisloZakazky || id} (${z.zakaznikJmeno || ''})`, currentPcActor());
+        }
+    );
+}
+
 async function deleteActiveZakazka() {
     if (!activeZakazkaDraft) return;
-    if (!confirm(`Opravdu smazat zakázku č. ${activeZakazkaDraft.cisloZakazky} (${activeZakazkaDraft.zakaznikJmeno})?`)) return;
-    const id = activeZakazkaDraft.id;
-    appData.zakazky = (appData.zakazky || []).filter(z => z.id !== id);
-    saveLocal();
-    await deleteFirestoreDoc('zakazky', id);
-    activeZakazkaId = '';
-    activeZakazkaDraft = null;
-    renderMainTabs();
-    renderSubTabs();
-    renderZakazky();
+    const z = activeZakazkaDraft;
+    confirmTwoStepDelete(
+        `Zakázka č. ${z.cisloZakazky || z.id}`,
+        `Opravdu chcete trvale smazat zakázku pro ${z.zakaznikJmeno || 'zákazníka'}?`,
+        async () => {
+            const id = z.id;
+            appData.zakazky = (appData.zakazky || []).filter(x => x.id !== id);
+            saveLocal();
+            await deleteFirestoreDoc('zakazky', id);
+            activeZakazkaId = '';
+            activeZakazkaDraft = null;
+            renderMainTabs();
+            renderSubTabs();
+            renderZakazky();
+            logAction("Zakázka", `Smazána zakázka č. ${z.cisloZakazky || id} (${z.zakaznikJmeno || ''})`, currentPcActor());
+        }
+    );
 }
 
 async function generateContractFromZakazka(mode) {

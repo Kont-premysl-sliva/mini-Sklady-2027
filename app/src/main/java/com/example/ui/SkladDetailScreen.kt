@@ -42,6 +42,8 @@ fun SkladDetailScreen(
     val isLoading by viewModel.isLoading.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
+    var showDeleteSkladDialog by remember { mutableStateOf(false) }
+    var showDeletePhotoDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(sklad) {
         if (sklad != null && !isLoaded) {
@@ -97,6 +99,32 @@ fun SkladDetailScreen(
         onNavigateBack()
     }
 
+    if (showDeleteSkladDialog && sklad != null) {
+        TwoStepDeleteDialog(
+            itemTitle = "sklad ${sklad!!.oznaceni.ifBlank { sklad!!.id }}",
+            detailText = "Chcete trvale smazat sklad ${sklad!!.oznaceni} z databáze Firebase?",
+            onConfirmDelete = {
+                showDeleteSkladDialog = false
+                sklad?.let { viewModel.deleteSklad(it) }
+                Toast.makeText(context, "Sklad smazán", Toast.LENGTH_SHORT).show()
+                onNavigateBack()
+            },
+            onDismiss = { showDeleteSkladDialog = false }
+        )
+    }
+
+    if (showDeletePhotoDialog) {
+        TwoStepDeleteDialog(
+            itemTitle = "fotografii skladu",
+            detailText = "Chcete odstranit fotografii skladu?",
+            onConfirmDelete = {
+                showDeletePhotoDialog = false
+                obrazekUri = null
+            },
+            onDismiss = { showDeletePhotoDialog = false }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -108,11 +136,7 @@ fun SkladDetailScreen(
                 },
                 actions = {
                     if (!isNew && sklad != null) {
-                        IconButton(onClick = {
-                            sklad?.let { viewModel.deleteSklad(it) }
-                            Toast.makeText(context, "Sklad smazán", Toast.LENGTH_SHORT).show()
-                            onNavigateBack()
-                        }) {
+                        IconButton(onClick = { showDeleteSkladDialog = true }) {
                             Icon(Icons.Default.Delete, contentDescription = "Smazat")
                         }
                     }
@@ -202,11 +226,9 @@ fun SkladDetailScreen(
                     horizontalArrangement = Arrangement.End
                 ) {
                     TextButton(
-                        onClick = { obrazekUri = null },
+                        onClick = { showDeletePhotoDialog = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) {
-                        Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(4.dp))
                         Text("Odstranit fotografii")
                     }
                 }

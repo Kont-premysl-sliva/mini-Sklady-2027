@@ -181,6 +181,22 @@ fun RezervaceDetailScreen(
         }
     }
 
+    var showDeleteCustomerDialog by remember { mutableStateOf(false) }
+
+    if (showDeleteCustomerDialog) {
+        TwoStepDeleteDialog(
+            itemTitle = "zákazníka ${rezervace.jmeno.ifBlank { rezervace.id }}",
+            detailText = "Chcete trvale smazat kartu zákazníka ${rezervace.jmeno} z Firebase Firestore?",
+            onConfirmDelete = {
+                showDeleteCustomerDialog = false
+                viewModel.deleteRezervace(rezervace)
+                Toast.makeText(context, "Zákazník smazán", Toast.LENGTH_SHORT).show()
+                onNavigateBack()
+            },
+            onDismiss = { showDeleteCustomerDialog = false }
+        )
+    }
+
     if (aresPreview != null) {
         val subj = aresPreview!!
         AlertDialog(
@@ -278,15 +294,10 @@ fun RezervaceDetailScreen(
             title = { Text("Přiřadit volnou kóji") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = assignKojeQuery,
-                        onValueChange = { assignKojeQuery = it },
-                        placeholder = { Text("Hledat kód, označení nebo typ…") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        singleLine = true,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("assign_koje_search_input")
+                    CompactSearchBar(
+                        query = assignKojeQuery,
+                        onQueryChange = { assignKojeQuery = it },
+                        testTag = "assign_koje_search_input"
                     )
                     if (filteredFreeKoje.isEmpty()) {
                         Text(
@@ -1082,13 +1093,11 @@ fun RezervaceDetailScreen(
             }
 
             Button(
-                onClick = {
-                    viewModel.deleteRezervace(rezervace)
-                    Toast.makeText(context, "Zákazník smazán", Toast.LENGTH_SHORT).show()
-                    onNavigateBack()
-                },
+                onClick = { showDeleteCustomerDialog = true },
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("delete_customer_button")
             ) {
                 Text("Smazat zákazníka")
             }

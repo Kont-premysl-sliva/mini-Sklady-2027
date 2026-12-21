@@ -68,17 +68,11 @@ class MiniskladyRepository(
             userCollection(uid, "sklady")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    val list = snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(Sklad::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseSkladFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseSkladFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseSkladFromDoc(doc) }.getOrNull()
                     }.sortedBy { it.oznaceni }
                     saveSkladyCache(list)
+                    FirebaseManager.updateAgendaStatus("sklady", ok = true, count = list.size)
                     list
                 }
                 .catch { error ->
@@ -87,7 +81,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
-                        FirebaseManager.updateFirestoreStatus(false, ex.localizedMessage ?: "Chyba čtení skladů")
+                        FirebaseManager.updateAgendaStatus("sklady", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení skladů")
                     }
                     throw error
                 }
@@ -105,19 +99,13 @@ class MiniskladyRepository(
             userCollection(uid, "koje")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    val list = snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(Koje::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseKojeFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseKojeFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseKojeFromDoc(doc) }.getOrNull()
                     }.sortedWith(
                         compareBy<Koje>({ it.kod.trim().toIntOrNull() ?: Int.MAX_VALUE }, { it.znaceni })
                     )
                     saveKojeCache(list)
+                    FirebaseManager.updateAgendaStatus("koje", ok = true, count = list.size)
                     list
                 }
                 .catch { error ->
@@ -126,7 +114,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
-                        FirebaseManager.updateFirestoreStatus(false, ex.localizedMessage ?: "Chyba čtení kójí")
+                        FirebaseManager.updateAgendaStatus("koje", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení kójí")
                     }
                     throw error
                 }
@@ -144,17 +132,11 @@ class MiniskladyRepository(
             userCollection(uid, "rezervace")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    val list = snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(Rezervace::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseRezervaceFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseRezervaceFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseRezervaceFromDoc(doc) }.getOrNull()
                     }.sortedByDescending { it.datumVytvoreni }
                     saveRezervaceCache(list)
+                    FirebaseManager.updateAgendaStatus("rezervace", ok = true, count = list.size)
                     list
                 }
                 .catch { error ->
@@ -163,7 +145,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
-                        FirebaseManager.updateFirestoreStatus(false, ex.localizedMessage ?: "Chyba čtení rezervací")
+                        FirebaseManager.updateAgendaStatus("rezervace", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení zákazníků")
                     }
                     throw error
                 }
@@ -181,16 +163,11 @@ class MiniskladyRepository(
             userCollection(uid, "udalosti")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(Udalost::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseUdalostFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseUdalostFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseUdalostFromDoc(doc) }.getOrNull()
                     }.sortedByDescending { it.datumCas }
+                    FirebaseManager.updateAgendaStatus("udalosti", ok = true, count = list.size)
+                    list
                 }
                 .catch { error ->
                     val firestoreError = unwrapFirestoreError(error)
@@ -198,7 +175,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
-                        FirebaseManager.updateFirestoreStatus(false, ex.localizedMessage ?: "Chyba čtení událostí")
+                        FirebaseManager.updateAgendaStatus("udalosti", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení událostí")
                     }
                     throw error
                 }
@@ -216,16 +193,11 @@ class MiniskladyRepository(
             userCollection(uid, "dokumenty")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(DokumentSablona::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseDokumentFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseDokumentFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseDokumentFromDoc(doc) }.getOrNull()
                     }
+                    FirebaseManager.updateAgendaStatus("dokumenty", ok = true, count = list.size)
+                    list
                 }
                 .catch { error ->
                     val firestoreError = unwrapFirestoreError(error)
@@ -233,6 +205,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
+                        FirebaseManager.updateAgendaStatus("dokumenty", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení šablon/VOP")
                     }
                     throw error
                 }
@@ -250,16 +223,12 @@ class MiniskladyRepository(
             userCollection(uid, "smlouvy")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    snapshot.documents.map { doc ->
-                        try {
-                            doc.toObject(UlozenaSmlouva::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                                ?.copy(id = doc.id)
-                                ?: parseUlozenaSmlouvaFromDoc(doc)
-                        } catch (_: Exception) {
-                            parseUlozenaSmlouvaFromDoc(doc)
-                        }
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseUlozenaSmlouvaFromDoc(doc) }.getOrNull()
                     }.sortedByDescending { it.datumVytvoreni }
+                    saveSmlouvyCache(list)
+                    FirebaseManager.updateAgendaStatus("smlouvy", ok = true, count = list.size)
+                    list
                 }
                 .catch { error ->
                     val firestoreError = unwrapFirestoreError(error)
@@ -267,6 +236,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
+                        FirebaseManager.updateAgendaStatus("smlouvy", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení smluv")
                     }
                     throw error
                 }
@@ -284,10 +254,12 @@ class MiniskladyRepository(
             userCollection(uid, "zakazky")
                 .snapshots()
                 .map { snapshot ->
-                    FirebaseManager.updateFirestoreStatus(true, null)
-                    snapshot.documents.map { doc ->
-                        parseZakazkaFromDoc(doc)
+                    val list = snapshot.documents.mapNotNull { doc ->
+                        runCatching { parseZakazkaFromDoc(doc) }.getOrNull()
                     }.sortedByDescending { it.datumVytvoreni }
+                    saveZakazkyCache(list)
+                    FirebaseManager.updateAgendaStatus("zakazky", ok = true, count = list.size)
+                    list
                 }
                 .catch { error ->
                     val firestoreError = unwrapFirestoreError(error)
@@ -295,6 +267,7 @@ class MiniskladyRepository(
                     val ex = firestoreError ?: (error as? Exception)
                     if (ex != null && auth.currentUser?.uid == uid) {
                         handleFirestoreError(ex, OperationType.LIST, path)
+                        FirebaseManager.updateAgendaStatus("zakazky", ok = false, errorMsg = ex.localizedMessage ?: "Chyba čtení zakázek")
                     }
                     throw error
                 }
@@ -1259,38 +1232,70 @@ class MiniskladyRepository(
     }
 
     /**
-     * Vynutí přímé načtení kolekce `rezervace` ze serveru Firestore (se záložním fallbackem na mezipaměť při offline stavu).
+     * Vynutí přímé načtení všech 7 agend ze serveru Firestore (se záložním fallbackem na mezipaměť při offline stavu)
+     * a zaznamená přesné počty i případné chyby do FirebaseManager.agendaSyncStatuses.
      */
-    suspend fun overitSynchronizaciZakazniku(): Result<Int> {
-        var path = "users/unauthenticated/rezervace"
+    suspend fun forceRefreshAllAgendas(): Result<Map<String, Int>> {
         return try {
             val uid = requireUserId()
-            path = "users/$uid/rezervace"
-            val snap = try {
-                userCollection(uid, "rezervace").get(Source.SERVER).await()
-            } catch (e: CancellationException) {
-                throw e
-            } catch (_: Exception) {
-                userCollection(uid, "rezervace").get().await()
-            }
-            val list = snap.documents.map { doc ->
+            val collections = listOf("koje", "rezervace", "zakazky", "smlouvy", "dokumenty", "sklady", "udalosti")
+            val counts = linkedMapOf<String, Int>()
+            val errors = mutableListOf<String>()
+
+            for (col in collections) {
+                val path = "users/$uid/$col"
                 try {
-                    doc.toObject(Rezervace::class.java, DocumentSnapshot.ServerTimestampBehavior.ESTIMATE)
-                        ?.copy(id = doc.id)
-                        ?: parseRezervaceFromDoc(doc)
-                } catch (_: Exception) {
-                    parseRezervaceFromDoc(doc)
+                    val snap = try {
+                        userCollection(uid, col).get(Source.SERVER).await()
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (srvErr: Exception) {
+                        val fsErr = unwrapFirestoreError(srvErr)
+                        if (fsErr?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED ||
+                            fsErr?.code == FirebaseFirestoreException.Code.UNAUTHENTICATED
+                        ) {
+                            throw srvErr
+                        }
+                        userCollection(uid, col).get().await()
+                    }
+                    when (col) {
+                        "koje" -> saveKojeCache(snap.documents.mapNotNull { runCatching { parseKojeFromDoc(it) }.getOrNull() })
+                        "rezervace" -> saveRezervaceCache(snap.documents.mapNotNull { runCatching { parseRezervaceFromDoc(it) }.getOrNull() })
+                        "sklady" -> saveSkladyCache(snap.documents.mapNotNull { runCatching { parseSkladFromDoc(it) }.getOrNull() })
+                        "zakazky" -> saveZakazkyCache(snap.documents.mapNotNull { runCatching { parseZakazkaFromDoc(it) }.getOrNull() })
+                        "smlouvy" -> saveSmlouvyCache(snap.documents.mapNotNull { runCatching { parseUlozenaSmlouvaFromDoc(it) }.getOrNull() })
+                    }
+                    counts[col] = snap.size()
+                    FirebaseManager.updateAgendaStatus(col, ok = true, count = snap.size())
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    handleFirestoreError(e, OperationType.LIST, path)
+                    val msg = e.localizedMessage ?: "Chyba načítání"
+                    FirebaseManager.updateAgendaStatus(col, ok = false, errorMsg = msg)
+                    errors.add("$col: $msg")
                 }
-            }.sortedByDescending { it.datumVytvoreni }
-            saveRezervaceCache(list)
-            FirebaseManager.updateFirestoreStatus(true, null)
-            Result.success(list.size)
+            }
+
+            if (errors.isEmpty()) {
+                Result.success(counts)
+            } else {
+                Result.failure(IllegalStateException(errors.joinToString(" | ")))
+            }
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            handleFirestoreError(e, OperationType.LIST, path)
             FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
             Result.failure(e)
+        }
+    }
+
+    suspend fun overitSynchronizaciZakazniku(): Result<Int> {
+        val allRes = forceRefreshAllAgendas()
+        return if (allRes.isSuccess) {
+            Result.success(allRes.getOrNull()?.get("rezervace") ?: 0)
+        } else {
+            Result.failure(allRes.exceptionOrNull() ?: IllegalStateException("Chyba synchronizace"))
         }
     }
 
@@ -1883,15 +1888,80 @@ class MiniskladyRepository(
         }
     }
 
-    // --- Safe Snapshot Parsers ---
+    // --- Safe Snapshot Parsers (type-tolerant so mixed Firestore field types never crash a collection Flow) ---
+
+    private fun safeStr(data: Map<String, Any>, key: String, default: String = ""): String {
+        val v = data[key] ?: return default
+        return when (v) {
+            is String -> v
+            is Number -> {
+                val d = v.toDouble()
+                if (d % 1.0 == 0.0) v.toLong().toString() else v.toString()
+            }
+            is Boolean -> v.toString()
+            else -> v.toString()
+        }
+    }
+
+    private fun safeNullableStr(data: Map<String, Any>, key: String): String? {
+        val s = safeStr(data, key, "").trim()
+        return s.ifEmpty { null }
+    }
+
+    private fun safeBool(data: Map<String, Any>, key: String, default: Boolean = false): Boolean {
+        val v = data[key] ?: return default
+        return when (v) {
+            is Boolean -> v
+            is String -> v.equals("true", ignoreCase = true) || v == "1"
+            is Number -> v.toInt() != 0
+            else -> default
+        }
+    }
+
+    private fun safeInt(data: Map<String, Any>, key: String, default: Int = 0): Int {
+        val v = data[key] ?: return default
+        return when (v) {
+            is Number -> v.toInt()
+            is String -> v.trim().toIntOrNull() ?: default
+            else -> default
+        }
+    }
+
+    private fun safeLong(data: Map<String, Any>, key: String, default: Long = 0L): Long {
+        val v = data[key] ?: return default
+        return when (v) {
+            is Number -> v.toLong()
+            is String -> v.trim().toLongOrNull() ?: default
+            else -> default
+        }
+    }
+
+    private fun safeNullableLong(data: Map<String, Any>, key: String): Long? {
+        val v = data[key] ?: return null
+        return when (v) {
+            is Number -> v.toLong()
+            is String -> v.trim().toLongOrNull()
+            else -> null
+        }
+    }
+
+    private fun safeNullableInt(data: Map<String, Any>, key: String): Int? {
+        val v = data[key] ?: return null
+        return when (v) {
+            is Number -> v.toInt()
+            is String -> v.trim().toIntOrNull()
+            else -> null
+        }
+    }
 
     private fun parseSkladFromDoc(doc: DocumentSnapshot): Sklad {
+        val data = doc.data ?: emptyMap()
         return Sklad(
             id = doc.id,
-            oznaceni = doc.getString("oznaceni") ?: "",
-            barva = doc.getString("barva") ?: "#B71C1C",
-            popis = doc.getString("popis") ?: "",
-            obrazekUri = doc.getString("obrazekUri")
+            oznaceni = safeStr(data, "oznaceni"),
+            barva = safeStr(data, "barva", "#B71C1C"),
+            popis = safeStr(data, "popis"),
+            obrazekUri = safeNullableStr(data, "obrazekUri")
         )
     }
 
@@ -1909,36 +1979,37 @@ class MiniskladyRepository(
     }
 
     private fun parseFotografieFromDoc(doc: DocumentSnapshot): List<String> {
-        val raw = doc.get("fotografie") as? List<*>
+        val data = doc.data ?: emptyMap()
+        val raw = data["fotografie"] as? List<*>
         val parsed = raw?.mapNotNull { it?.toString()?.trim()?.takeIf { s -> s.isNotEmpty() } }?.take(4) ?: emptyList()
         if (parsed.isNotEmpty()) return parsed
-        val single = doc.getString("obrazekUri")?.trim()?.takeIf { it.isNotEmpty() }
+        val single = safeNullableStr(data, "obrazekUri")
         return if (single != null) listOf(single) else emptyList()
     }
 
     private fun parseKojeFromDoc(doc: DocumentSnapshot): Koje {
         val data = doc.data ?: emptyMap()
-        val stav = doc.getString("stav") ?: "Volná"
-        val obsazeno = doc.getBoolean("obsazeno") ?: stav.equals("Obsazeno", ignoreCase = true)
+        val stav = safeStr(data, "stav", "Volná")
+        val obsazeno = safeBool(data, "obsazeno", stav.equals("Obsazeno", ignoreCase = true))
         val fotos = parseFotografieFromDoc(doc)
         return Koje(
             id = doc.id,
-            znaceni = doc.getString("znaceni") ?: "",
-            kod = doc.getString("kod") ?: "",
-            typ = doc.getString("typ") ?: "M",
-            popis = doc.getString("popis") ?: "",
+            znaceni = safeStr(data, "znaceni"),
+            kod = safeStr(data, "kod"),
+            typ = safeStr(data, "typ", "M"),
+            popis = safeStr(data, "popis"),
             stav = stav,
             obsazeno = obsazeno,
-            najemceJmeno = doc.getString("najemceJmeno"),
-            najemceKontakt = doc.getString("najemceKontakt"),
+            najemceJmeno = safeNullableStr(data, "najemceJmeno"),
+            najemceKontakt = safeNullableStr(data, "najemceKontakt"),
             najemci = parseNajemciFromDoc(doc),
             fotografie = fotos,
-            obrazekUri = doc.getString("obrazekUri") ?: fotos.firstOrNull(),
-            skladId = doc.getString("skladId") ?: "",
-            mapaX = (data["mapaX"] as? Number)?.toInt(),
-            mapaY = (data["mapaY"] as? Number)?.toInt(),
-            mapaSirka = (data["mapaSirka"] as? Number)?.toInt(),
-            mapaVyska = (data["mapaVyska"] as? Number)?.toInt()
+            obrazekUri = safeNullableStr(data, "obrazekUri") ?: fotos.firstOrNull(),
+            skladId = safeStr(data, "skladId"),
+            mapaX = safeNullableInt(data, "mapaX"),
+            mapaY = safeNullableInt(data, "mapaY"),
+            mapaSirka = safeNullableInt(data, "mapaSirka"),
+            mapaVyska = safeNullableInt(data, "mapaVyska")
         )
     }
 
@@ -1946,24 +2017,24 @@ class MiniskladyRepository(
         val data = doc.data ?: emptyMap()
         return Rezervace(
             id = doc.id,
-            jmeno = doc.getString("jmeno") ?: "",
-            adresa = doc.getString("adresa") ?: "",
-            ico = doc.getString("ico") ?: "",
-            dic = doc.getString("dic") ?: "",
-            email = doc.getString("email") ?: "",
-            telefon = doc.getString("telefon") ?: "",
-            pozadovanyTyp = doc.getString("pozadovanyTyp") ?: "M",
-            delkaNajmu = doc.getString("delkaNajmu") ?: "",
-            cena = doc.getString("cena") ?: "",
-            zprava = doc.getString("zprava") ?: "",
-            datumZahajeni = (data["datumZahajeni"] as? Number)?.toLong(),
-            ukonceniPronajmu = (data["ukonceniPronajmu"] as? Number)?.toLong(),
-            datumSchuzky = (data["datumSchuzky"] as? Number)?.toLong(),
-            op = doc.getString("op") ?: "",
-            platceDph = doc.getBoolean("platceDph") ?: false,
-            smlouvaOdeslana = doc.getBoolean("smlouvaOdeslana") ?: false,
-            stav = doc.getString("stav") ?: "Nová",
-            datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            jmeno = safeStr(data, "jmeno"),
+            adresa = safeStr(data, "adresa"),
+            ico = safeStr(data, "ico"),
+            dic = safeStr(data, "dic"),
+            email = safeStr(data, "email"),
+            telefon = safeStr(data, "telefon"),
+            pozadovanyTyp = safeStr(data, "pozadovanyTyp", "M"),
+            delkaNajmu = safeStr(data, "delkaNajmu"),
+            cena = safeStr(data, "cena"),
+            zprava = safeStr(data, "zprava"),
+            datumZahajeni = safeNullableLong(data, "datumZahajeni"),
+            ukonceniPronajmu = safeNullableLong(data, "ukonceniPronajmu"),
+            datumSchuzky = safeNullableLong(data, "datumSchuzky"),
+            op = safeStr(data, "op"),
+            platceDph = safeBool(data, "platceDph", false),
+            smlouvaOdeslana = safeBool(data, "smlouvaOdeslana", false),
+            stav = safeStr(data, "stav", "Nová"),
+            datumVytvoreni = safeLong(data, "datumVytvoreni", System.currentTimeMillis())
         )
     }
 
@@ -1971,20 +2042,23 @@ class MiniskladyRepository(
         val data = doc.data ?: emptyMap()
         return Udalost(
             id = doc.id,
-            uzivatel = doc.getString("uzivatel") ?: "Správce",
-            typZmeny = doc.getString("typZmeny") ?: "Změna",
-            popis = doc.getString("popis") ?: "",
-            datumCas = (data["datumCas"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            uzivatel = safeStr(data, "uzivatel", "Správce"),
+            typZmeny = safeStr(data, "typZmeny", "Změna"),
+            popis = safeStr(data, "popis"),
+            datumCas = safeLong(data, "datumCas", System.currentTimeMillis())
         )
     }
 
-    private fun parseDokumentFromDoc(doc: DocumentSnapshot): DokumentSablona = DokumentSablona(
-        id = doc.id,
-        typ = doc.getString("typ") ?: doc.id,
-        nazev = doc.getString("nazev") ?: "",
-        obsahJson = doc.getString("obsahJson") ?: "{}",
-        upraveno = doc.getBoolean("upraveno") ?: false
-    )
+    private fun parseDokumentFromDoc(doc: DocumentSnapshot): DokumentSablona {
+        val data = doc.data ?: emptyMap()
+        return DokumentSablona(
+            id = doc.id,
+            typ = safeStr(data, "typ", doc.id),
+            nazev = safeStr(data, "nazev"),
+            obsahJson = safeStr(data, "obsahJson", "{}"),
+            upraveno = safeBool(data, "upraveno", false)
+        )
+    }
 
     private fun parseOdeslaniFromRaw(raw: Any?): List<OdeslaniZaznam> {
         val list = raw as? List<*> ?: return emptyList()
@@ -2004,38 +2078,38 @@ class MiniskladyRepository(
         val data = doc.data ?: emptyMap()
         return UlozenaSmlouva(
             id = doc.id,
-            cisloSmlouvy = doc.getString("cisloSmlouvy") ?: "",
-            kojeId = doc.getString("kojeId"),
-            kojeOznaceni = doc.getString("kojeOznaceni") ?: "",
-            kojeTyp = doc.getString("kojeTyp") ?: "",
-            rezervaceId = doc.getString("rezervaceId"),
-            najemceJmeno = doc.getString("najemceJmeno") ?: "",
-            najemceAdresa = doc.getString("najemceAdresa"),
-            najemceIco = doc.getString("najemceIco"),
-            najemceTelefon = doc.getString("najemceTelefon"),
-            najemceEmail = doc.getString("najemceEmail"),
-            cipCislo = doc.getString("cipCislo"),
-            cipPocetKs = doc.getString("cipPocetKs"),
-            dobaNajmu = doc.getString("dobaNajmu") ?: "",
-            cenaNajmu = doc.getString("cenaNajmu") ?: "",
-            kauce = doc.getString("kauce") ?: "5.000,- Kč",
-            datumPodpisu = doc.getString("datumPodpisu") ?: "",
-            smsCode = doc.getString("smsCode"),
-            includeLetterhead = doc.getBoolean("includeLetterhead") ?: true,
-            attachVop = doc.getBoolean("attachVop") ?: false,
-            podepsano = doc.getBoolean("podepsano") ?: false,
-            podpisBase64 = doc.getString("podpisBase64"),
-            stav = doc.getString("stav") ?: "Uložena",
-            poznamka = doc.getString("poznamka"),
-            vzorSmlouvyJson = doc.getString("vzorSmlouvyJson"),
-            vzorVopJson = doc.getString("vzorVopJson"),
-            zakazkaId = doc.getString("zakazkaId"),
-            odeslanoKdy = doc.getString("odeslanoKdy"),
-            odeslanoKanal = doc.getString("odeslanoKanal"),
-            odeslanoKam = doc.getString("odeslanoKam"),
-            podepsanoKdy = doc.getString("podepsanoKdy"),
+            cisloSmlouvy = safeStr(data, "cisloSmlouvy"),
+            kojeId = safeNullableStr(data, "kojeId"),
+            kojeOznaceni = safeStr(data, "kojeOznaceni"),
+            kojeTyp = safeStr(data, "kojeTyp"),
+            rezervaceId = safeNullableStr(data, "rezervaceId"),
+            najemceJmeno = safeStr(data, "najemceJmeno"),
+            najemceAdresa = safeNullableStr(data, "najemceAdresa"),
+            najemceIco = safeNullableStr(data, "najemceIco"),
+            najemceTelefon = safeNullableStr(data, "najemceTelefon"),
+            najemceEmail = safeNullableStr(data, "najemceEmail"),
+            cipCislo = safeNullableStr(data, "cipCislo"),
+            cipPocetKs = safeNullableStr(data, "cipPocetKs"),
+            dobaNajmu = safeStr(data, "dobaNajmu"),
+            cenaNajmu = safeStr(data, "cenaNajmu"),
+            kauce = safeStr(data, "kauce", "5.000,- Kč"),
+            datumPodpisu = safeStr(data, "datumPodpisu"),
+            smsCode = safeNullableStr(data, "smsCode"),
+            includeLetterhead = safeBool(data, "includeLetterhead", true),
+            attachVop = safeBool(data, "attachVop", false),
+            podepsano = safeBool(data, "podepsano", false),
+            podpisBase64 = safeNullableStr(data, "podpisBase64"),
+            stav = safeStr(data, "stav", "Uložena"),
+            poznamka = safeNullableStr(data, "poznamka"),
+            vzorSmlouvyJson = safeNullableStr(data, "vzorSmlouvyJson"),
+            vzorVopJson = safeNullableStr(data, "vzorVopJson"),
+            zakazkaId = safeNullableStr(data, "zakazkaId"),
+            odeslanoKdy = safeNullableStr(data, "odeslanoKdy"),
+            odeslanoKanal = safeNullableStr(data, "odeslanoKanal"),
+            odeslanoKam = safeNullableStr(data, "odeslanoKam"),
+            podepsanoKdy = safeNullableStr(data, "podepsanoKdy"),
             historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
-            datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            datumVytvoreni = safeLong(data, "datumVytvoreni", System.currentTimeMillis())
         )
     }
 
@@ -2047,11 +2121,11 @@ class MiniskladyRepository(
             ZakazkaPolozka(
                 kojeId = m["kojeId"]?.toString() ?: "",
                 popis = m["popis"]?.toString() ?: "",
-                pocet = (m["pocet"] as? Number)?.toDouble() ?: 1.0,
+                pocet = (m["pocet"] as? Number)?.toDouble() ?: m["pocet"]?.toString()?.toDoubleOrNull() ?: 1.0,
                 jednotka = m["jednotka"]?.toString() ?: "ks",
-                jednotkovaCena = (m["jednotkovaCena"] as? Number)?.toDouble() ?: 0.0,
-                dph = (m["dph"] as? Number)?.toInt() ?: 21,
-                sleva = (m["sleva"] as? Number)?.toDouble() ?: 0.0,
+                jednotkovaCena = (m["jednotkovaCena"] as? Number)?.toDouble() ?: m["jednotkovaCena"]?.toString()?.toDoubleOrNull() ?: 0.0,
+                dph = (m["dph"] as? Number)?.toInt() ?: m["dph"]?.toString()?.toIntOrNull() ?: 21,
+                sleva = (m["sleva"] as? Number)?.toDouble() ?: m["sleva"]?.toString()?.toDoubleOrNull() ?: 0.0,
                 komentar = m["komentar"]?.toString() ?: "",
                 stav = m["stav"]?.toString() ?: "Předán",
                 datumPredani = m["datumPredani"]?.toString() ?: "",
@@ -2071,54 +2145,54 @@ class MiniskladyRepository(
         }
         return Zakazka(
             id = doc.id,
-            cisloZakazky = doc.getString("cisloZakazky") ?: "",
-            stav = Zakazka.normalizeStav(doc.getString("stav")),
-            rezervaceId = doc.getString("rezervaceId"),
-            kojeId = doc.getString("kojeId"),
-            smlouvaId = doc.getString("smlouvaId"),
-            smlouvaCislo = doc.getString("smlouvaCislo"),
-            zakaznikJmeno = doc.getString("zakaznikJmeno") ?: "",
-            zakaznikEmail = doc.getString("zakaznikEmail") ?: "",
-            zakaznikEmailFaktura = doc.getString("zakaznikEmailFaktura") ?: "",
-            zakaznikTelefon = doc.getString("zakaznikTelefon") ?: "",
-            zakaznikIco = doc.getString("zakaznikIco") ?: "",
-            zakaznikDic = doc.getString("zakaznikDic") ?: "",
-            lokalita = doc.getString("lokalita") ?: "",
-            osobaKPrevzeti = doc.getString("osobaKPrevzeti") ?: "",
-            kontakt = doc.getString("kontakt") ?: "",
-            poznamkaObjednavka = doc.getString("poznamkaObjednavka") ?: "",
-            interniPoznamka = doc.getString("interniPoznamka") ?: "",
-            splatnostDni = (data["splatnostDni"] as? Number)?.toInt() ?: 14,
-            obdobiOd = doc.getString("obdobiOd") ?: "",
-            obdobiDo = doc.getString("obdobiDo") ?: "",
-            dodano = doc.getString("dodano") ?: "",
-            vraceno = doc.getString("vraceno") ?: "",
-            preprava1 = doc.getString("preprava1") ?: "",
-            zpet1 = doc.getString("zpet1") ?: "",
-            fakturaceDatum = doc.getString("fakturaceDatum") ?: "",
-            cipCislo = doc.getString("cipCislo") ?: "",
-            cipPocetKs = doc.getString("cipPocetKs") ?: "1",
-            cenovaNabidka = doc.getString("cenovaNabidka") ?: "",
-            protokolTam = doc.getString("protokolTam") ?: "",
-            protokolZpet = doc.getString("protokolZpet") ?: "",
-            kauceDatum = doc.getString("kauceDatum") ?: "",
-            kauceCastka = doc.getString("kauceCastka") ?: "5000",
-            kauceVraceniDatum = doc.getString("kauceVraceniDatum") ?: "",
-            kauceVraceniCastka = doc.getString("kauceVraceniCastka") ?: "",
-            smlouvaOdeslana = doc.getBoolean("smlouvaOdeslana") ?: false,
-            smlouvaOdeslanaKdy = doc.getString("smlouvaOdeslanaKdy"),
-            smlouvaOdeslanaKanal = doc.getString("smlouvaOdeslanaKanal"),
-            smlouvaOdeslanaKam = doc.getString("smlouvaOdeslanaKam"),
-            smlouvaPodepsana = doc.getBoolean("smlouvaPodepsana") ?: false,
-            smlouvaPodepsanaKdy = doc.getString("smlouvaPodepsanaKdy"),
-            vopPrilozeny = doc.getBoolean("vopPrilozeny") ?: false,
-            includeLetterhead = doc.getBoolean("includeLetterhead") ?: true,
-            cipPredan = doc.getBoolean("cipPredan") ?: false,
-            kauceSlozena = doc.getBoolean("kauceSlozena") ?: false,
+            cisloZakazky = safeStr(data, "cisloZakazky"),
+            stav = Zakazka.normalizeStav(safeStr(data, "stav")),
+            rezervaceId = safeNullableStr(data, "rezervaceId"),
+            kojeId = safeNullableStr(data, "kojeId"),
+            smlouvaId = safeNullableStr(data, "smlouvaId"),
+            smlouvaCislo = safeNullableStr(data, "smlouvaCislo"),
+            zakaznikJmeno = safeStr(data, "zakaznikJmeno"),
+            zakaznikEmail = safeStr(data, "zakaznikEmail"),
+            zakaznikEmailFaktura = safeStr(data, "zakaznikEmailFaktura"),
+            zakaznikTelefon = safeStr(data, "zakaznikTelefon"),
+            zakaznikIco = safeStr(data, "zakaznikIco"),
+            zakaznikDic = safeStr(data, "zakaznikDic"),
+            lokalita = safeStr(data, "lokalita"),
+            osobaKPrevzeti = safeStr(data, "osobaKPrevzeti"),
+            kontakt = safeStr(data, "kontakt"),
+            poznamkaObjednavka = safeStr(data, "poznamkaObjednavka"),
+            interniPoznamka = safeStr(data, "interniPoznamka"),
+            splatnostDni = safeInt(data, "splatnostDni", 14),
+            obdobiOd = safeStr(data, "obdobiOd"),
+            obdobiDo = safeStr(data, "obdobiDo"),
+            dodano = safeStr(data, "dodano"),
+            vraceno = safeStr(data, "vraceno"),
+            preprava1 = safeStr(data, "preprava1"),
+            zpet1 = safeStr(data, "zpet1"),
+            fakturaceDatum = safeStr(data, "fakturaceDatum"),
+            cipCislo = safeStr(data, "cipCislo"),
+            cipPocetKs = safeStr(data, "cipPocetKs", "1"),
+            cenovaNabidka = safeStr(data, "cenovaNabidka"),
+            protokolTam = safeStr(data, "protokolTam"),
+            protokolZpet = safeStr(data, "protokolZpet"),
+            kauceDatum = safeStr(data, "kauceDatum"),
+            kauceCastka = safeStr(data, "kauceCastka", "5000"),
+            kauceVraceniDatum = safeStr(data, "kauceVraceniDatum"),
+            kauceVraceniCastka = safeStr(data, "kauceVraceniCastka"),
+            smlouvaOdeslana = safeBool(data, "smlouvaOdeslana", false),
+            smlouvaOdeslanaKdy = safeNullableStr(data, "smlouvaOdeslanaKdy"),
+            smlouvaOdeslanaKanal = safeNullableStr(data, "smlouvaOdeslanaKanal"),
+            smlouvaOdeslanaKam = safeNullableStr(data, "smlouvaOdeslanaKam"),
+            smlouvaPodepsana = safeBool(data, "smlouvaPodepsana", false),
+            smlouvaPodepsanaKdy = safeNullableStr(data, "smlouvaPodepsanaKdy"),
+            vopPrilozeny = safeBool(data, "vopPrilozeny", false),
+            includeLetterhead = safeBool(data, "includeLetterhead", true),
+            cipPredan = safeBool(data, "cipPredan", false),
+            kauceSlozena = safeBool(data, "kauceSlozena", false),
             polozky = polozky,
             fakturaceZaznamy = fakturace,
             historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
-            datumVytvoreni = (data["datumVytvoreni"] as? Number)?.toLong() ?: System.currentTimeMillis()
+            datumVytvoreni = safeLong(data, "datumVytvoreni", System.currentTimeMillis())
         )
     }
 
@@ -2319,6 +2393,95 @@ class MiniskladyRepository(
                 .edit().putString("cached_rezervace", arr.toString()).apply()
         } catch (_: Exception) {}
     }
+
+    private fun saveZakazkyCache(list: List<Zakazka>) {
+        try {
+            val arr = JSONArray()
+            for (z in list.take(500)) {
+                arr.put(JSONObject().apply {
+                    put("id", z.id)
+                    put("cisloZakazky", z.cisloZakazky)
+                    put("stav", z.stav)
+                    put("rezervaceId", z.rezervaceId ?: "")
+                    put("kojeId", z.kojeId ?: "")
+                    put("smlouvaId", z.smlouvaId ?: "")
+                    put("smlouvaCislo", z.smlouvaCislo ?: "")
+                    put("zakaznikJmeno", z.zakaznikJmeno)
+                    put("zakaznikEmail", z.zakaznikEmail)
+                    put("zakaznikTelefon", z.zakaznikTelefon)
+                    put("obdobiOd", z.obdobiOd)
+                    put("obdobiDo", z.obdobiDo)
+                    put("smlouvaOdeslana", z.smlouvaOdeslana)
+                    put("smlouvaPodepsana", z.smlouvaPodepsana)
+                    put("datumVytvoreni", z.datumVytvoreni)
+                })
+            }
+            context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+                .edit().putString("cached_zakazky", arr.toString()).apply()
+        } catch (_: Exception) {}
+    }
+
+    fun loadCachedZakazky(): List<Zakazka> {
+        val out = mutableListOf<Zakazka>()
+        try {
+            val prefs = context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+            prefs.getString("cached_zakazky", null)?.let { str ->
+                val arr = JSONArray(str)
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    out.add(
+                        Zakazka(
+                            id = o.optString("id"),
+                            cisloZakazky = o.optString("cisloZakazky"),
+                            stav = Zakazka.normalizeStav(o.optString("stav")),
+                            rezervaceId = o.optString("rezervaceId").ifEmpty { null },
+                            kojeId = o.optString("kojeId").ifEmpty { null },
+                            smlouvaId = o.optString("smlouvaId").ifEmpty { null },
+                            smlouvaCislo = o.optString("smlouvaCislo").ifEmpty { null },
+                            zakaznikJmeno = o.optString("zakaznikJmeno"),
+                            zakaznikEmail = o.optString("zakaznikEmail"),
+                            zakaznikTelefon = o.optString("zakaznikTelefon"),
+                            obdobiOd = o.optString("obdobiOd"),
+                            obdobiDo = o.optString("obdobiDo"),
+                            smlouvaOdeslana = o.optBoolean("smlouvaOdeslana", false),
+                            smlouvaPodepsana = o.optBoolean("smlouvaPodepsana", false),
+                            datumVytvoreni = o.optLong("datumVytvoreni", System.currentTimeMillis())
+                        )
+                    )
+                }
+            }
+        } catch (_: Exception) {}
+        return out
+    }
+
+    private fun saveSmlouvyCache(list: List<UlozenaSmlouva>) {
+        try {
+            val arr = JSONArray()
+            for (s in list.take(300)) {
+                arr.put(JSONObject().apply {
+                    put("id", s.id)
+                    put("cisloSmlouvy", s.cisloSmlouvy)
+                    put("kojeId", s.kojeId ?: "")
+                    put("kojeOznaceni", s.kojeOznaceni)
+                    put("kojeTyp", s.kojeTyp)
+                    put("najemceJmeno", s.najemceJmeno)
+                    put("najemceTelefon", s.najemceTelefon ?: "")
+                    put("najemceEmail", s.najemceEmail ?: "")
+                    put("dobaNajmu", s.dobaNajmu)
+                    put("cenaNajmu", s.cenaNajmu)
+                    put("stav", s.stav)
+                    put("podepsano", s.podepsano)
+                    put("datumVytvoreni", s.datumVytvoreni)
+                })
+            }
+            context.applicationContext.getSharedPreferences("minisklady_local_cache", Context.MODE_PRIVATE)
+                .edit().putString("cached_smlouvy", arr.toString()).apply()
+        } catch (_: Exception) {}
+    }
+
+    fun loadCachedKoje(): List<Koje> = loadLegacyLocalCache().koje
+    fun loadCachedRezervace(): List<Rezervace> = loadLegacyLocalCache().rezervace
+    fun loadCachedSklady(): List<Sklad> = loadLegacyLocalCache().sklady
 
     private fun defaultSklady() = listOf(
         Sklad(id = DEFAULT_SKLAD_ID, oznaceni = DEFAULT_SKLAD_NAME, barva = "#8c1435", popis = "Hlavní skladovací areál Minisklady")

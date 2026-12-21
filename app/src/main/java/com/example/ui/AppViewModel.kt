@@ -6,6 +6,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.example.BuildConfig
+import com.example.data.AgendaSyncStatus
 import com.example.data.ApkInstallResult
 import com.example.data.AresClient
 import com.example.data.AresSubject
@@ -70,60 +71,83 @@ class AppViewModel(
     val currentUser = AuthManager.currentUser
     val isFirebaseConnected: StateFlow<Boolean> = FirebaseManager.isFirestoreConnected
     val firestoreError: StateFlow<String?> = FirebaseManager.firestoreError
+    val agendaSyncStatuses: StateFlow<Map<String, AgendaSyncStatus>> = FirebaseManager.agendaSyncStatuses
 
     val firebaseProjectId: String = FirebaseManager.getProjectId(application.applicationContext)
     val firestoreDatabaseId: String = FirebaseManager.getDatabaseId(application.applicationContext)
 
     private val refreshTrigger = MutableStateFlow(0)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private fun <T> Flow<List<T>>.toSafeListState(): StateFlow<List<T>> = refreshTrigger
-        .flatMapLatest { this }
-        .retryWhen { error, attempt ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) return@retryWhen false
-            val rootError = firestoreError ?: error
-            FirebaseManager.updateFirestoreStatus(
-                false,
-                rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
-            )
-            if (firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                return@retryWhen false
-            }
-            if (attempt < 5L) {
-                delay(2000L * (attempt + 1L))
-                true
-            } else {
-                false
-            }
-        }
-        .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-                .filterIsInstance<FirebaseFirestoreException>()
-                .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            FirebaseManager.updateFirestoreStatus(
-                false,
-                rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
-            )
-            emit(emptyList())
-        }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.Eagerly,
-            initialValue = emptyList()
-        )
+    private val _isSyncRefreshing = MutableStateFlow(false)
+    val isSyncRefreshing: StateFlow<Boolean> = _isSyncRefreshing
 
-    val vsechnyKoje: StateFlow<List<Koje>> = repository.vsechnyKoje.toSafeListState()
-    val vsechnyUdalosti: StateFlow<List<Udalost>> = repository.vsechnyUdalosti.toSafeListState()
-    val vsechnyRezervace: StateFlow<List<Rezervace>> = repository.vsechnyRezervace.toSafeListState()
-    val vsechnySklady: StateFlow<List<Sklad>> = repository.vsechnySklady.toSafeListState()
-    val vsechnyDokumenty: StateFlow<List<DokumentSablona>> = repository.vsechnyDokumenty.toSafeListState()
-    val ulozeneSmlouvy: StateFlow<List<UlozenaSmlouva>> = repository.vsechnyUlozeneSmlouvy.toSafeListState()
-    val vsechnyZakazky: StateFlow<List<Zakazka>> = repository.vsechnyZakazky.toSafeListState()
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun <T> Flow<List<T>>.toSafeListState(
+        agendaKey: String,
+        initialCached: List<T> = emptyList()
+    ): StateFlow<List<T>> {
+        var lastGood = initialCached
+        return refreshTrigger
+            .flatMapLatest { this }
+            .map { fresh ->
+                lastGood = fresh
+                fresh
+            }
+            .retryWhen { error, attempt ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) return@retryWhen false
+                val rootError = firestoreError ?: error
+                FirebaseManager.updateAgendaStatus(
+                    key = agendaKey,
+                    ok = false,
+                    errorMsg = rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
+                )
+                if (firestoreError?.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                    return@retryWhen false
+                }
+                if (attempt < 5L) {
+                    delay(2000L * (attempt + 1L))
+                    true
+                } else {
+                    false
+                }
+            }
+            .catch { error ->
+                val firestoreError = generateSequence(error) { it.cause }
+                    .filterIsInstance<FirebaseFirestoreException>()
+                    .firstOrNull()
+                if (firestoreError == null && error is CancellationException) throw error
+                val rootError = firestoreError ?: error
+                FirebaseManager.updateAgendaStatus(
+                    key = agendaKey,
+                    ok = false,
+                    errorMsg = rootError.localizedMessage ?: "Chyba synchronizace s Firestore"
+                )
+                emit(lastGood)
+            }
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = initialCached
+            )
+    }
+
+    val vsechnyKoje: StateFlow<List<Koje>> =
+        repository.vsechnyKoje.toSafeListState("koje", repository.loadCachedKoje())
+    val vsechnyUdalosti: StateFlow<List<Udalost>> =
+        repository.vsechnyUdalosti.toSafeListState("udalosti")
+    val vsechnyRezervace: StateFlow<List<Rezervace>> =
+        repository.vsechnyRezervace.toSafeListState("rezervace", repository.loadCachedRezervace())
+    val vsechnySklady: StateFlow<List<Sklad>> =
+        repository.vsechnySklady.toSafeListState("sklady", repository.loadCachedSklady())
+    val vsechnyDokumenty: StateFlow<List<DokumentSablona>> =
+        repository.vsechnyDokumenty.toSafeListState("dokumenty")
+    val ulozeneSmlouvy: StateFlow<List<UlozenaSmlouva>> =
+        repository.vsechnyUlozeneSmlouvy.toSafeListState("smlouvy")
+    val vsechnyZakazky: StateFlow<List<Zakazka>> =
+        repository.vsechnyZakazky.toSafeListState("zakazky", repository.loadCachedZakazky())
 
     val contractTemplate: StateFlow<EditableContractTemplate> = vsechnyDokumenty
         .map { docs ->
@@ -151,87 +175,30 @@ class AppViewModel(
             ?: "Správce"
 
     init {
+        FirebaseManager.resetAgendaStatuses()
         checkGitHubLatestVersion(manual = false)
         if (userId.isNotBlank()) {
-            viewModelScope.launch {
-                repository.nahrajVychoziDataDoFirestore(onlyIfCloudEmpty = true)
-                val firstVolneTry = repository.oznacitVsechnyObsazeneJakoVolne(
-                    onlyIfNotMigratedV219 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstVolneTry.isFailure) {
-                    delay(2000L)
-                    repository.oznacitVsechnyObsazeneJakoVolne(
-                        onlyIfNotMigratedV219 = true,
-                        uzivatel = aktualniUzivatel
-                    )
+            // Android is the companion app; PC is master. Pull fresh state for all 7 agendas without running destructive bulk resets.
+            forceRefreshAllAgendas(silent = true)
+        }
+    }
+
+    fun forceRefreshAllAgendas(
+        silent: Boolean = false,
+        onResult: (Boolean, Map<String, Int>, String?) -> Unit = { _, _, _ -> }
+    ) {
+        viewModelScope.launch {
+            if (!silent) _isSyncRefreshing.value = true
+            try {
+                refreshTrigger.value = refreshTrigger.value + 1
+                val res = repository.forceRefreshAllAgendas()
+                if (res.isSuccess) {
+                    onResult(true, res.getOrDefault(emptyMap()), null)
+                } else {
+                    onResult(false, emptyMap(), res.exceptionOrNull()?.localizedMessage)
                 }
-                val firstNoveTry = repository.oznacitVsechnyZakaznikyJakoNove(
-                    onlyIfNotMigratedV223 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstNoveTry.isFailure) {
-                    delay(2000L)
-                    repository.oznacitVsechnyZakaznikyJakoNove(
-                        onlyIfNotMigratedV223 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
-                val firstAssignTry = repository.priraditZakaznikyDoKojiDlePrilohy(
-                    onlyIfNotMigratedV239 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstAssignTry.isFailure) {
-                    delay(2000L)
-                    repository.priraditZakaznikyDoKojiDlePrilohy(
-                        onlyIfNotMigratedV239 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
-                val firstAssignV240Try = repository.priraditZakaznikyDoKojiDlePrilohyV240(
-                    onlyIfNotMigratedV240 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstAssignV240Try.isFailure) {
-                    delay(2000L)
-                    repository.priraditZakaznikyDoKojiDlePrilohyV240(
-                        onlyIfNotMigratedV240 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
-                val firstAssignV241Try = repository.priraditZakaznikyDoKojiDlePrilohyV241(
-                    onlyIfNotMigratedV241 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstAssignV241Try.isFailure) {
-                    delay(2000L)
-                    repository.priraditZakaznikyDoKojiDlePrilohyV241(
-                        onlyIfNotMigratedV241 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
-                val firstAssignV242Try = repository.priraditZakaznikyDoKojiDlePrilohyV242(
-                    onlyIfNotMigratedV242 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstAssignV242Try.isFailure) {
-                    delay(2000L)
-                    repository.priraditZakaznikyDoKojiDlePrilohyV242(
-                        onlyIfNotMigratedV242 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
-                val firstZakazkyV243Try = repository.vytvoritZakazkyDlePrilohyV243(
-                    onlyIfNotMigratedV243 = true,
-                    uzivatel = aktualniUzivatel
-                )
-                if (firstZakazkyV243Try.isFailure) {
-                    delay(2000L)
-                    repository.vytvoritZakazkyDlePrilohyV243(
-                        onlyIfNotMigratedV243 = true,
-                        uzivatel = aktualniUzivatel
-                    )
-                }
+            } finally {
+                if (!silent) _isSyncRefreshing.value = false
             }
         }
     }
@@ -246,7 +213,7 @@ class AppViewModel(
             _githubUpdateState.value = _githubUpdateState.value.copy(
                 isChecking = true,
                 errorMessage = null,
-                statusMessage = if (manual) "Kontroluji GitHub Releases a version.json..." else _githubUpdateState.value.statusMessage,
+                statusMessage = if (manual) "Kontroluji GitHub Releases a GitHub Pages..." else _githubUpdateState.value.statusMessage,
                 isDismissed = if (manual) false else _githubUpdateState.value.isDismissed
             )
             val result = GitHubVersionChecker.fetchLatestVersion()
@@ -258,19 +225,21 @@ class AppViewModel(
                     localCode = BuildConfig.VERSION_CODE,
                     localVersionName = BuildConfig.VERSION_NAME
                 )
+                val statusMsg = when {
+                    newer && info.apkReady -> "Nová verze ${info.version} je připravena ke stažení (${info.sourceLabel})."
+                    newer && !info.apkReady -> info.diagnosticSummary.ifBlank {
+                        "V repozitáři je ${info.version}, ale APK na GitHub Releases ještě není sestaveno."
+                    }
+                    manual -> "Máte aktuální verzi v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})."
+                    else -> null
+                }
                 _githubUpdateState.value = _githubUpdateState.value.copy(
                     latestInfo = info,
                     isUpdateAvailable = newer,
                     isChecking = false,
                     isDismissed = if (manual) false else _githubUpdateState.value.isDismissed,
-                    errorMessage = null,
-                    statusMessage = if (newer) {
-                        "Nalezena nová verze ${info.version} (${info.sourceLabel})"
-                    } else if (manual) {
-                        "Máte nejnovější verzi (v${BuildConfig.VERSION_NAME}, build ${BuildConfig.VERSION_CODE})"
-                    } else {
-                        null
-                    }
+                    errorMessage = if (newer && !info.apkReady && manual) info.diagnosticSummary.takeIf { it.isNotBlank() } else null,
+                    statusMessage = statusMsg
                 )
             } else {
                 _githubUpdateState.value = _githubUpdateState.value.copy(

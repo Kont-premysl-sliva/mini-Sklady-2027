@@ -90,7 +90,8 @@ import com.example.utils.VopDocument
 fun SmlouvyScreen(
     viewModel: AppViewModel,
     initialKojeId: String? = null,
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onSelectAgenda: (MainAgendaTab) -> Unit = {}
 ) {
     val context = LocalContext.current
     val kojeList by viewModel.vsechnyKoje.collectAsStateWithLifecycle()
@@ -242,31 +243,21 @@ fun SmlouvyScreen(
     }
 
     contractToDelete?.let { item ->
-        AlertDialog(
-            onDismissRequest = { contractToDelete = null },
-            title = { Text("Smazat uloženou smlouvu?") },
-            text = { Text("Opravdu chcete odstranit smlouvu ${item.cisloSmlouvy} (${item.najemceJmeno} • ${item.kojeOznaceni})?") },
-            confirmButton = {
-                Button(
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-                    onClick = {
-                        val target = item
-                        contractToDelete = null
-                        viewModel.deleteUlozenaSmlouva(target) { ok, err ->
-                            Toast.makeText(
-                                context,
-                                if (ok) "Smlouva smazána" else "Chyba mazání: ${err ?: ""}",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                ) {
-                    Text("Smazat")
+        TwoStepDeleteDialog(
+            itemTitle = "smlouvu ${item.cisloSmlouvy.ifBlank { item.id }}",
+            detailText = "Chcete trvale odstranit uloženou smlouvu ${item.cisloSmlouvy} (${item.najemceJmeno} • ${item.kojeOznaceni}) z Firebase Firestore?",
+            onConfirmDelete = {
+                val target = item
+                contractToDelete = null
+                viewModel.deleteUlozenaSmlouva(target) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) "Smlouva smazána" else "Chyba mazání: ${err ?: ""}",
+                        Toast.LENGTH_SHORT
+                    ).show()
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { contractToDelete = null }) { Text("Zrušit") }
-            }
+            onDismiss = { contractToDelete = null }
         )
     }
 
@@ -282,15 +273,13 @@ fun SmlouvyScreen(
         }
         AlertDialog(
             onDismissRequest = { showKojePicker = false },
-            title = { Text("Vybrat kóji ke smlouvě") },
+            title = { Text("Vybrat kóji") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = kojeSearch,
-                        onValueChange = { kojeSearch = it },
-                        label = { Text("Hledat kód, název nebo nájemce") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    CompactSearchBar(
+                        query = kojeSearch,
+                        onQueryChange = { kojeSearch = it },
+                        testTag = "smlouvy_koje_picker_search"
                     )
                     LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                         items(filtered, key = { it.id }) { k ->
@@ -344,12 +333,10 @@ fun SmlouvyScreen(
             title = { Text("Vybrat zákazníka") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = customerSearch,
-                        onValueChange = { customerSearch = it },
-                        label = { Text("Hledat jméno, telefon, e-mail") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    CompactSearchBar(
+                        query = customerSearch,
+                        onQueryChange = { customerSearch = it },
+                        testTag = "smlouvy_customer_picker_search"
                     )
                     LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                         items(filtered, key = { it.id }) { r ->
@@ -427,30 +414,13 @@ fun SmlouvyScreen(
                         navigationIconContentColor = MaterialTheme.colorScheme.onPrimary
                     )
                 )
-                TabRow(
-                    selectedTabIndex = selectedTabIndex,
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Tab(
-                        selected = selectedTabIndex == 0,
-                        onClick = { selectedTabIndex = 0 },
-                        modifier = Modifier.testTag("smlouvy_tab_contract"),
-                        text = { Text("SMLOUVA", maxLines = 1) }
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 1,
-                        onClick = { selectedTabIndex = 1 },
-                        modifier = Modifier.testTag("smlouvy_tab_vop"),
-                        text = { Text("VOP", maxLines = 1) }
-                    )
-                    Tab(
-                        selected = selectedTabIndex == 2,
-                        onClick = { selectedTabIndex = 2 },
-                        modifier = Modifier.testTag("smlouvy_tab_saved"),
-                        text = { Text("ULOŽENÉ (${savedContracts.size})", maxLines = 1) }
-                    )
-                }
+                TwoRowAgendaNavBar(
+                    activeAgenda = MainAgendaTab.SMLOUVY,
+                    subTabs = listOf("VZOR", "VOP", "ULOŽENÉ (${savedContracts.size})"),
+                    selectedSubIndex = selectedTabIndex,
+                    onSelectAgenda = onSelectAgenda,
+                    onSelectSubTab = { selectedTabIndex = it }
+                )
             }
         }
     ) { paddingValues ->
@@ -1039,13 +1009,10 @@ fun SmlouvyScreen(
                     }
 
                     item {
-                        OutlinedTextField(
-                            value = vopSearch,
-                            onValueChange = { vopSearch = it },
-                            label = { Text("Hledat v textu VOP (kauce, čip, výpověď, pokuta...)") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
+                        CompactSearchBar(
+                            query = vopSearch,
+                            onQueryChange = { vopSearch = it },
+                            testTag = "vop_search_field"
                         )
                     }
 
@@ -1101,13 +1068,10 @@ fun SmlouvyScreen(
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     item {
-                        OutlinedTextField(
-                            value = savedSearch,
-                            onValueChange = { savedSearch = it },
-                            label = { Text("Hledat uloženou smlouvu (číslo, nájemce, kóje...)") },
-                            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth().testTag("saved_contracts_search_field")
+                        CompactSearchBar(
+                            query = savedSearch,
+                            onQueryChange = { savedSearch = it },
+                            testTag = "saved_contracts_search_field"
                         )
                     }
 
@@ -1251,7 +1215,7 @@ fun SmlouvyScreen(
 
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                        horizontalArrangement = Arrangement.spacedBy(5.dp)
                                     ) {
                                         OutlinedButton(
                                             onClick = {
@@ -1275,14 +1239,12 @@ fun SmlouvyScreen(
                                                 selectedTabIndex = 0
                                             },
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .weight(1.1f)
                                                 .defaultMinSize(minHeight = 48.dp),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 6.dp)
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
-                                            Icon(Icons.Default.Edit, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text("Upravit", maxLines = 1)
+                                            Text("UPRAVIT", maxLines = 1)
                                         }
                                         Button(
                                             onClick = {
@@ -1310,14 +1272,12 @@ fun SmlouvyScreen(
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0369A1)),
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .weight(1.1f)
                                                 .defaultMinSize(minHeight = 48.dp),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 6.dp)
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
-                                            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(modifier = Modifier.width(3.dp))
-                                            Text("E-mail", maxLines = 1)
+                                            Text("E-MAIL", maxLines = 1)
                                         }
                                         Button(
                                             onClick = {
@@ -1344,16 +1304,14 @@ fun SmlouvyScreen(
                                             },
                                             colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A)),
                                             modifier = Modifier
-                                                .weight(1f)
+                                                .weight(0.8f)
                                                 .defaultMinSize(minHeight = 48.dp),
                                             shape = RoundedCornerShape(8.dp),
-                                            contentPadding = PaddingValues(horizontal = 6.dp)
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
-                                            Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(15.dp))
-                                            Spacer(modifier = Modifier.width(3.dp))
                                             Text("WA", maxLines = 1)
                                         }
-                                        IconButton(
+                                        OutlinedButton(
                                             onClick = {
                                                 val snapContractTpl = if (!item.vzorSmlouvyJson.isNullOrBlank()) {
                                                     EditableContractTemplate.fromJson(item.vzorSmlouvyJson)
@@ -1371,23 +1329,25 @@ fun SmlouvyScreen(
                                                     vopTemplate = snapVopTpl
                                                 )
                                             },
-                                            modifier = Modifier.testTag("pdf_saved_contract_${item.id}")
+                                            modifier = Modifier
+                                                .weight(0.8f)
+                                                .defaultMinSize(minHeight = 48.dp)
+                                                .testTag("pdf_saved_contract_${item.id}"),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
-                                            Icon(
-                                                Icons.Default.PictureAsPdf,
-                                                contentDescription = "Náhled PDF",
-                                                tint = MaterialTheme.colorScheme.primary
-                                            )
+                                            Text("PDF", maxLines = 1)
                                         }
-                                        IconButton(
+                                        OutlinedButton(
                                             onClick = { contractToDelete = item },
-                                            modifier = Modifier.testTag("delete_saved_contract_${item.id}")
+                                            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                                            modifier = Modifier
+                                                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                                                .testTag("delete_saved_contract_${item.id}"),
+                                            shape = RoundedCornerShape(8.dp),
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
                                         ) {
-                                            Icon(
-                                                Icons.Default.Delete,
-                                                contentDescription = "Smazat smlouvu",
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
+                                            Text("X", fontWeight = FontWeight.Black)
                                         }
                                     }
                                 }

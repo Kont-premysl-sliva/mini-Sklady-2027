@@ -203,6 +203,9 @@ fun KojeDetailScreen(
     var pendingCameraFilePath by rememberSaveable { mutableStateOf<String?>(null) }
     var photoSourceDialogSlot by remember { mutableStateOf<Int?>(null) }
     var editingPhotoSlot by remember { mutableStateOf<Int?>(null) }
+    var showDeleteKojeDialog by remember { mutableStateOf(false) }
+    var pendingDeleteNajemceIndex by remember { mutableStateOf<Int?>(null) }
+    var pendingDeletePhotoSlot by remember { mutableStateOf<Int?>(null) }
 
     val context = LocalContext.current
     val coroutineScope = rememberCoroutineScope()
@@ -697,13 +700,10 @@ fun KojeDetailScreen(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 } else {
-                                    OutlinedTextField(
-                                        value = dCustomerFilter,
-                                        onValueChange = { dCustomerFilter = it },
-                                        placeholder = { Text("Hledat zákazníka...") },
-                                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, modifier = Modifier.size(18.dp)) },
-                                        singleLine = true,
-                                        modifier = Modifier.fillMaxWidth()
+                                    CompactSearchBar(
+                                        query = dCustomerFilter,
+                                        onQueryChange = { dCustomerFilter = it },
+                                        testTag = "koje_najemce_customer_search"
                                     )
                                     Column(
                                         modifier = Modifier
@@ -872,13 +872,10 @@ fun KojeDetailScreen(
             title = { Text("Vybrat zákazníka ze seznamu Zákazníci") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = zakaznikSearchQuery,
-                        onValueChange = { zakaznikSearchQuery = it },
-                        placeholder = { Text("Hledat podle jména, telefonu nebo e-mailu...") },
-                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
+                    CompactSearchBar(
+                        query = zakaznikSearchQuery,
+                        onQueryChange = { zakaznikSearchQuery = it },
+                        testTag = "koje_quick_assign_search"
                     )
                     if (filteredZakaznici.isEmpty()) {
                         Text(
@@ -994,6 +991,59 @@ fun KojeDetailScreen(
         )
     }
 
+    if (showDeleteKojeDialog && koje != null) {
+        TwoStepDeleteDialog(
+            itemTitle = "kóji ${koje.znaceni.ifBlank { koje.kod }}",
+            detailText = "Chcete trvale smazat kóji ${koje.znaceni} (${koje.typ}) včetně historie a fotek z Firebase Firestore?",
+            onConfirmDelete = {
+                showDeleteKojeDialog = false
+                isSaving = true
+                viewModel.deleteKoje(koje) { ok, err ->
+                    isSaving = false
+                    if (ok) {
+                        viewModel.clearKojePhotoDraft(draftKey)
+                        Toast.makeText(context, "Kóje smazána", Toast.LENGTH_SHORT).show()
+                        onNavigateBack()
+                    } else {
+                        Toast.makeText(context, "Chyba smazání: ${err ?: "nepodařilo se"}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { showDeleteKojeDialog = false }
+        )
+    }
+
+    pendingDeleteNajemceIndex?.let { delIdx ->
+        val rowName = najemci.getOrNull(delIdx)?.nazev?.ifBlank { "záznam nájemce" } ?: "záznam nájemce"
+        TwoStepDeleteDialog(
+            itemTitle = "záznam „$rowName“",
+            detailText = "Chcete odstranit záznam nájemce „$rowName“ z historie kóje?",
+            onConfirmDelete = {
+                if (delIdx in najemci.indices) {
+                    najemci = najemci.toMutableList().apply { removeAt(delIdx) }
+                }
+                pendingDeleteNajemceIndex = null
+            },
+            onDismiss = { pendingDeleteNajemceIndex = null }
+        )
+    }
+
+    pendingDeletePhotoSlot?.let { slotIdx ->
+        TwoStepDeleteDialog(
+            itemTitle = "fotografii #${slotIdx + 1}",
+            detailText = "Chcete odstranit fotografii #${slotIdx + 1} z kóje ${znaceni.ifBlank { preservedKod }}?",
+            onConfirmDelete = {
+                val updated = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
+                pendingDeletePhotoSlot = null
+                persistExistingKojePhotos(
+                    updatedSlots = updated,
+                    successLabel = "Foto ${slotIdx + 1} odstraněno"
+                )
+            },
+            onDismiss = { pendingDeletePhotoSlot = null }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -1017,21 +1067,7 @@ fun KojeDetailScreen(
                             Icon(Icons.Default.ReceiptLong, contentDescription = "Vytvořit zakázku")
                         }
                         IconButton(
-                            onClick = {
-                                koje?.let { target ->
-                                    isSaving = true
-                                    viewModel.deleteKoje(target) { ok, err ->
-                                        isSaving = false
-                                        if (ok) {
-                                            viewModel.clearKojePhotoDraft(draftKey)
-                                            Toast.makeText(context, "Kóje smazána", Toast.LENGTH_SHORT).show()
-                                            onNavigateBack()
-                                        } else {
-                                            Toast.makeText(context, "Chyba smazání: ${err ?: "nepodařilo se"}", Toast.LENGTH_LONG).show()
-                                        }
-                                    }
-                                }
-                            },
+                            onClick = { showDeleteKojeDialog = true },
                             enabled = !isSaving
                         ) {
                             Icon(Icons.Default.Delete, contentDescription = "Smazat kóji")
@@ -1227,11 +1263,7 @@ fun KojeDetailScreen(
                                     onChooseSource = { photoSourceDialogSlot = slotIdx },
                                     onEdit = { editingPhotoSlot = slotIdx },
                                     onDelete = {
-                                        val updated = fotografieSlots.toMutableList().apply { set(slotIdx, null) }
-                                        persistExistingKojePhotos(
-                                            updatedSlots = updated,
-                                            successLabel = "Foto ${slotIdx + 1} odstraněno"
-                                        )
+                                        pendingDeletePhotoSlot = slotIdx
                                     },
                                     modifier = Modifier.weight(1f)
                                 )
@@ -1675,7 +1707,7 @@ fun KojeDetailScreen(
                                         )
                                         IconButton(
                                             onClick = {
-                                                najemci = najemci.toMutableList().apply { removeAt(index) }
+                                                pendingDeleteNajemceIndex = index
                                             },
                                             modifier = Modifier.size(48.dp)
                                         ) {
