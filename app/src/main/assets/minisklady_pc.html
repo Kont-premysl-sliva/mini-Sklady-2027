@@ -2636,7 +2636,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.48 • Připojování...</span>
+            <span id="syncText">v2.49 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -3819,8 +3819,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.48";
-const APP_VERSION_CODE = 49;
+const APP_VERSION = "v2.49";
+const APP_VERSION_CODE = 50;
 const APP_VERSION_DATE = "21.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -4279,13 +4279,20 @@ function parseCzDateToMillis(str) {
     return null;
 }
 
-function sortNajemciWithActiveLast(list) {
+function sortNajemciWithActiveFirst(list) {
     const arr = normalizeNajemci(list);
-    const returned = arr.filter(x => x.vraceno)
-        .sort((a, b) => (parseCzDateToMillis(a.predano) ?? -Infinity) - (parseCzDateToMillis(b.predano) ?? -Infinity));
     const active = arr.filter(x => !x.vraceno)
-        .sort((a, b) => (parseCzDateToMillis(a.predano) ?? Infinity) - (parseCzDateToMillis(b.predano) ?? Infinity));
-    return [...returned, ...active];
+        .sort((a, b) => (parseCzDateToMillis(b.predano) ?? Infinity) - (parseCzDateToMillis(a.predano) ?? Infinity));
+    const returned = arr.filter(x => x.vraceno)
+        .sort((a, b) => {
+            const pA = parseCzDateToMillis(a.predano) ?? parseCzDateToMillis(a.vraceno) ?? -Infinity;
+            const pB = parseCzDateToMillis(b.predano) ?? parseCzDateToMillis(b.vraceno) ?? -Infinity;
+            if (pB !== pA) return pB - pA;
+            const vA = parseCzDateToMillis(a.vraceno) ?? -Infinity;
+            const vB = parseCzDateToMillis(b.vraceno) ?? -Infinity;
+            return vB - vA;
+        });
+    return [...active, ...returned];
 }
 
 function verifyActiveTenant(list, currentNajemceJmeno, stav) {
@@ -4299,15 +4306,15 @@ function verifyActiveTenant(list, currentNajemceJmeno, stav) {
         const msg = warn
             ? 'Pozor: Kóje má stav Obsazeno, ale v tabulce Nájemci není žádný aktivní nájemce (bez data Vráceno).'
             : (!arr.length ? 'Zatím bez nájemce.' : 'Ověřeno: Všichni nájemci v historii mají vyplněné datum vrácení (kóje bez aktivního nájemce).');
-        return { activeTenant: null, activeIndex: -1, activeCount: 0, isLastRow: true, isWarning: warn, message: msg };
+        return { activeTenant: null, activeIndex: -1, activeCount: 0, isFirstRow: true, isWarning: warn, message: msg };
     }
     let latest = activeIndexed[0];
     for (const cand of activeIndexed) {
         const dCand = parseCzDateToMillis(cand.item.predano) ?? -Infinity;
         const dLat = parseCzDateToMillis(latest.item.predano) ?? -Infinity;
-        if (dCand > dLat || (dCand === dLat && cand.idx > latest.idx)) latest = cand;
+        if (dCand > dLat || (dCand === dLat && cand.idx < latest.idx)) latest = cand;
     }
-    const isLast = latest.idx === arr.length - 1;
+    const isFirst = latest.idx === 0;
     const activeDate = parseCzDateToMillis(latest.item.predano);
     let newestReturnedDate = null;
     for (const item of arr) {
@@ -4321,37 +4328,37 @@ function verifyActiveTenant(list, currentNajemceJmeno, stav) {
 
     if (activeIndexed.length > 1) {
         return {
-            activeTenant: latest.item, activeIndex: latest.idx, activeCount: activeIndexed.length, isLastRow: isLast, isWarning: true,
-            message: `Pozor: V tabulce je ${activeIndexed.length} aktivních záznamů bez data Vráceno. Jako aktuální je vybrán poslední: ${latest.item.nazev}.`
+            activeTenant: latest.item, activeIndex: latest.idx, activeCount: activeIndexed.length, isFirstRow: isFirst, isWarning: true,
+            message: `Pozor: V tabulce je ${activeIndexed.length} aktivních záznamů bez data Vráceno. Jako aktuální je vybrán nejnovější: ${latest.item.nazev}.`
         };
     }
-    if (!isLast) {
+    if (!isFirst) {
         return {
-            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isLastRow: false, isWarning: true,
-            message: `Pozor: Aktivní nájemce ${latest.item.nazev} není na posledním řádku tabulky. Klikněte na „Seřadit a ověřit“.`
+            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isFirstRow: false, isWarning: true,
+            message: `Pozor: Aktivní nájemce ${latest.item.nazev} není na prvním řádku tabulky (nahoře). Klikněte na „Seřadit a ověřit“.`
         };
     }
     if (hasNewerReturned) {
         return {
-            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isLastRow: true, isWarning: true,
+            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isFirstRow: true, isWarning: true,
             message: `Pozor: Aktivní nájemce ${latest.item.nazev} (${latest.item.predano}) má starší datum předání než jiný vrácený záznam.`
         };
     }
     if (String(stav || '').toLowerCase() !== 'obsazeno') {
         return {
-            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isLastRow: true, isWarning: true,
-            message: `Pozor: Poslední nájemce ${latest.item.nazev} je aktivní (bez data Vráceno), ale stav kóje je „${stav}“.`
+            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isFirstRow: true, isWarning: true,
+            message: `Pozor: První nájemce ${latest.item.nazev} je aktivní (bez data Vráceno), ale stav kóje je „${stav}“.`
         };
     }
     if (curName && curName.toLowerCase() !== latest.item.nazev.trim().toLowerCase()) {
         return {
-            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isLastRow: true, isWarning: true,
-            message: `Pozor: Jméno aktivního nájemce („${curName}“) nesouhlasí s posledním řádkem („${latest.item.nazev}“).`
+            activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isFirstRow: true, isWarning: true,
+            message: `Pozor: Jméno aktivního nájemce („${curName}“) nesouhlasí s prvním řádkem („${latest.item.nazev}“).`
         };
     }
     return {
-        activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isLastRow: true, isWarning: false,
-        message: `Ověřeno: Aktuální nájemce ${latest.item.nazev} je skutečně poslední a aktivní záznam.`
+        activeTenant: latest.item, activeIndex: latest.idx, activeCount: 1, isFirstRow: true, isWarning: false,
+        message: `Ověřeno: Aktuální nájemce ${latest.item.nazev} je nahoře jako aktivní záznam.`
     };
 }
 
@@ -4385,7 +4392,7 @@ function applyZakaznikToNajemceForm() {
 }
 
 function sortAndVerifyNajemci() {
-    currentKojeNajemci = sortNajemciWithActiveLast(currentKojeNajemci);
+    currentKojeNajemci = sortNajemciWithActiveFirst(currentKojeNajemci);
     const stavEl = document.getElementById('fKojeStav');
     const najEl = document.getElementById('fKojeNajemce');
     const konEl = document.getElementById('fKojeKontakt');
@@ -4461,9 +4468,9 @@ function resetNajemceInputs() {
     if (predanoEl) predanoEl.value = formatTodayCz();
     if (vracenoEl) vracenoEl.value = '';
     if (kontejnerEl) {
-        const lastKont = currentKojeNajemci.length ? currentKojeNajemci[currentKojeNajemci.length - 1].kontejner : '';
+        const latestKont = (currentKojeNajemci.find(x => x && x.kontejner) || {}).kontejner || '';
         const zn = (document.getElementById('fKojeZnaceni')?.value || '').trim();
-        kontejnerEl.value = lastKont || (zn ? ('Skladový ' + zn) : '');
+        kontejnerEl.value = latestKont || (zn ? ('Skladový ' + zn) : '');
     }
     if (btnEl) btnEl.textContent = '+ Přidat';
 }
@@ -4479,9 +4486,9 @@ function saveNajemceRow() {
     if (rawIdx !== '' && rawIdx != null && !isNaN(Number(rawIdx)) && currentKojeNajemci[Number(rawIdx)]) {
         currentKojeNajemci[Number(rawIdx)] = entry;
     } else {
-        currentKojeNajemci.push(entry);
+        currentKojeNajemci.unshift(entry);
     }
-    currentKojeNajemci = sortNajemciWithActiveLast(currentKojeNajemci);
+    currentKojeNajemci = sortNajemciWithActiveFirst(currentKojeNajemci);
     const stavEl = document.getElementById('fKojeStav');
     const najEl = document.getElementById('fKojeNajemce');
     const konEl = document.getElementById('fKojeKontakt');
@@ -7514,22 +7521,22 @@ function buildAssignmentKojeRecord(existing, entry, todayCz, fallbackKod, matche
             }
             return r;
         }).filter(Boolean);
-        updatedNajemci = sortNajemciWithActiveLast([
-            ...closedOthers,
+        updatedNajemci = sortNajemciWithActiveFirst([
             {
                 nazev: entry.najemce,
                 predano: (alreadyActive && String(alreadyActive.predano || '').trim()) || todayCz,
                 vraceno: '',
                 kontejner: kojeZnaceni
-            }
+            },
+            ...closedOthers
         ]);
     } else {
-        updatedNajemci = prevNajemci.map(r => {
+        updatedNajemci = sortNajemciWithActiveFirst(prevNajemci.map(r => {
             if (!String(r.vraceno || '').trim()) {
                 return String(r.predano || '').trim() ? { ...r, vraceno: todayCz } : null;
             }
             return r;
-        }).filter(Boolean);
+        }).filter(Boolean));
     }
 
     return {
@@ -9976,7 +9983,7 @@ async function saveKoje() {
     const sysCode = String(prev.kod || '').trim() || nextSystemNumber(appData.koje);
     const id = existingId || ('koje_' + sysCode);
     let stav = document.getElementById('fKojeStav').value;
-    const najemci = sortNajemciWithActiveLast(currentKojeNajemci);
+    const najemci = sortNajemciWithActiveFirst(currentKojeNajemci);
     const manualNajemce = (document.getElementById('fKojeNajemce')?.value || '').trim();
     const check = verifyActiveTenant(najemci, manualNajemce, stav);
     const activeFromTable = check.activeTenant;
@@ -10058,7 +10065,7 @@ function editKoje(id) {
     document.getElementById('fKojeMapaY').value = k.mapaY != null ? String(k.mapaY) : '';
     document.getElementById('fKojeMapaSirka').value = String(effectiveMapaSirka(k));
     document.getElementById('fKojeMapaVyska').value = String(effectiveMapaVyska(k));
-    currentKojeNajemci = normalizeNajemci(k.najemci);
+    currentKojeNajemci = sortNajemciWithActiveFirst(k.najemci);
     renderNajemciModalTable();
     resetNajemceInputs();
     const loadedFotos = normalizeFotografie(k.fotografie, k.obrazekUri);
@@ -10678,15 +10685,15 @@ async function assignRezToKoje(rezId, refreshModal = false) {
         normalizePersonKey(n.nazev) === normalizePersonKey(customerName) && !String(n.vraceno || '').trim()
     );
     if (!alreadyActive && customerName) {
-        const lastKont = existingList.length ? (existingList[existingList.length - 1].kontejner || '') : '';
-        existingList.push({
+        const latestKont = (existingList.find(x => x && x.kontejner) || {}).kontejner || '';
+        existingList.unshift({
             nazev: customerName,
             predano: formatMillisCz(r.datumZahajeni) || formatTodayCz(),
             vraceno: formatMillisCz(r.ukonceniPronajmu) || '',
-            kontejner: lastKont || (t.znaceni ? ('Skladový ' + t.znaceni) : '')
+            kontejner: latestKont || (t.znaceni ? ('Skladový ' + t.znaceni) : '')
         });
     }
-    t.najemci = sortNajemciWithActiveLast(existingList);
+    t.najemci = sortNajemciWithActiveFirst(existingList);
     r.stav = STAV_REZ_REALIZOVANE;
     if (!String(r.pozadovanyTyp || '').trim() && t.typ) {
         r.pozadovanyTyp = t.typ;

@@ -4,7 +4,7 @@ import com.example.data.NajemceZaznam
 import com.example.data.hasPhoto
 import com.example.data.parseCzDateToMillis
 import com.example.data.photoCount
-import com.example.data.sortNajemciWithActiveLast
+import com.example.data.sortNajemciWithActiveFirst
 import com.example.data.verifyActiveTenant
 import org.junit.Assert.*
 import org.junit.Test
@@ -26,34 +26,38 @@ class ExampleUnitTest {
     }
 
     @Test
-    fun verifyActiveTenant_verifiedWhenLastRowIsActiveAndLatest() {
+    fun verifyActiveTenant_verifiedWhenFirstRowIsActiveAndOldestIsAtBottom() {
+        val list = listOf(
+            NajemceZaznam("Jan Novák", "15.07.2023", "", "Skladový S 17003"),
+            NajemceZaznam("Eva Nováková", "27.06.2023", "11.07.2023", "Skladový S 17003"),
+            NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003")
+        )
+        val res = verifyActiveTenant(list, "Jan Novák", "Obsazeno")
+        assertFalse(res.isWarning)
+        assertTrue(res.isFirstRow)
+        assertEquals(0, res.activeIndex)
+        assertEquals("Jan Novák", res.activeTenant?.nazev)
+    }
+
+    @Test
+    fun verifyActiveTenant_warnsWhenActiveTenantNotOnFirstRowAndSortFixesIt() {
         val list = listOf(
             NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003"),
             NajemceZaznam("Eva Nováková", "27.06.2023", "11.07.2023", "Skladový S 17003"),
             NajemceZaznam("Jan Novák", "15.07.2023", "", "Skladový S 17003")
         )
         val res = verifyActiveTenant(list, "Jan Novák", "Obsazeno")
-        assertFalse(res.isWarning)
-        assertTrue(res.isLastRow)
-        assertEquals(2, res.activeIndex)
-        assertEquals("Jan Novák", res.activeTenant?.nazev)
-    }
-
-    @Test
-    fun verifyActiveTenant_warnsWhenActiveTenantNotOnLastRowAndSortFixesIt() {
-        val list = listOf(
-            NajemceZaznam("Jan Novák", "15.07.2023", "", "Skladový S 17003"),
-            NajemceZaznam("Petr Dvořák", "17.08.2018", "16.04.2023", "S 17003")
-        )
-        val res = verifyActiveTenant(list, "Jan Novák", "Obsazeno")
         assertTrue(res.isWarning)
-        assertFalse(res.isLastRow)
+        assertFalse(res.isFirstRow)
 
-        val sorted = sortNajemciWithActiveLast(list)
+        val sorted = sortNajemciWithActiveFirst(list)
         val resAfter = verifyActiveTenant(sorted, "Jan Novák", "Obsazeno")
         assertFalse(resAfter.isWarning)
-        assertTrue(resAfter.isLastRow)
-        assertEquals("Jan Novák", sorted.last().nazev)
+        assertTrue(resAfter.isFirstRow)
+        assertEquals(0, resAfter.activeIndex)
+        assertEquals("Jan Novák", sorted.first().nazev)
+        assertEquals("Eva Nováková", sorted[1].nazev)
+        assertEquals("Petr Dvořák", sorted.last().nazev)
     }
 
     @Test

@@ -48,7 +48,7 @@ import com.example.data.Rezervace
 import com.example.data.defaultMapaSirka
 import com.example.data.defaultMapaVyska
 import com.example.data.nextSystemNumber
-import com.example.data.sortNajemciWithActiveLast
+import com.example.data.sortNajemciWithActiveFirst
 import com.example.data.verifyActiveTenant
 import kotlinx.coroutines.launch
 import java.io.File
@@ -147,7 +147,7 @@ fun KojeDetailScreen(
                 isLoaded = true
             }
             if (!isNajemciHydrated) {
-                najemci = loadedKoje.najemci
+                najemci = sortNajemciWithActiveFirst(loadedKoje.najemci)
                 isNajemciHydrated = true
             }
             val existingDraft = viewModel.getKojePhotoDraft(draftKey)
@@ -231,7 +231,7 @@ fun KojeDetailScreen(
         dSelectedKontakt = ""
         dCustomerFilter = ""
         dCustomerDropdownExpanded = false
-        dKontejner = najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
+        dKontejner = najemci.firstOrNull { it.kontejner.isNotBlank() }?.kontejner
             ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
         showNajemceDialog = true
     }
@@ -250,7 +250,7 @@ fun KojeDetailScreen(
     }
 
     fun sortAndVerifyActiveTenant() {
-        val sorted = sortNajemciWithActiveLast(najemci)
+        val sorted = sortNajemciWithActiveFirst(najemci)
         najemci = sorted
         val check = verifyActiveTenant(sorted, najemceJmeno, stav)
         if (check.activeTenant != null) {
@@ -266,7 +266,7 @@ fun KojeDetailScreen(
             }
             Toast.makeText(
                 context,
-                "Ověřeno: Aktuální nájemce je ${check.activeTenant.nazev} (poslední řádek)",
+                "Ověřeno: Aktuální nájemce je ${check.activeTenant.nazev} (nahoře)",
                 Toast.LENGTH_SHORT
             ).show()
         } else {
@@ -490,7 +490,7 @@ fun KojeDetailScreen(
             Toast.makeText(context, "Počkejte prosím, fotografie se ještě zpracovává nebo ukládá...", Toast.LENGTH_SHORT).show()
             return
         }
-        val sortedNajemci = sortNajemciWithActiveLast(najemci)
+        val sortedNajemci = sortNajemciWithActiveFirst(najemci)
         val finalCheck = verifyActiveTenant(sortedNajemci, najemceJmeno, stav)
         val activeTenantFromList = finalCheck.activeTenant
 
@@ -830,7 +830,7 @@ fun KojeDetailScreen(
                         } else {
                             najemci + updatedEntry
                         }
-                        najemci = sortNajemciWithActiveLast(rawUpdated)
+                        najemci = sortNajemciWithActiveFirst(rawUpdated)
                         val checkAfter = verifyActiveTenant(najemci, najemceJmeno, stav)
                         if (checkAfter.activeTenant != null) {
                             najemceJmeno = checkAfter.activeTenant.nazev
@@ -903,17 +903,19 @@ fun KojeDetailScreen(
                                         najemceJmeno = zakaznik.jmeno
                                         najemceKontakt = zakaznik.telefon.ifBlank { zakaznik.email }
                                         stav = "Obsazeno"
-                                        val defaultKontejner = najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
+                                        val defaultKontejner = najemci.firstOrNull { it.kontejner.isNotBlank() }?.kontejner
                                             ?: if (znaceni.isNotBlank()) "Skladový $znaceni" else ""
                                         val predanoStr = formatMillisOrEmpty(zakaznik.datumZahajeni).ifBlank { todayFormatted }
                                         val vracenoStr = formatMillisOrEmpty(zakaznik.ukonceniPronajmu)
-                                        najemci = sortNajemciWithActiveLast(
-                                            najemci + NajemceZaznam(
-                                                nazev = zakaznik.jmeno,
-                                                predano = predanoStr,
-                                                vraceno = vracenoStr,
-                                                kontejner = defaultKontejner
-                                            )
+                                        najemci = sortNajemciWithActiveFirst(
+                                            listOf(
+                                                NajemceZaznam(
+                                                    nazev = zakaznik.jmeno,
+                                                    predano = predanoStr,
+                                                    vraceno = vracenoStr,
+                                                    kontejner = defaultKontejner
+                                                )
+                                            ) + najemci
                                         )
                                         if (!com.example.data.isRealizovaneRezervaceStatus(zakaznik.stav)) {
                                             viewModel.updateRezervace(

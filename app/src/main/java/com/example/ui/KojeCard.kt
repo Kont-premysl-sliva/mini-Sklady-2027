@@ -162,11 +162,11 @@ fun resolveRentalStartDate(
     val orderStart = bestOrder?.obdobiOd?.trim().orEmpty()
     if (orderStart.isNotEmpty()) return orderStart
 
-    val activeNajemceStart = koje.najemci
-        .lastOrNull { it.vraceno.isBlank() && it.predano.isNotBlank() }
-        ?.predano
-        ?.trim()
-        .orEmpty()
+    val activeNajemceStart = com.example.data.verifyActiveTenant(
+        koje.najemci,
+        koje.najemceJmeno.orEmpty(),
+        koje.stav
+    ).activeTenant?.predano?.trim().orEmpty()
     if (activeNajemceStart.isNotEmpty()) return activeNajemceStart
 
     val rezStart = WebOrderParser.formatMillisToCzDate(matchedRezervace?.datumZahajeni).trim()

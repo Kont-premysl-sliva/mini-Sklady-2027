@@ -807,22 +807,24 @@ class AppViewModel(
         val predanoStr = com.example.data.WebOrderParser.formatMillisToCzDate(rezervace.datumZahajeni)
             .ifBlank { todayStr }
         val vracenoStr = com.example.data.WebOrderParser.formatMillisToCzDate(rezervace.ukonceniPronajmu)
-        val defaultKontejner = koje.najemci.lastOrNull()?.kontejner?.takeIf { it.isNotBlank() }
+        val defaultKontejner = koje.najemci.firstOrNull { it.kontejner.isNotBlank() }?.kontejner
             ?: if (koje.znaceni.isNotBlank()) "Skladový ${koje.znaceni}" else ""
 
         val alreadyHasActiveSameCustomer = koje.najemci.any {
             it.nazev.trim().equals(customerName, ignoreCase = true) && it.vraceno.isBlank()
         }
         val nextNajemci = if (alreadyHasActiveSameCustomer) {
-            com.example.data.sortNajemciWithActiveLast(koje.najemci)
+            com.example.data.sortNajemciWithActiveFirst(koje.najemci)
         } else {
-            com.example.data.sortNajemciWithActiveLast(
-                koje.najemci + com.example.data.NajemceZaznam(
-                    nazev = customerName,
-                    predano = predanoStr,
-                    vraceno = vracenoStr,
-                    kontejner = defaultKontejner
-                )
+            com.example.data.sortNajemciWithActiveFirst(
+                listOf(
+                    com.example.data.NajemceZaznam(
+                        nazev = customerName,
+                        predano = predanoStr,
+                        vraceno = vracenoStr,
+                        kontejner = defaultKontejner
+                    )
+                ) + koje.najemci
             )
         }
 

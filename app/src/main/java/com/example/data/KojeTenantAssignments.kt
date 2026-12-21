@@ -285,15 +285,17 @@ fun applyAssignmentEntryToKoje(
             vraceno = "",
             kontejner = entry.kojeZnaceni
         )
-        sortNajemciWithActiveLast(closedOthers + activeRow)
+        sortNajemciWithActiveFirst(listOf(activeRow) + closedOthers)
     } else {
-        base.najemci.mapNotNull { row ->
-            if (row.vraceno.isBlank()) {
-                if (row.predano.isBlank()) null else row.copy(vraceno = todayCz)
-            } else {
-                row
+        sortNajemciWithActiveFirst(
+            base.najemci.mapNotNull { row ->
+                if (row.vraceno.isBlank()) {
+                    if (row.predano.isBlank()) null else row.copy(vraceno = todayCz)
+                } else {
+                    row
+                }
             }
-        }
+        )
     }
 
     return base.copy(

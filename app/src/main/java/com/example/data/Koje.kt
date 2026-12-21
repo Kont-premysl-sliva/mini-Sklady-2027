@@ -140,7 +140,7 @@ data class ActiveTenantCheckResult(
     val activeTenant: NajemceZaznam?,
     val activeIndex: Int,
     val activeCount: Int,
-    val isLastRow: Boolean,
+    val isFirstRow: Boolean,
     val isWarning: Boolean,
     val message: String
 )
@@ -161,12 +161,22 @@ fun parseCzDateToMillis(dateStr: String): Long? {
     return null
 }
 
-fun sortNajemciWithActiveLast(list: List<NajemceZaznam>): List<NajemceZaznam> {
-    val returned = list.filter { it.vraceno.isNotBlank() }
-        .sortedBy { parseCzDateToMillis(it.predano) ?: Long.MIN_VALUE }
+/**
+ * Sorts tenants in Koje detail so that the active tenant is ALWAYS at the top (index 0),
+ * followed by returned/historical tenants ordered newest -> oldest (oldest always at the bottom).
+ */
+fun sortNajemciWithActiveFirst(list: List<NajemceZaznam>): List<NajemceZaznam> {
     val active = list.filter { it.vraceno.isBlank() }
-        .sortedBy { parseCzDateToMillis(it.predano) ?: Long.MAX_VALUE }
-    return returned + active
+        .sortedByDescending { parseCzDateToMillis(it.predano) ?: Long.MAX_VALUE }
+    val returned = list.filter { it.vraceno.isNotBlank() }
+        .sortedWith(
+            compareByDescending<NajemceZaznam> {
+                parseCzDateToMillis(it.predano) ?: parseCzDateToMillis(it.vraceno) ?: Long.MIN_VALUE
+            }.thenByDescending {
+                parseCzDateToMillis(it.vraceno) ?: Long.MIN_VALUE
+            }
+        )
+    return active + returned
 }
 
 fun verifyActiveTenant(
@@ -188,21 +198,21 @@ fun verifyActiveTenant(
             activeTenant = null,
             activeIndex = -1,
             activeCount = 0,
-            isLastRow = true,
+            isFirstRow = true,
             isWarning = warn,
             message = msg
         )
     }
 
-    // Pick the active tenant with latest Předáno date (tie-break: later index in list)
+    // Pick the active tenant with latest Předáno date (tie-break: top-most row in list)
     val latestPair = activeIndexed.maxWith(
         compareBy<Pair<Int, NajemceZaznam>>(
             { parseCzDateToMillis(it.second.predano) ?: Long.MIN_VALUE },
-            { it.first }
+            { -it.first }
         )
     )
     val (activeIdx, active) = latestPair
-    val isLast = activeIdx == najemci.lastIndex
+    val isFirst = activeIdx == 0
     val activeDate = parseCzDateToMillis(active.predano)
     val newestReturnedDate = najemci
         .filter { it.vraceno.isNotBlank() }
@@ -215,23 +225,23 @@ fun verifyActiveTenant(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = activeIndexed.size,
-            isLastRow = isLast,
+            isFirstRow = isFirst,
             isWarning = true,
-            message = "Pozor: V tabulce je ${activeIndexed.size} aktivních záznamů bez data Vráceno. Jako aktuální je vybrán poslední: ${active.nazev}."
+            message = "Pozor: V tabulce je ${activeIndexed.size} aktivních záznamů bez data Vráceno. Jako aktuální je vybrán nejnovější: ${active.nazev}."
         )
-        !isLast -> ActiveTenantCheckResult(
+        !isFirst -> ActiveTenantCheckResult(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = 1,
-            isLastRow = false,
+            isFirstRow = false,
             isWarning = true,
-            message = "Pozor: Aktivní nájemce ${active.nazev} není na posledním řádku tabulky. Klikněte na „Seřadit a ověřit“."
+            message = "Pozor: Aktivní nájemce ${active.nazev} není na prvním řádku tabulky (nahoře). Klikněte na „Seřadit a ověřit“."
         )
         hasNewerReturned -> ActiveTenantCheckResult(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = 1,
-            isLastRow = true,
+            isFirstRow = true,
             isWarning = true,
             message = "Pozor: Aktivní nájemce ${active.nazev} (${active.predano}) má starší datum předání než jiný již vrácený záznam."
         )
@@ -239,25 +249,25 @@ fun verifyActiveTenant(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = 1,
-            isLastRow = true,
+            isFirstRow = true,
             isWarning = true,
-            message = "Pozor: Poslední nájemce ${active.nazev} je aktivní (bez data Vráceno), ale stav kóje je „$stav“."
+            message = "Pozor: První nájemce ${active.nazev} je aktivní (bez data Vráceno), ale stav kóje je „$stav“."
         )
         currentNajemceJmeno.isNotBlank() && !currentNajemceJmeno.trim().equals(active.nazev.trim(), ignoreCase = true) -> ActiveTenantCheckResult(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = 1,
-            isLastRow = true,
+            isFirstRow = true,
             isWarning = true,
-            message = "Pozor: Jméno aktivního nájemce („$currentNajemceJmeno“) nesouhlasí s posledním řádkem („${active.nazev}“)."
+            message = "Pozor: Jméno aktivního nájemce („$currentNajemceJmeno“) nesouhlasí s prvním řádkem („${active.nazev}“)."
         )
         else -> ActiveTenantCheckResult(
             activeTenant = active,
             activeIndex = activeIdx,
             activeCount = 1,
-            isLastRow = true,
+            isFirstRow = true,
             isWarning = false,
-            message = "Ověřeno: Aktuální nájemce ${active.nazev} je skutečně poslední a aktivní záznam."
+            message = "Ověřeno: Aktuální nájemce ${active.nazev} je nahoře jako aktivní záznam."
         )
     }
 }

@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.48",
-  "versionName": "2.48",
-  "versionCode": 49,
+  "version": "v2.49",
+  "versionName": "2.49",
+  "versionCode": 50,
   "releaseDate": "2026-12-21",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Doplnění položky Popis kóje na pravou stranu zkrácené karty KÓJE v Android i PC aplikaci."
+  "notes": "Řazení historie nájemců v detailu kóje: aktuální nájemce je vždy nahoře a nejstarší nájemce vždy dole (Android i PC)."
 }
