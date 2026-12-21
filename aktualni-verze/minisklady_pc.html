@@ -912,6 +912,17 @@ body {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+.koje-info-desc {
+    color: #475569;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.08;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
 .koje-card-actions {
     background: #ffffff;
     border-top: 1px solid #f1d5dc;
@@ -2625,7 +2636,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.47 • Připojování...</span>
+            <span id="syncText">v2.48 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -3808,8 +3819,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.47";
-const APP_VERSION_CODE = 48;
+const APP_VERSION = "v2.48";
+const APP_VERSION_CODE = 49;
 const APP_VERSION_DATE = "21.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -9078,6 +9089,7 @@ function renderKoje() {
         const dialHref = phone ? `tel:${phone.replace(/[^\d+]/g, '')}` : '';
         const startDate = resolveRentalStartDatePc(k, matchedRez);
         const endDate = resolveExpectedRentalEndDatePc(k, matchedRez);
+        const popisText = String(k.popis || '').trim() || '—';
 
         return `
             <div class="koje-card">
@@ -9106,6 +9118,7 @@ function renderKoje() {
                         }
                         <div class="koje-info-end" title="Datum zahájení pronájmu: ${escapeHtml(startDate)}">Od: ${escapeHtml(startDate)}</div>
                         <div class="koje-info-end" title="Předpokládané ukončení nájmu: ${escapeHtml(endDate)}">Do: ${escapeHtml(endDate)}</div>
+                        <div class="koje-info-desc" title="Popis: ${escapeHtml(popisText)}">Popis: ${escapeHtml(popisText)}</div>
                     </div>
                 </div>
                 <div class="koje-card-actions">

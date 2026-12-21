@@ -203,6 +203,9 @@ fun KojeCard(
     val expectedEndDate = remember(koje, zakazkyList, matchedRezervace) {
         resolveExpectedRentalEndDate(koje, zakazkyList, matchedRezervace)
     }
+    val popisDisplay = remember(koje.popis) {
+        koje.popis.trim().ifBlank { "—" }
+    }
 
     val statusNormalized = koje.stav.trim()
     val (statusBg, statusBorder, statusLabel) = when {
@@ -368,7 +371,7 @@ fun KojeCard(
 
                 Spacer(modifier = Modifier.width(12.dp))
 
-                // Right column: strictly 4 compact lines with single line spacing (řádkování 1, zero gap)
+                // Right column: strictly 5 compact lines with single line spacing (řádkování 1, zero gap)
                 Column(
                     modifier = Modifier.weight(1f),
                     verticalArrangement = Arrangement.spacedBy(0.dp)
@@ -437,6 +440,19 @@ fun KojeCard(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.testTag("koje_end_date_${koje.id}")
+                    )
+
+                    // 5. Popis kóje
+                    Text(
+                        text = "Popis: $popisDisplay",
+                        color = Color(0xFF475569),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Medium
+                        ).singleLineSpaced(),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.testTag("koje_popis_${koje.id}")
                     )
                 }
             }
