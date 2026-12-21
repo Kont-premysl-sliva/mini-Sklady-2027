@@ -982,11 +982,18 @@ fun KojeDetailScreen(
     }
 
     if (showSignatureDialog) {
+        val podpisyPronajimatele by viewModel.podpisyPronajimatele.collectAsStateWithLifecycle()
         SignatureDialog(
             telefon = najemceKontakt,
+            tenantName = najemceJmeno,
+            contractSummary = "Kóje $znaceni ($typ)",
+            landlordCatalog = podpisyPronajimatele,
+            onSelectLandlordSigner = { viewModel.selectLandlordSigner(it) },
             onDismiss = { showSignatureDialog = false },
             onConfirm = { signatureBitmap, smsCode ->
                 showSignatureDialog = false
+                val activeSigner = podpisyPronajimatele.activeSigner()
+                val signedAt = com.example.data.Zakazka.nowShortDateTimeString()
                 val compactPhotos = fotografieSlots.mapNotNull { it?.takeIf { s -> s.isNotBlank() } }
                 val tempKoje = Koje(
                     id = if (isNew) "koje_${System.currentTimeMillis()}" else (kojeId ?: ""),
@@ -1019,12 +1026,20 @@ fun KojeDetailScreen(
                     includeLetterhead = includeLetterheadBg,
                     attachVop = attachVopToContract,
                     signatureBitmap = signatureBitmap,
+                    landlordSignatureBase64 = activeSigner?.podpisBase64,
+                    landlordSignerName = activeSigner?.displayLabel,
+                    souhlasVop = true,
+                    podpisStav = "podepsano",
                     stav = "Podepsána"
                 )
                 com.example.utils.PdfGenerator.generateRentalContractPdf(
                     context = context,
                     data = cData,
                     signatureBitmap = signatureBitmap,
+                    landlordSignatureBitmap = com.example.utils.PdfGenerator.base64ToBitmap(activeSigner?.podpisBase64),
+                    landlordSignerName = activeSigner?.displayLabel.orEmpty(),
+                    vopAccepted = true,
+                    signedTimestamp = signedAt,
                     includeLetterhead = includeLetterheadBg,
                     attachVop = attachVopToContract,
                     contractTemplate = viewModel.contractTemplate.value,

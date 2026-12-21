@@ -772,3 +772,174 @@ test("Owner can store vyklizeni on Zakazka and chunked attachments in zakazky_pr
   await assertSucceeds(alicePrilohy.doc("vyk_f1_c0").delete());
   await assertSucceeds(aliceZakazky.doc("zak_vyk_1").delete());
 });
+
+// --- 11. Dual-signed UlozenaSmlouva & token-gated PodpisovaZadost ---
+test("Remote signing requests (/podpisove_zadosti) enforce token security, single-use signing, VOP consent, and owner isolation", async () => {
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const created = nowPast(10000);
+  const validToken = "AbCdEf1234567890XyZwVu9876543210";
+  const fakePng = "data:image/png;base64," + "A".repeat(120);
+
+  // 1. Unauthenticated & cross-user list queries MUST fail
+  await assertFails(unauthDb.collection("podpisove_zadosti").get());
+  await assertFails(bobDb.collection("podpisove_zadosti").where("ownerId", "==", ALICE_UID).get());
+
+  // 2. Owner can save UlozenaSmlouva with landlord signature + VOP consent + token metadata
+  const aliceSmlouvy = aliceDb.collection("users").doc(ALICE_UID).collection("smlouvy");
+  await assertSucceeds(
+    aliceSmlouvy.doc("sml_dual_1").set({
+      cisloSmlouvy: "SML-2026-001",
+      kojeOznaceni: "A01",
+      kojeTyp: "M",
+      najemceJmeno: "Jan Novák",
+      dobaNajmu: "01.01.2027 – 31.12.2027",
+      cenaNajmu: "2.500,- Kč",
+      kauce: "5.000,- Kč",
+      datumPodpisu: "21.12.2026",
+      includeLetterhead: true,
+      attachVop: true,
+      podepsano: false,
+      podpisPronajimateleBase64: fakePng,
+      podepsalZaPronajimatele: "Přemysl Slíva",
+      souhlasVop: false,
+      podpisToken: validToken,
+      podpisStav: "ceka",
+      stav: "Čeká na podpis",
+      datumVytvoreni: Date.now() - 5000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // 3. Owner creates signing request with high-entropy 32-char token
+  const zadostRef = aliceDb.collection("podpisove_zadosti").doc(validToken);
+  await assertSucceeds(
+    zadostRef.set({
+      ownerId: ALICE_UID,
+      smlouvaId: "sml_dual_1",
+      cisloSmlouvy: "SML-2026-001",
+      kojeOznaceni: "A01",
+      kojeTyp: "M",
+      najemceJmeno: "Jan Novák",
+      najemceEmail: "jan@example.cz",
+      najemceTelefon: "+420777111222",
+      dobaNajmu: "01.01.2027 – 31.12.2027",
+      cenaNajmu: "2.500,- Kč",
+      kauce: "5.000,- Kč",
+      datumPodpisu: "21.12.2026",
+      attachVop: true,
+      includeLetterhead: true,
+      podpisPronajimateleBase64: fakePng,
+      podepsalZaPronajimatele: "Přemysl Slíva",
+      stav: "ceka",
+      souhlasVop: false,
+      platnostDoMs: Date.now() + 14 * 24 * 60 * 60 * 1000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject short/weak token IDs on create
+  await assertFails(
+    aliceDb.collection("podpisove_zadosti").doc("short123").set({
+      ownerId: ALICE_UID,
+      cisloSmlouvy: "SML-BAD",
+      kojeOznaceni: "A01",
+      kojeTyp: "M",
+      najemceJmeno: "Jan Novák",
+      dobaNajmu: "–",
+      cenaNajmu: "2.500,- Kč",
+      kauce: "5.000,- Kč",
+      datumPodpisu: "21.12.2026",
+      attachVop: true,
+      includeLetterhead: true,
+      stav: "ceka",
+      souhlasVop: false,
+      platnostDoMs: Date.now() + 86400000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Owner can list their own signing requests
+  await assertSucceeds(aliceDb.collection("podpisove_zadosti").where("ownerId", "==", ALICE_UID).get());
+
+  // 4. Customer (unauthenticated) with exact token can GET the single document
+  const customerRef = unauthDb.collection("podpisove_zadosti").doc(validToken);
+  await assertSucceeds(customerRef.get());
+
+  // Customer CANNOT sign without VOP consent
+  await assertFails(
+    customerRef.update({
+      stav: "podepsano",
+      souhlasVop: false,
+      podpisNajemceBase64: fakePng,
+      podepsalJmeno: "Jan Novák",
+      podepsanoKdy: "21.12.2026 14:30",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Customer CANNOT tamper with price or contract terms while signing
+  await assertFails(
+    customerRef.update({
+      stav: "podepsano",
+      souhlasVop: true,
+      cenaNajmu: "1,- Kč",
+      podpisNajemceBase64: fakePng,
+      podepsalJmeno: "Jan Novák",
+      podepsanoKdy: "21.12.2026 14:30",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Customer CANNOT submit non-PNG / invalid signature payload
+  await assertFails(
+    customerRef.update({
+      stav: "podepsano",
+      souhlasVop: true,
+      podpisNajemceBase64: "<script>alert(1)</script>",
+      podepsalJmeno: "Jan Novák",
+      podepsanoKdy: "21.12.2026 14:30",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // 5. Valid single-use customer signing SUCCEEDS
+  await assertSucceeds(
+    customerRef.update({
+      stav: "podepsano",
+      souhlasVop: true,
+      podpisNajemceBase64: fakePng,
+      podepsalJmeno: "Jan Novák",
+      podepsanoKdy: "21.12.2026 14:30",
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // 6. Customer CANNOT re-sign or overwrite once already signed
+  await assertFails(
+    customerRef.update({
+      stav: "podepsano",
+      souhlasVop: true,
+      podpisNajemceBase64: "data:image/png;base64," + "B".repeat(120),
+      podepsalJmeno: "Útočník",
+      podepsanoKdy: "21.12.2026 14:31",
+      updatedAt: nowPast(500),
+    })
+  );
+
+  // 7. Bob cannot modify or delete Alice's signing request
+  await assertFails(bobDb.collection("podpisove_zadosti").doc(validToken).update({ stav: "zruseno", updatedAt: nowPast(500) }));
+  await assertFails(bobDb.collection("podpisove_zadosti").doc(validToken).delete());
+
+  // 8. Owner marks request as synced ('zpracovano'), then can revoke ('zruseno') which blocks public GET
+  await assertSucceeds(zadostRef.update({ stav: "zpracovano", updatedAt: nowPast(500) }));
+  await assertSucceeds(customerRef.get()); // customer can still re-download their signed copy
+  await assertSucceeds(zadostRef.update({ stav: "zruseno", updatedAt: nowPast(400) }));
+  await assertFails(customerRef.get()); // revoked request is no longer publicly readable
+  await assertSucceeds(zadostRef.delete());
+});
+

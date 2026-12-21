@@ -26,12 +26,14 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AttachFile
 import androidx.compose.material.icons.filled.BookmarkAdded
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Save
@@ -81,6 +83,8 @@ import com.example.data.EditableVopTemplate
 import com.example.data.Koje
 import com.example.data.Rezervace
 import com.example.data.UlozenaSmlouva
+import com.example.data.Zakazka
+import com.example.utils.OnlineSigningHelper
 import com.example.utils.PdfGenerator
 import com.example.utils.RentalContractData
 import com.example.utils.VopDocument
@@ -99,6 +103,7 @@ fun SmlouvyScreen(
     val contractTemplate by viewModel.contractTemplate.collectAsStateWithLifecycle()
     val vopTemplate by viewModel.vopTemplate.collectAsStateWithLifecycle()
     val savedContracts by viewModel.ulozeneSmlouvy.collectAsStateWithLifecycle()
+    val podpisyPronajimatele by viewModel.podpisyPronajimatele.collectAsStateWithLifecycle()
 
     var selectedTabIndex by remember { mutableIntStateOf(0) }
     var selectedKoje by remember { mutableStateOf<Koje?>(null) }
@@ -127,6 +132,9 @@ fun SmlouvyScreen(
     var showCustomerPicker by remember { mutableStateOf(false) }
     var customerSearch by remember { mutableStateOf("") }
     var showSignatureDialog by remember { mutableStateOf(false) }
+    var showLandlordManager by remember { mutableStateOf(false) }
+    var showOnlineSigningDialog by remember { mutableStateOf(false) }
+    var isCreatingOnlineLink by remember { mutableStateOf(false) }
     var showContractTemplateEditor by remember { mutableStateOf(false) }
     var showVopTemplateEditor by remember { mutableStateOf(false) }
     var contractToDelete by remember { mutableStateOf<UlozenaSmlouva?>(null) }
@@ -362,13 +370,167 @@ fun SmlouvyScreen(
         )
     }
 
+    if (showLandlordManager) {
+        LandlordSignatureManagerDialog(
+            catalog = podpisyPronajimatele,
+            onDismiss = { showLandlordManager = false },
+            onSaveSigner = { signerId, jmeno, role, bitmap ->
+                viewModel.saveLandlordSignerProfile(signerId, jmeno, role, bitmap) { ok, err ->
+                    if (ok) {
+                        Toast.makeText(context, "Podpis pronajímatele ($jmeno) uložen", Toast.LENGTH_SHORT).show()
+                        showLandlordManager = false
+                    } else {
+                        Toast.makeText(context, "Chyba uložení podpisu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+    if (showOnlineSigningDialog) {
+        OnlineSigningDispatchDialog(
+            customerName = currentContractData.najemceJmeno,
+            kojeLabel = currentContractData.oznaceniKontejneru,
+            priceLabel = currentContractData.cenaNajmu,
+            phone = currentContractData.najemceTelefon,
+            email = currentContractData.najemceEmail,
+            catalog = podpisyPronajimatele,
+            isSending = isCreatingOnlineLink,
+            onSelectSigner = { viewModel.selectLandlordSigner(it) },
+            onOpenLandlordManager = { showLandlordManager = true },
+            onSendWhatsApp = { activeSigner ->
+                if (currentContractData.najemceJmeno.isBlank()) {
+                    Toast.makeText(context, "Vyplňte jméno nájemce před odesláním.", Toast.LENGTH_SHORT).show()
+                    return@OnlineSigningDispatchDialog
+                }
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = currentContractData,
+                    koje = selectedKoje,
+                    rezervace = selectedRezervace,
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = true,
+                    existingContractId = loadedContractId,
+                    existingContractCislo = loadedContractCislo,
+                    poznamka = poznamka,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (WhatsApp)",
+                    recipientLabel = currentContractData.najemceTelefon.ifBlank { currentContractData.najemceJmeno }
+                ) { ok, url, _, savedSml, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (savedSml != null) {
+                            loadedContractId = savedSml.id
+                            loadedContractCislo = savedSml.cisloSmlouvy
+                        }
+                        val msg = OnlineSigningHelper.buildSigningMessage(
+                            customerName = currentContractData.najemceJmeno,
+                            contractNo = savedSml?.cisloSmlouvy.orEmpty().ifBlank { "Smlouva" },
+                            kojeLabel = currentContractData.oznaceniKontejneru,
+                            signingUrl = url
+                        )
+                        OnlineSigningHelper.sendLinkViaWhatsApp(context, currentContractData.najemceTelefon, msg)
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onSendEmail = { activeSigner ->
+                if (currentContractData.najemceJmeno.isBlank()) {
+                    Toast.makeText(context, "Vyplňte jméno nájemce před odesláním.", Toast.LENGTH_SHORT).show()
+                    return@OnlineSigningDispatchDialog
+                }
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = currentContractData,
+                    koje = selectedKoje,
+                    rezervace = selectedRezervace,
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = true,
+                    existingContractId = loadedContractId,
+                    existingContractCislo = loadedContractCislo,
+                    poznamka = poznamka,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (E-mail)",
+                    recipientLabel = currentContractData.najemceEmail.ifBlank { currentContractData.najemceJmeno }
+                ) { ok, url, _, savedSml, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (savedSml != null) {
+                            loadedContractId = savedSml.id
+                            loadedContractCislo = savedSml.cisloSmlouvy
+                        }
+                        val cNo = savedSml?.cisloSmlouvy.orEmpty().ifBlank { "Smlouva" }
+                        val msg = OnlineSigningHelper.buildSigningMessage(
+                            customerName = currentContractData.najemceJmeno,
+                            contractNo = cNo,
+                            kojeLabel = currentContractData.oznaceniKontejneru,
+                            signingUrl = url
+                        )
+                        OnlineSigningHelper.sendLinkViaEmail(
+                            context = context,
+                            email = currentContractData.najemceEmail,
+                            subject = "Nájemní smlouva MiniSklady k podpisu – $cNo",
+                            body = msg
+                        )
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onCopyLink = { activeSigner ->
+                if (currentContractData.najemceJmeno.isBlank()) {
+                    Toast.makeText(context, "Vyplňte jméno nájemce před vytvořením odkazu.", Toast.LENGTH_SHORT).show()
+                    return@OnlineSigningDispatchDialog
+                }
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = currentContractData,
+                    koje = selectedKoje,
+                    rezervace = selectedRezervace,
+                    includeLetterhead = includeLetterheadBg,
+                    attachVop = true,
+                    existingContractId = loadedContractId,
+                    existingContractCislo = loadedContractCislo,
+                    poznamka = poznamka,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (Odkaz)",
+                    recipientLabel = currentContractData.najemceJmeno
+                ) { ok, url, _, savedSml, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (savedSml != null) {
+                            loadedContractId = savedSml.id
+                            loadedContractCislo = savedSml.cisloSmlouvy
+                        }
+                        OnlineSigningHelper.copyToClipboard(context, "MiniSklady podpis", url)
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { showOnlineSigningDialog = false }
+        )
+    }
+
     if (showSignatureDialog) {
+        val activeSigner = podpisyPronajimatele.activeSigner()
         SignatureDialog(
             telefon = currentContractData.najemceTelefon,
+            tenantName = currentContractData.najemceJmeno,
+            contractSummary = "Kóje ${currentContractData.oznaceniKontejneru} (${currentContractData.velikostKontejneru}) • Doba: ${currentContractData.dobaNajmu} • Nájemné: ${currentContractData.cenaNajmu} • Kauce: ${currentContractData.kauce}",
+            landlordCatalog = podpisyPronajimatele,
+            onSelectLandlordSigner = { viewModel.selectLandlordSigner(it) },
+            onOpenLandlordManager = { showLandlordManager = true },
             onDismiss = { showSignatureDialog = false },
             onConfirm = { sigBitmap, smsCode ->
                 showSignatureDialog = false
                 val signedData = currentContractData.copy(smsCode = smsCode.trim())
+                val signerNow = podpisyPronajimatele.activeSigner() ?: activeSigner
+                val signedAt = Zakazka.nowShortDateTimeString()
                 viewModel.saveContractSnapshotFromData(
                     data = signedData,
                     koje = selectedKoje,
@@ -376,6 +538,10 @@ fun SmlouvyScreen(
                     includeLetterhead = includeLetterheadBg,
                     attachVop = attachVop,
                     signatureBitmap = sigBitmap,
+                    landlordSignatureBase64 = signerNow?.podpisBase64,
+                    landlordSignerName = signerNow?.displayLabel,
+                    souhlasVop = true,
+                    podpisStav = "podepsano",
                     stav = "Podepsána",
                     poznamka = poznamka,
                     existingId = loadedContractId,
@@ -389,6 +555,10 @@ fun SmlouvyScreen(
                     context = context,
                     data = signedData,
                     signatureBitmap = sigBitmap,
+                    landlordSignatureBitmap = PdfGenerator.base64ToBitmap(signerNow?.podpisBase64),
+                    landlordSignerName = signerNow?.displayLabel.orEmpty(),
+                    vopAccepted = true,
+                    signedTimestamp = signedAt,
                     includeLetterhead = includeLetterheadBg,
                     attachVop = attachVop,
                     contractTemplate = contractTemplate,
@@ -623,6 +793,13 @@ fun SmlouvyScreen(
                         }
                     }
 
+                    // Landlord signer profile selector (Přemysl / Vojta)
+                    LandlordSignerSelectorCard(
+                        catalog = podpisyPronajimatele,
+                        onSelectSigner = { viewModel.selectLandlordSigner(it) },
+                        onManageSignatures = { showLandlordManager = true }
+                    )
+
                     // Export & Save actions
                     Card(
                         modifier = Modifier.fillMaxWidth(),
@@ -634,11 +811,25 @@ fun SmlouvyScreen(
                             verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Text(
-                                text = "Uložení, podpis a export PDF",
+                                text = "Online podpis, osobní podpis a export PDF",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
+
+                            Button(
+                                onClick = { showOnlineSigningDialog = true },
+                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .defaultMinSize(minHeight = 48.dp)
+                                    .testTag("smlouvy_online_signing_button"),
+                                shape = RoundedCornerShape(10.dp)
+                            ) {
+                                Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Odeslat k online podpisu (Mobil → Mobil)")
+                            }
 
                             Row(
                                 modifier = Modifier
@@ -763,10 +954,13 @@ fun SmlouvyScreen(
                                                 }
                                             }
                                         }
+                                        val activeSigner = podpisyPronajimatele.activeSigner()
                                         PdfGenerator.generateRentalContractPdf(
                                             context = context,
                                             data = currentContractData,
                                             signatureBitmap = null,
+                                            landlordSignatureBitmap = PdfGenerator.base64ToBitmap(activeSigner?.podpisBase64),
+                                            landlordSignerName = activeSigner?.displayLabel.orEmpty(),
                                             includeLetterhead = includeLetterheadBg,
                                             attachVop = attachVop,
                                             contractTemplate = contractTemplate,
@@ -786,7 +980,7 @@ fun SmlouvyScreen(
                                 ) {
                                     Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("E-mail", maxLines = 1)
+                                    Text("E-mail PDF", maxLines = 1)
                                 }
 
                                 Button(
@@ -812,10 +1006,13 @@ fun SmlouvyScreen(
                                                 }
                                             }
                                         }
+                                        val activeSigner = podpisyPronajimatele.activeSigner()
                                         PdfGenerator.generateRentalContractPdf(
                                             context = context,
                                             data = currentContractData,
                                             signatureBitmap = null,
+                                            landlordSignatureBitmap = PdfGenerator.base64ToBitmap(activeSigner?.podpisBase64),
+                                            landlordSignerName = activeSigner?.displayLabel.orEmpty(),
                                             includeLetterhead = includeLetterheadBg,
                                             attachVop = attachVop,
                                             contractTemplate = contractTemplate,
@@ -834,7 +1031,7 @@ fun SmlouvyScreen(
                                 ) {
                                     Icon(Icons.Default.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
-                                    Text("WhatsApp", maxLines = 1)
+                                    Text("WA PDF", maxLines = 1)
                                 }
                             }
 
@@ -848,7 +1045,7 @@ fun SmlouvyScreen(
                             ) {
                                 Icon(Icons.Default.Draw, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text(if (attachVop) "Podepsat, uložit a odeslat + VOP" else "Podepsat, uložit a odeslat smlouvu")
+                                Text(if (attachVop) "Podepsat osobně (Tablet / Mobil) + VOP" else "Podepsat osobně (Tablet / Mobil)")
                             }
 
                             OutlinedButton(
@@ -866,10 +1063,13 @@ fun SmlouvyScreen(
                                             existingCislo = loadedContractCislo
                                         )
                                     }
+                                    val activeSigner = podpisyPronajimatele.activeSigner()
                                     PdfGenerator.generateRentalContractPdf(
                                         context = context,
                                         data = currentContractData,
                                         signatureBitmap = null,
+                                        landlordSignatureBitmap = PdfGenerator.base64ToBitmap(activeSigner?.podpisBase64),
+                                        landlordSignerName = activeSigner?.displayLabel.orEmpty(),
                                         includeLetterhead = includeLetterheadBg,
                                         attachVop = attachVop,
                                         contractTemplate = contractTemplate,
@@ -1112,6 +1312,7 @@ fun SmlouvyScreen(
                         items(filteredSaved, key = { it.id }) { item ->
                             val badgeColor = when {
                                 item.podepsano || item.stav.equals("Podepsána", ignoreCase = true) -> Color(0xFF15803D)
+                                item.podpisStav == "ceka" || item.stav.contains("Čeká", ignoreCase = true) -> Color(0xFFD97706)
                                 item.stav.equals("Odeslána", ignoreCase = true) -> Color(0xFF0369A1)
                                 else -> MaterialTheme.colorScheme.primary
                             }
@@ -1139,7 +1340,20 @@ fun SmlouvyScreen(
                                             color = MaterialTheme.colorScheme.primary
                                         )
                                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                            if (item.attachVop) {
+                                            if (item.souhlasVop) {
+                                                Surface(
+                                                    color = Color(0xFF15803D).copy(alpha = 0.14f),
+                                                    shape = RoundedCornerShape(6.dp)
+                                                ) {
+                                                    Text(
+                                                        text = "VOP ✓",
+                                                        color = Color(0xFF15803D),
+                                                        style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
+                                                        fontWeight = FontWeight.Bold,
+                                                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp)
+                                                    )
+                                                }
+                                            } else if (item.attachVop) {
                                                 Surface(
                                                     color = MaterialTheme.colorScheme.secondaryContainer,
                                                     shape = RoundedCornerShape(6.dp)
@@ -1181,6 +1395,13 @@ fun SmlouvyScreen(
                                         style = MaterialTheme.typography.bodySmall.singleLineSpaced(),
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    if (!item.podepsalZaPronajimatele.isNullOrBlank()) {
+                                        Text(
+                                            text = "Za pronajímatele: ${item.podepsalZaPronajimatele}",
+                                            style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                     if (!item.odeslanoKdy.isNullOrBlank()) {
                                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Icon(Icons.Default.MarkEmailRead, contentDescription = null, tint = Color(0xFF0369A1), modifier = Modifier.size(14.dp))
@@ -1201,6 +1422,23 @@ fun SmlouvyScreen(
                                                 color = Color(0xFF15803D),
                                                 fontWeight = FontWeight.SemiBold
                                             )
+                                        }
+                                    }
+                                    if (!item.podepsano && !item.podpisToken.isNullOrBlank()) {
+                                        TextButton(
+                                            onClick = {
+                                                OnlineSigningHelper.copyToClipboard(
+                                                    context,
+                                                    "MiniSklady podpis",
+                                                    OnlineSigningHelper.buildSigningUrl(item.podpisToken)
+                                                )
+                                            },
+                                            modifier = Modifier.defaultMinSize(minHeight = 48.dp),
+                                            contentPadding = PaddingValues(horizontal = 4.dp)
+                                        ) {
+                                            Icon(Icons.Default.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(4.dp))
+                                            Text("Zkopírovat odkaz k online podpisu")
                                         }
                                     }
                                     if (!item.poznamka.isNullOrBlank()) {
@@ -1260,6 +1498,10 @@ fun SmlouvyScreen(
                                                     context = context,
                                                     data = item.toRentalContractData(),
                                                     signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    landlordSignatureBitmap = PdfGenerator.base64ToBitmap(item.podpisPronajimateleBase64),
+                                                    landlordSignerName = item.podepsalZaPronajimatele.orEmpty(),
+                                                    vopAccepted = item.souhlasVop,
+                                                    signedTimestamp = item.podepsanoKdy.orEmpty(),
                                                     includeLetterhead = item.includeLetterhead,
                                                     attachVop = item.attachVop,
                                                     contractTemplate = snapContractTpl,
@@ -1293,6 +1535,10 @@ fun SmlouvyScreen(
                                                     context = context,
                                                     data = item.toRentalContractData(),
                                                     signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    landlordSignatureBitmap = PdfGenerator.base64ToBitmap(item.podpisPronajimateleBase64),
+                                                    landlordSignerName = item.podepsalZaPronajimatele.orEmpty(),
+                                                    vopAccepted = item.souhlasVop,
+                                                    signedTimestamp = item.podepsanoKdy.orEmpty(),
                                                     includeLetterhead = item.includeLetterhead,
                                                     attachVop = item.attachVop,
                                                     contractTemplate = snapContractTpl,
@@ -1323,6 +1569,10 @@ fun SmlouvyScreen(
                                                     context = context,
                                                     data = item.toRentalContractData(),
                                                     signatureBitmap = PdfGenerator.base64ToBitmap(item.podpisBase64),
+                                                    landlordSignatureBitmap = PdfGenerator.base64ToBitmap(item.podpisPronajimateleBase64),
+                                                    landlordSignerName = item.podepsalZaPronajimatele.orEmpty(),
+                                                    vopAccepted = item.souhlasVop,
+                                                    signedTimestamp = item.podepsanoKdy.orEmpty(),
                                                     includeLetterhead = item.includeLetterhead,
                                                     attachVop = item.attachVop,
                                                     contractTemplate = snapContractTpl,

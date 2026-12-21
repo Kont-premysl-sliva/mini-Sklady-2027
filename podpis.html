@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<title>Online podpis smlouvy – MiniSklady Ostrava</title>
+<style>
+:root {
+    --wine-900: #4c091a;
+    --wine-800: #6b0f26;
+    --wine-700: #861532;
+    --wine-100: #fdf2f4;
+    --bg: #f5f3f2;
+    --card: #ffffff;
+    --border: #e5e0df;
+    --text: #1c1917;
+    --muted: #57534e;
+    --ok-bg: #dcfce7;
+    --ok-border: #86efac;
+    --ok-text: #166534;
+    --warn-bg: #fef3c7;
+    --warn-border: #f59e0b;
+    --warn-text: #92400e;
+    --err-bg: #fee2e2;
+    --err-border: #f87171;
+    --err-text: #991b1b;
+}
+* { box-sizing: border-box; }
+html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+}
+.topbar {
+    background: linear-gradient(135deg, var(--wine-900), var(--wine-700));
+    color: #fff;
+    padding: 16px 18px;
+    box-shadow: 0 2px 10px rgba(76, 9, 26, 0.2);
+}
+.topbar-inner {
+    max-width: 780px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.brand-title {
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 0.4px;
+    margin: 0;
+}
+.brand-sub {
+    font-size: 12.5px;
+    opacity: 0.88;
+    margin: 2px 0 0;
+}
+.badge-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    background: rgba(255,255,255,0.16);
+    color: #fff;
+}
+.container {
+    max-width: 780px;
+    margin: 0 auto;
+    padding: 16px 14px 48px;
+}
+.card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+}
+.card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--wine-800);
+    margin: 0 0 10px;
+}
+.status-banner {
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    border: 1.5px solid transparent;
+}
+.status-banner.ok {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+    color: var(--ok-text);
+}
+.status-banner.err {
+    background: var(--err-bg);
+    border-color: var(--err-border);
+    color: var(--err-text);
+}
+.status-banner.warn {
+    background: var(--warn-bg);
+    border-color: var(--warn-border);
+    color: var(--warn-text);
+}
+.status-banner h2 {
+    margin: 0 0 4px;
+    font-size: 17px;
+    font-weight: 800;
+}
+.status-banner p {
+    margin: 0;
+    font-size: 13.5px;
+}
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+@media (max-width: 520px) {
+    .summary-grid { grid-template-columns: 1fr; }
+}
+.summary-cell {
+    background: #faf8f7;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+}
+.summary-lbl {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--muted);
+}
+.summary-val {
+    font-size: 14.5px;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: 2px;
+    word-break: break-word;
+}
+.contract-doc-head {
+    text-align: center;
+    border-bottom: 2px solid var(--wine-800);
+    padding-bottom: 12px;
+    margin-bottom: 14px;
+}
+.contract-doc-head h1 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--wine-900);
+}
+.contract-doc-head .sub {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-top: 3px;
+}
+.parties-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+@media (max-width: 560px) {
+    .parties-grid { grid-template-columns: 1fr; }
+}
+.party-box {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 13px;
+    background: #fcfbfb;
+}
+.party-box h3 {
+    margin: 0 0 6px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--wine-800);
+}
+.party-line {
+    margin: 2px 0;
+    word-break: break-word;
+}
+.article-block {
+    margin-bottom: 14px;
+}
+.article-title {
+    font-size: 13.5px;
+    font-weight: 800;
+    color: var(--wine-900);
+    margin: 0 0 6px;
+    text-transform: uppercase;
+}
+.article-p {
+    font-size: 13px;
+    margin: 0 0 6px;
+    color: #292524;
+    white-space: pre-line;
+}
+.rent-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 10px 0;
+    font-size: 12.5px;
+}
+.rent-table th, .rent-table td {
+    border: 1px solid #cbd5e1;
+    padding: 7px 8px;
+    text-align: left;
+}
+.rent-table th {
+    background: #f1f5f9;
+    font-weight: 700;
+    color: #1e293b;
+}
+.safety-box {
+    background: var(--warn-bg);
+    border: 1.5px solid var(--warn-border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+}
+.safety-box h3 {
+    margin: 0 0 8px;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--warn-text);
+}
+.safety-box ul {
+    margin: 0 0 10px;
+    padding-left: 18px;
+    font-size: 13.5px;
+    color: #78350f;
+}
+.safety-box li { margin-bottom: 5px; }
+.vop-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 48px;
+    padding: 10px 16px;
+    border-radius: 10px;
+    font-size: 14.5px;
+    font-weight: 700;
+    border: 1.5px solid transparent;
+    cursor: pointer;
+    text-decoration: none;
+    transition: opacity 0.15s ease, transform 0.05s ease;
+    font-family: inherit;
+}
+.btn:active { transform: scale(0.99); }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+    background: var(--wine-800);
+    color: #fff;
+}
+.btn-success {
+    background: #15803d;
+    color: #fff;
+    width: 100%;
+    font-size: 16px;
+    min-height: 54px;
+}
+.btn-outline {
+    background: #fff;
+    border-color: #cbd5e1;
+    color: var(--text);
+}
+.btn-sm {
+    min-height: 42px;
+    padding: 7px 12px;
+    font-size: 13px;
+}
+.vop-details {
+    margin-top: 10px;
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    max-height: 320px;
+    overflow-y: auto;
+    font-size: 12.5px;
+}
+.vop-details h4 {
+    margin: 10px 0 4px;
+    font-size: 13px;
+    color: var(--wine-800);
+}
+.vop-details h4:first-child { margin-top: 0; }
+.vop-details p { margin: 0 0 6px; color: #334155; }
+.consent-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 2px solid var(--warn-border);
+    background: #fffbeb;
+    cursor: pointer;
+    min-height: 56px;
+    margin-bottom: 14px;
+}
+.consent-label.checked {
+    border-color: #16a34a;
+    background: #f0fdf4;
+}
+.consent-label input[type="checkbox"] {
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    accent-color: #15803d;
+    flex-shrink: 0;
+}
+.consent-text {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--text);
+}
+.field-group {
+    margin-bottom: 12px;
+}
+.field-group label {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 4px;
+}
+.field-group input[type="text"] {
+    width: 100%;
+    min-height: 46px;
+    padding: 10px 12px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 10px;
+    font-size: 15px;
+    font-family: inherit;
+    color: var(--text);
+    background: #fff;
+}
+.sig-pad-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+.sig-pad-wrap {
+    position: relative;
+    width: 100%;
+    height: 210px;
+    background: #ffffff;
+    border: 2px dashed #94a3b8;
+    border-radius: 12px;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.sig-pad-wrap.has-ink {
+    border-style: solid;
+    border-color: #15803d;
+}
+#sigCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+    cursor: crosshair;
+}
+.sig-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    color: #94a3b8;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: center;
+    padding: 16px;
+}
+.sig-line-hint {
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    bottom: 34px;
+    border-bottom: 1px dashed #cbd5e1;
+    pointer-events: none;
+}
+.signatures-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1.5px solid var(--border);
+}
+@media (max-width: 520px) {
+    .signatures-footer { grid-template-columns: 1fr; }
+}
+.sig-col {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    background: #fafaf9;
+}
+.sig-col-title {
+    font-size: 12px;
+    font-weight: 800;
+    text-transform: uppercase;
+    color: var(--wine-800);
+    margin-bottom: 6px;
+}
+.sig-img-box {
+    height: 82px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1px solid #e2e8f0;
+    border-radius: 8px;
+    margin-bottom: 6px;
+    padding: 4px;
+}
+.sig-img-box img {
+    max-width: 100%;
+    max-height: 74px;
+    object-fit: contain;
+}
+.sig-empty-note {
+    font-size: 12px;
+    color: #94a3b8;
+    font-style: italic;
+}
+.sig-meta {
+    font-size: 12px;
+    color: var(--muted);
+}
+.hint-text {
+    font-size: 12.5px;
+    color: var(--muted);
+    margin: 8px 0 0;
+    text-align: center;
+}
+.hidden { display: none !important; }
+.spinner {
+    width: 34px;
+    height: 34px;
+    border: 3.5px solid #e5e0df;
+    border-top-color: var(--wine-800);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin: 0 auto 12px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media print {
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+    body { background: #fff; color: #000; font-size: 10.5pt; }
+    .no-print { display: none !important; }
+    .container { max-width: none; padding: 0; }
+    .card { border: none; box-shadow: none; padding: 0; margin: 0 0 10px; }
+    .contract-doc-head { padding-bottom: 8px; margin-bottom: 10px; }
+    .parties-grid { grid-template-columns: 1fr 1fr; gap: 10px; }
+    .signatures-footer { grid-template-columns: 1fr 1fr; page-break-inside: avoid; }
+    .sig-col { background: #fff; border-color: #94a3b8; }
+    .article-p { font-size: 9.5pt; line-height: 1.38; }
+    .article-title { font-size: 10pt; margin-top: 8px; }
+}
+</style>
+</head>
+<body>
+
+<header class="topbar no-print">
+    <div class="topbar-inner">
+        <div>
+            <h1 class="brand-title">mini SKLADY Ostrava</h1>
+            <p class="brand-sub">Jednoduchý online podpis nájemní smlouvy</p>
+        </div>
+        <div class="badge-pill" id="headerStatusBadge">Načítání…</div>
+    </div>
+</header>
+
+<main class="container">
+    <!-- Loading -->
+    <section id="loadingState" class="card" style="text-align:center;padding:36px 20px;">
+        <div class="spinner"></div>
+        <div style="font-weight:700;color:var(--wine-800);">Načítám Vaši nájemní smlouvu…</div>
+    </section>
+
+    <!-- Error / Invalid / Expired -->
+    <section id="errorState" class="hidden">
+        <div class="status-banner err">
+            <h2 id="errorTitle">Odkaz k podpisu není platný</h2>
+            <p id="errorMessage">Zkontrolujte prosím, zda jste otevřeli celý odkaz, nebo kontaktujte pronajímatele MiniSklady Ostrava (+420 608 813 484).</p>
+        </div>
+    </section>
+
+    <!-- Main Contract Content -->
+    <div id="mainContent" class="hidden">
+        <!-- Confirmed banner (visible once signed) -->
+        <section id="signedBanner" class="status-banner ok hidden no-print">
+            <h2>Smlouva byla úspěšně podepsána a odeslána</h2>
+            <p id="signedBannerMeta">Děkujeme. Podepsaná smlouva se automaticky uložila pronajímateli. Níže si můžete stáhnout nebo vytisknout svou kopii.</p>
+            <div style="margin-top:12px;">
+                <button type="button" class="btn btn-primary" id="printSignedBtn">Uložit / vytisknout podepsanou smlouvu (PDF)</button>
+            </div>
+        </section>
+
+        <!-- Quick Summary Card -->
+        <section class="card no-print">
+            <h2 class="card-title" id="summaryTitle">Shrnutí nájemní smlouvy</h2>
+            <div class="summary-grid" id="summaryGrid"></div>
+        </section>
+
+        <!-- Printable Contract Document -->
+        <section class="card" id="contractDocumentCard">
+            <div class="contract-doc-head">
+                <h1 id="docHeaderTitle">SMLOUVA O PRONÁJMU</h1>
+                <div class="sub" id="docHeaderSubtitle">(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)</div>
+                <div class="sub" id="docHeaderLaw">uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.</div>
+            </div>
+
+            <div class="parties-grid">
+                <div class="party-box">
+                    <h3>Pronajímatel</h3>
+                    <div id="landlordLinesContainer"></div>
+                </div>
+                <div class="party-box">
+                    <h3>Nájemce</h3>
+                    <div id="tenantLinesContainer"></div>
+                </div>
+            </div>
+
+            <div id="articlesContainer"></div>
+
+            <!-- Dual Signatures Footer (visible on screen & in PDF print) -->
+            <div class="signatures-footer">
+                <div class="sig-col">
+                    <div class="sig-col-title">Nájemce</div>
+                    <div class="sig-img-box" id="tenantSignedPreviewBox">
+                        <span class="sig-empty-note">Čeká na podpis nájemce níže</span>
+                    </div>
+                    <div class="sig-meta" id="tenantSignedMeta"></div>
+                </div>
+                <div class="sig-col">
+                    <div class="sig-col-title">Pronajímatel – mini SKLADY, s.r.o.</div>
+                    <div class="sig-img-box" id="landlordSignedPreviewBox">
+                        <span class="sig-empty-note">Podpis pronajímatele</span>
+                    </div>
+                    <div class="sig-meta" id="landlordSignedMeta"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Safety & VOP Notice -->
+        <section class="safety-box no-print">
+            <h3>Důležitá pravidla areálu a VOP (prosíme přečíst)</h3>
+            <ul>
+                <li><strong>Zákaz nebezpečných látek:</strong> V pronajaté kóji je přísně zakázáno skladovat hořlavé, výbušné, toxické, žíravé, zapáchající, snadno zkazitelné či jinak nebezpečné látky, tlakové lahve, zbraně, střelivo nebo nelegální předměty.</li>
+                <li><strong>Požární řád a bezpečnost:</strong> Nájemce se zavazuje dodržovat Požární řád a pravidla bezpečnostního a kamerového systému areálu MiniSklady.</li>
+                <li><strong>Péče o kóji a vyklizení:</strong> Nájemce je povinen kóji pravidelně větrat a při ukončení nájmu ji předat vyklizenou a čistou spolu s přístupovým čipem.</li>
+            </ul>
+            <div class="vop-links">
+                <a class="btn btn-outline btn-sm" href="./MiniSklady_VOP_2026.pdf" target="_blank" rel="noopener noreferrer">Otevřít celé VOP (PDF)</a>
+                <button type="button" class="btn btn-outline btn-sm" id="toggleVopTextBtn">Zobrazit text VOP zde</button>
+            </div>
+            <div id="vopInlineContainer" class="vop-details hidden"></div>
+        </section>
+
+        <!-- Interactive Signing Box (hidden after submission) -->
+        <section id="signingActionCard" class="card no-print">
+            <h2 class="card-title">Potvrzení VOP a podpis prstem</h2>
+
+            <label class="consent-label" id="vopConsentLabel">
+                <input type="checkbox" id="vopConsentCheckbox">
+                <span class="consent-text">
+                    Potvrzuji, že jsem si přečetl(a) tuto nájemní smlouvu, Všeobecné obchodní podmínky (VOP) a Požární řád, souhlasím s nimi a zavazuji se v kóji neskladovat hořlavé, výbušné ani jiné nebezpečné látky.
+                </span>
+            </label>
+
+            <div class="field-group">
+                <label for="signerNameInput">Jméno a příjmení podepisující osoby</label>
+                <input type="text" id="signerNameInput" maxlength="120" autocomplete="name" placeholder="Vaše jméno a příjmení">
+            </div>
+
+            <div class="sig-pad-header">
+                <span style="font-size:13.5px;font-weight:800;color:var(--text);">Váš podpis (podepište se prstem do rámečku):</span>
+                <button type="button" class="btn btn-outline btn-sm" id="clearSigBtn">Vymazat</button>
+            </div>
+
+            <div class="sig-pad-wrap" id="sigPadWrap">
+                <canvas id="sigCanvas"></canvas>
+                <div class="sig-placeholder" id="sigPlaceholder">Podepište se prstem zde</div>
+                <div class="sig-line-hint"></div>
+            </div>
+
+            <div id="submitErrorBox" class="status-banner err hidden" style="margin-top:12px;margin-bottom:0;">
+                <p id="submitErrorText"></p>
+            </div>
+
+            <div style="margin-top:14px;">
+                <button type="button" class="btn btn-success" id="submitSignBtn" disabled>
+                    Podepsat a odeslat smlouvu
+                </button>
+                <p class="hint-text" id="submitHintText">Pro odeslání prosím zaškrtněte souhlas s VOP a vložte svůj podpis do rámečku.</p>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import { getFirestore, doc, getDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+
+const FIRESTORE_DATABASE_ID = 'ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804';
+const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyDu_6EoZJgvx664a4CTlW-H8EQo48BRxUA',
+    authDomain: 'gen-lang-client-0922742151.firebaseapp.com',
+    projectId: 'gen-lang-client-0922742151',
+    storageBucket: 'gen-lang-client-0922742151.firebasestorage.app',
+    messagingSenderId: '579016736859',
+    appId: '1:579016736859:web:dec7667351965af6ab7f7e'
+};
+
+const PNG_DATA_URL_REGEX = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+const TOKEN_REGEX = /^[A-Za-z0-9]{24,64}$/;
+
+const DEFAULT_CONTRACT_TEMPLATE = {
+    headerTitle: 'SMLOUVA O PRONÁJMU',
+    headerSubtitle: '(dále též jen „Smlouva o pronájmu MiniSklady Ostrava“ či „smlouva“)',
+    headerLaw: 'uzavřená dle ust. §2201 a násl. zák.č. 89/2012 Sb., v platném znění.',
+    landlordLines: [
+        'mini SKLADY, s.r.o.',
+        'Zast. Přemysl Slíva',
+        'Ul. Pavlovova 2701/50',
+        '700 30 Ostrava Zábřeh',
+        'IČ : 08678669   DIČ : CZ08678669',
+        'Mob. : +420 608 813 484',
+        'Mail : sliva@minisklady.cz',
+        'banka : 290955517/0300 ČSOB'
+    ],
+    article1Title: '1. PŘEDMĚT NÁJMU',
+    article1P1: 'Předmětem této smlouvy je pronájem materiálových kontejnerů ve vlastnictví pronajímatele za účelem uložení movitých věcí nájemce, a to ve velikosti a počtu kusů, jak je uvedeno níže v čl. 2 této smlouvy (dále též jen souhrnně „předmět nájmu“).',
+    article1P2Prefix: 'Nájemce potvrzuje, že předmět nájmu způsobilý řádného užívání dle této smlouvy mu byl pronajímatelem předán k užívání při uzavření této smlouvy, současně byl nájemci předán universální přístupový čip do areálu Minisklady, a to v počtu ks:',
+    article2Title: '2. DOBA NÁJMU, NÁJEMNÉ, SPLATNOST NÁJEMNÉHO, KAUCE',
+    article2P1: 'Výše nájemného za užívání předmětu nájmu po níže uvedenou dobu nájmu je sjednáno následovně:',
+    article2P2Prefix: 'Smluvní strany sjednávají kauci následovně: Kauce –',
+    article3Title: '3. PRÁVA A POVINNOSTI SMLUVNÍCH STRAN',
+    article3Paragraphs: [
+        '1. Veškerá práva a povinnosti smluvních stran výslovně neuvedená v této smlouvě, včetně způsobů ukončení nájemního vztahu, sankčních ujednání a ujednání o zajištění a utvrzení dluhu se řídí Všeobecnými obchodními podmínkami pronajímatele (VOP), jež jsou nájemci přístupné v sídle pronajímatele a dále na internetových stránkách pronajímatele www.minisklady-ostrava.cz, při zadání hesla. Nájemce prohlašuje, že obsah VOP je mu znám, když s VOP se seznámil před uzavřením této smlouvy, a všechna ustanovení VOP výslovně přijímá, což stvrzuje níže svým podpisem na této smlouvě. Současně nájemce potvrzuje, že se seznámil s Požárním řádem, který se v areálu pronajímatele zavazuje dodržovat.',
+        '2. S odkazem na ustanovení §1753 NOZ pronajímatel výslovně upozorňuje nájemce na následující ustanovení VOP, kde jsou uvedena pravidla pro užívání bezpečnostního systému areálu Minisklady, jež je nájemce povinen dodržovat.\nDále dle VOP jsou podrobně uvedeny povinnosti nájemce, včetně uvedení věcí, jež nesmí být nájemcem do předmětu nájmu ukládány.\nJsou zde uvedeny způsoby ukončení nájmu a řádný postup předání kontejneru pronajímateli při ukončení nájmu, včetně práva pronajímatele vlastními silami otevřít kontejner, nebude-li mu řádně předán.\nNájemce níže podpisem na této smlouvě potvrzuje, že byl pronajímatelem na předmětná ujednání VOP výslovně upozorněn, byl podrobně seznámen s jejich obsahem, byly mu vysvětleny veškeré důsledky a dopady předmětných ustanovení na práva a povinnosti nájemce, přičemž nájemce podpisem na této smlouvě předmětná ustanovení VOP výslovně přijímá.',
+        '3. Smluvní strany výslovně sjednávají, že místně příslušným soudem prvního stupně pro řešení sporů vyplývajících z této Smlouvy je obecný soud Pronajímatele.'
+    ],
+    article4Title: '4. DOHODA O ZŘÍZENÍ A VÝKONU ZADRŽOVACÍHO PRÁVA PRONAJÍMATELE',
+    article4Paragraphs: [
+        '1. Smluvní strany sjednávají, že pronajímatel má zadržovací právo k věcem uloženým v pronajatém kontejneru dle této smlouvy, přičemž předmětné věci je pronajímatel oprávněn ze své vůle zadržet k zajištění jakéhokoliv splatného dluhu nájemce z titulu této smlouvy a VOP. Zadržovací právo pronajímatel vykoná tak, že nevydá uložené věci nájemci, ať již v průběhu trvání nájemního vztahu a/nebo při ukončení trvání nájemního vztahu při vyklízení kontejneru a/nebo po ukončení trvání nájemního vztahu, kdy nevydá uložené věci nájemci, má-li nájemce splatný dluh vůči pronajímateli i po ukončení trvání nájmu. Způsob a forma doručení oznámení o uplatnění zadržovacího práva a dalších písemností týkajících se uplatnění a výkonu zadržovacích práv dle tohoto ustanovení smlouvy jsou stanoveny v ust. čl. 8 odst. 6 VOP, přičemž nájemce toto ustanovení VOP výslovně přijímá, což stvrzuje níže podpisem na této smlouvě.',
+        '2. Smluvní strany tímto sjednávají, že pronajímatel může uspokojit svůj splatný dluh z výtěžku zpeněžení zadržených věcí, přičemž smluvní strany výslovně sjednávají možnost pronajímatele zpeněžit zadržené věci dle uvážení pronajímatele formou jejich přímého prodeje, soukromé dražby či aukce. Pronajímatel může zadržené věci zpeněžit nejdříve po uplynutí 30 dnů poté, co započetí výkonu zadržovacího práva nájemci oznámil v souladu s VOP. Bude-li výtěžek převyšovat splatné dluhy pronajímatele, je pronajímatel povinen zbývající část výtěžku vydat nájemci.'
+    ],
+    article5Title: '5. SOUHLAS SE ZPRACOVÁNÍM OSOBNÍCH ÚDAJŮ',
+    article5Paragraphs: [
+        '1. Nájemce níže podpisem na této smlouvě uděluje pronajímateli výslovný souhlas, aby pronajímatel shromažďoval, zpracovával, případně předával osobní údaje nájemce (v listinné i elektronické formě) pro účely evidence, účetnictví, daňové evidence a uplatňování nároků z této smlouvy po dobu trvání nájmu a dále po dobu 3 let po jeho ukončení.',
+        '2. Nájemce dále níže svým podpisem uděluje pronajímateli výslovný souhlas s pořizováním záznamů kamerovým systémem v areálu MiniSklady za účelem zajištění bezpečnosti a ochrany majetku po dobu trvání nájemního vztahu (uchování záznamů nejméně 15 dnů).',
+        '3. Nájemce potvrzuje, že byl poučen o svých právech v oblasti ochrany osobních údajů včetně práva souhlas kdykoli odvolat.'
+    ],
+    article6Title: '6. ZÁVĚREČNÁ USTANOVENÍ',
+    article6Paragraphs: [
+        '1. Není-li ujednáno jinak, řídí se tento závazkový vztah VOP a příslušnými ustanoveními zákona 89/2012 Sb., občanského zákoníku.',
+        '2. Smluvní strany jednaly o obsahu smlouvy, přičemž nájemce potvrzuje, že tato smlouva není tzv. formulářovou smlouvou a výsledné znění je vyjádřením svobodné vůle obou smluvních stran, což strany stvrzují níže svými podpisy.',
+        '3. Nájemci s bydlištěm na obecním úřadě jsou z možnosti pronájmu vyloučeni 100 % - bez výjimek.',
+        '4. Nájemce je povinen v pronajaté kóji pravidelně větrat. Vznik plísní z titulu špatné cirkulace vzduchu v uzavřeném prostoru není považován za pojistnou událost.'
+    ]
+};
+
+const DEFAULT_VOP_SUMMARY_SECTIONS = [
+    {
+        title: 'Zakázané věci v pronajaté kóji (VOP)',
+        paragraphs: [
+            'Do pronajatého kontejneru/kóje je zakázáno ukládat zejména: hořlaviny, výbušniny, pyrotechniku, pohonné hmoty, tlakové lahve a stlačené plyny, toxické, žíravé, radioaktivní či biologicky nebezpečné látky, odpady, zapáchající nebo snadno zkazitelné potraviny, živá zvířata a rostliny, zbraně, střelivo, omamné látky a jakékoliv nelegálně držené věci.',
+            'Nájemce odpovídá v plném rozsahu za veškeré škody způsobené porušením tohoto zákazu pronajímateli i třetím osobám.'
+        ]
+    },
+    {
+        title: 'Bezpečnostní systém, Požární řád a užívání areálu',
+        paragraphs: [
+            'Vstup a vjezd do areálu MiniSklady je chráněn přístupovým čipem a kamerovým systémem. Nájemce nesmí čip předat neoprávněným osobám a v případě jeho ztráty je povinen tuto skutečnost neprodleně ohlásit pronajímateli.',
+            'V celém areálu platí přísný zákaz kouření, manipulace s otevřeným ohněm a provádění hlučných či nebezpečných prací.'
+        ]
+    },
+    {
+        title: 'Ukončení nájmu, vrácení kóje a kauce',
+        paragraphs: [
+            'Při ukončení nájmu je nájemce povinen kóji zcela vyklidit, zamést a předat pronajímateli ve stavu, v jakém ji převzal, spolu s přístupovým čipem.',
+            'Kompletní platné znění všech 9 stran VOP si můžete zobrazit nebo stáhnout přes tlačítko „Otevřít celé VOP (PDF)“ výše.'
+        ]
+    }
+];
+
+function formatNowShortCz() {
+    const d = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}.${pad(d.getMonth() + 1)}.${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
+function showError(title, message) {
+    document.getElementById('loadingState').classList.add('hidden');
+    document.getElementById('mainContent').classList.add('hidden');
+    document.getElementById('errorState').classList.remove('hidden');
+    document.getElementById('errorTitle').textContent = title;
+    document.getElementById('errorMessage').textContent = message;
+    document.getElementById('headerStatusBadge').textContent = 'Neplatný odkaz';
+}
+
+function appendTextElement(parent, tag, text, className = '') {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    el.textContent = text;
+    parent.appendChild(el);
+    return el;
+}
+
+function renderSafePngImage(boxEl, dataUrl, altText, emptyNote) {
+    boxEl.textContent = '';
+    if (typeof dataUrl === 'string' && PNG_DATA_URL_REGEX.test(dataUrl)) {
+        const img = document.createElement('img');
+        img.src = dataUrl;
+        img.alt = altText;
+        boxEl.appendChild(img);
+    } else {
+        appendTextElement(boxEl, 'span', emptyNote, 'sig-empty-note');
+    }
+}
+
+function parseTemplate(rawJson) {
+    if (!rawJson || typeof rawJson !== 'string') return DEFAULT_CONTRACT_TEMPLATE;
+    try {
+        const p = JSON.parse(rawJson);
+        if (!p || typeof p !== 'object') return DEFAULT_CONTRACT_TEMPLATE;
+        return {
+            headerTitle: String(p.headerTitle || DEFAULT_CONTRACT_TEMPLATE.headerTitle),
+            headerSubtitle: String(p.headerSubtitle || DEFAULT_CONTRACT_TEMPLATE.headerSubtitle),
+            headerLaw: String(p.headerLaw || DEFAULT_CONTRACT_TEMPLATE.headerLaw),
+            landlordLines: Array.isArray(p.landlordLines) && p.landlordLines.length ? p.landlordLines.map(String) : DEFAULT_CONTRACT_TEMPLATE.landlordLines,
+            article1Title: String(p.article1Title || DEFAULT_CONTRACT_TEMPLATE.article1Title),
+            article1P1: String(p.article1P1 || DEFAULT_CONTRACT_TEMPLATE.article1P1),
+            article1P2Prefix: String(p.article1P2Prefix || DEFAULT_CONTRACT_TEMPLATE.article1P2Prefix),
+            article2Title: String(p.article2Title || DEFAULT_CONTRACT_TEMPLATE.article2Title),
+            article2P1: String(p.article2P1 || DEFAULT_CONTRACT_TEMPLATE.article2P1),
+            article2P2Prefix: String(p.article2P2Prefix || DEFAULT_CONTRACT_TEMPLATE.article2P2Prefix),
+            article3Title: String(p.article3Title || DEFAULT_CONTRACT_TEMPLATE.article3Title),
+            article3Paragraphs: Array.isArray(p.article3Paragraphs) && p.article3Paragraphs.length ? p.article3Paragraphs.map(String) : DEFAULT_CONTRACT_TEMPLATE.article3Paragraphs,
+            article4Title: String(p.article4Title || DEFAULT_CONTRACT_TEMPLATE.article4Title),
+            article4Paragraphs: Array.isArray(p.article4Paragraphs) && p.article4Paragraphs.length ? p.article4Paragraphs.map(String) : DEFAULT_CONTRACT_TEMPLATE.article4Paragraphs,
+            article5Title: String(p.article5Title || DEFAULT_CONTRACT_TEMPLATE.article5Title),
+            article5Paragraphs: Array.isArray(p.article5Paragraphs) && p.article5Paragraphs.length ? p.article5Paragraphs.map(String) : DEFAULT_CONTRACT_TEMPLATE.article5Paragraphs,
+            article6Title: String(p.article6Title || DEFAULT_CONTRACT_TEMPLATE.article6Title),
+            article6Paragraphs: Array.isArray(p.article6Paragraphs) && p.article6Paragraphs.length ? p.article6Paragraphs.map(String) : DEFAULT_CONTRACT_TEMPLATE.article6Paragraphs
+        };
+    } catch (_) {
+        return DEFAULT_CONTRACT_TEMPLATE;
+    }
+}
+
+function parseVopSections(rawJson) {
+    if (!rawJson || typeof rawJson !== 'string') return DEFAULT_VOP_SUMMARY_SECTIONS;
+    try {
+        const p = JSON.parse(rawJson);
+        if (p && Array.isArray(p.sections) && p.sections.length) {
+            return p.sections.map(s => ({
+                title: String(s.title || ''),
+                paragraphs: Array.isArray(s.paragraphs) ? s.paragraphs.map(String) : []
+            }));
+        }
+    } catch (_) {}
+    return DEFAULT_VOP_SUMMARY_SECTIONS;
+}
+
+function renderContract(data) {
+    const tpl = parseTemplate(data.vzorSmlouvyJson);
+
+    document.getElementById('summaryTitle').textContent = `Shrnutí smlouvy ${data.cisloSmlouvy || ''}`.trim();
+    const summaryGrid = document.getElementById('summaryGrid');
+    summaryGrid.textContent = '';
+    const summaryItems = [
+        ['Nájemce', data.najemceJmeno || '—'],
+        ['Kóje / kontejner', `${data.kojeOznaceni || '—'}${data.kojeTyp ? ' (typ ' + data.kojeTyp + ')' : ''}`],
+        ['Doba nájmu', data.dobaNajmu || '—'],
+        ['Cena nájmu', data.cenaNajmu || 'dle ceníku'],
+        ['Vratná kauce', data.kauce || '5.000,- Kč'],
+        ['Číslo smlouvy / datum', `${data.cisloSmlouvy || '—'} • ${data.datumPodpisu || ''}`]
+    ];
+    for (const [lbl, val] of summaryItems) {
+        const cell = document.createElement('div');
+        cell.className = 'summary-cell';
+        appendTextElement(cell, 'div', lbl, 'summary-lbl');
+        appendTextElement(cell, 'div', val, 'summary-val');
+        summaryGrid.appendChild(cell);
+    }
+
+    document.getElementById('docHeaderTitle').textContent = tpl.headerTitle;
+    document.getElementById('docHeaderSubtitle').textContent = tpl.headerSubtitle;
+    document.getElementById('docHeaderLaw').textContent = tpl.headerLaw;
+
+    const landlordEl = document.getElementById('landlordLinesContainer');
+    landlordEl.textContent = '';
+    tpl.landlordLines.filter(l => l.trim().length > 0).forEach(line => {
+        appendTextElement(landlordEl, 'div', line, 'party-line');
+    });
+
+    const tenantEl = document.getElementById('tenantLinesContainer');
+    tenantEl.textContent = '';
+    const tenantLines = [
+        data.najemceJmeno || '—',
+        data.najemceAdresa ? `Adresa: ${data.najemceAdresa}` : '',
+        data.najemceIco ? `IČO: ${data.najemceIco}` : '',
+        data.najemceTelefon ? `Mob.: ${data.najemceTelefon}` : '',
+        data.najemceEmail ? `E-mail: ${data.najemceEmail}` : '',
+        data.cipCislo ? `ČIP č.: ${data.cipCislo}` : ''
+    ].filter(Boolean);
+    tenantLines.forEach(line => appendTextElement(tenantEl, 'div', line, 'party-line'));
+
+    const artWrap = document.getElementById('articlesContainer');
+    artWrap.textContent = '';
+
+    // Article 1
+    const a1 = document.createElement('div');
+    a1.className = 'article-block';
+    appendTextElement(a1, 'div', tpl.article1Title, 'article-title');
+    appendTextElement(a1, 'p', `1. ${tpl.article1P1}`, 'article-p');
+    const chipCount = (data.cipPocetKs || '1').trim() || '1';
+    appendTextElement(a1, 'p', `2. ${tpl.article1P2Prefix} ${chipCount} ks`, 'article-p');
+    artWrap.appendChild(a1);
+
+    // Article 2 + table
+    const a2 = document.createElement('div');
+    a2.className = 'article-block';
+    appendTextElement(a2, 'div', tpl.article2Title, 'article-title');
+    appendTextElement(a2, 'p', `1. ${tpl.article2P1}`, 'article-p');
+
+    const tbl = document.createElement('table');
+    tbl.className = 'rent-table';
+    const thead = document.createElement('thead');
+    const hRow = document.createElement('tr');
+    ['Velikost kontejneru', 'Doba nájmu', 'Označení kontejneru', 'Cena nájmu (vč. DPH)'].forEach(h => {
+        appendTextElement(hRow, 'th', h);
+    });
+    thead.appendChild(hRow);
+    tbl.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    const bRow = document.createElement('tr');
+    [
+        data.kojeTyp || 'M',
+        data.dobaNajmu || '–',
+        data.kojeOznaceni || '–',
+        data.cenaNajmu || 'dle ceníku'
+    ].forEach(v => appendTextElement(bRow, 'td', v));
+    tbody.appendChild(bRow);
+    tbl.appendChild(tbody);
+    a2.appendChild(tbl);
+
+    appendTextElement(a2, 'p', `2. ${tpl.article2P2Prefix} ${data.kauce || '5.000,- Kč'}`, 'article-p');
+    artWrap.appendChild(a2);
+
+    // Articles 3 - 6
+    const restArticles = [
+        [tpl.article3Title, tpl.article3Paragraphs],
+        [tpl.article4Title, tpl.article4Paragraphs],
+        [tpl.article5Title, tpl.article5Paragraphs],
+        [tpl.article6Title, tpl.article6Paragraphs]
+    ];
+    for (const [title, paras] of restArticles) {
+        const block = document.createElement('div');
+        block.className = 'article-block';
+        appendTextElement(block, 'div', title, 'article-title');
+        paras.forEach(p => appendTextElement(block, 'p', p, 'article-p'));
+        artWrap.appendChild(block);
+    }
+
+    // VOP inline container
+    const vopContainer = document.getElementById('vopInlineContainer');
+    vopContainer.textContent = '';
+    const vopSections = parseVopSections(data.vzorVopJson);
+    vopSections.forEach(sec => {
+        appendTextElement(vopContainer, 'h4', sec.title);
+        sec.paragraphs.forEach(p => appendTextElement(vopContainer, 'p', p));
+    });
+
+    // Signatures footer
+    renderSafePngImage(
+        document.getElementById('landlordSignedPreviewBox'),
+        data.podpisPronajimateleBase64,
+        'Podpis pronajímatele',
+        'Podpis pronajímatele bude doplněn'
+    );
+    const landlordLabel = data.podepsalZaPronajimatele ? `Za mini SKLADY, s.r.o.: ${data.podepsalZaPronajimatele}` : 'mini SKLADY, s.r.o.';
+    document.getElementById('landlordSignedMeta').textContent = `V Ostravě dne: ${data.datumPodpisu || ''} • ${landlordLabel}`;
+
+    const isSigned = data.stav === 'podepsano' || data.stav === 'zpracovano';
+    if (isSigned) {
+        applySignedUi(data);
+    } else {
+        renderSafePngImage(
+            document.getElementById('tenantSignedPreviewBox'),
+            '',
+            'Podpis nájemce',
+            'Čeká na podpis nájemce níže'
+        );
+        document.getElementById('tenantSignedMeta').textContent = `V Ostravě dne: ${data.datumPodpisu || ''} • ${data.najemceJmeno || ''}`;
+        document.getElementById('signerNameInput').value = data.najemceJmeno || '';
+        document.getElementById('headerStatusBadge').textContent = 'Připraveno k podpisu';
+    }
+}
+
+function applySignedUi(data) {
+    renderSafePngImage(
+        document.getElementById('tenantSignedPreviewBox'),
+        data.podpisNajemceBase64,
+        'Podpis nájemce',
+        'Podepsáno online'
+    );
+    const signedBy = data.podepsalJmeno || data.najemceJmeno || 'Nájemce';
+    const signedAt = data.podepsanoKdy || formatNowShortCz();
+    document.getElementById('tenantSignedMeta').textContent = `Podepsal(a): ${signedBy} • ${signedAt} • Souhlas s VOP a Požárním řádem potvrzen`;
+    document.getElementById('signedBanner').classList.remove('hidden');
+    document.getElementById('signedBannerMeta').textContent = `Podepsáno dne ${signedAt} (${signedBy}). Podpis i potvrzení VOP se automaticky uložily do systému MiniSklady.`;
+    document.getElementById('signingActionCard').classList.add('hidden');
+    document.getElementById('headerStatusBadge').textContent = 'Podepsáno ✓';
+}
+
+// Signature canvas controller
+let hasInk = false;
+let isDrawing = false;
+let lastPt = null;
+const canvas = document.getElementById('sigCanvas');
+const ctx = canvas.getContext('2d');
+const sigPadWrap = document.getElementById('sigPadWrap');
+const sigPlaceholder = document.getElementById('sigPlaceholder');
+const vopCheckbox = document.getElementById('vopConsentCheckbox');
+const vopConsentLabel = document.getElementById('vopConsentLabel');
+const submitBtn = document.getElementById('submitSignBtn');
+const submitHint = document.getElementById('submitHintText');
+
+function resizeCanvasPreserve() {
+    const rect = sigPadWrap.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const prevData = hasInk ? canvas.toDataURL('image/png') : null;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = '#111827';
+    ctx.lineWidth = 3.2;
+    if (prevData) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, rect.width, rect.height);
+        img.src = prevData;
+    }
+}
+
+function getCanvasPoint(e) {
+    const rect = canvas.getBoundingClientRect();
+    const src = e.touches && e.touches.length ? e.touches[0] : e;
+    return { x: src.clientX - rect.left, y: src.clientY - rect.top };
+}
+
+function startDraw(e) {
+    e.preventDefault();
+    isDrawing = true;
+    lastPt = getCanvasPoint(e);
+    ctx.beginPath();
+    ctx.arc(lastPt.x, lastPt.y, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#111827';
+    ctx.fill();
+    markInk();
+}
+
+function moveDraw(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    const pt = getCanvasPoint(e);
+    ctx.beginPath();
+    ctx.moveTo(lastPt.x, lastPt.y);
+    ctx.lineTo(pt.x, pt.y);
+    ctx.stroke();
+    lastPt = pt;
+    markInk();
+}
+
+function endDraw(e) {
+    if (!isDrawing) return;
+    e.preventDefault();
+    isDrawing = false;
+    lastPt = null;
+}
+
+function markInk() {
+    if (!hasInk) {
+        hasInk = true;
+        sigPlaceholder.classList.add('hidden');
+        sigPadWrap.classList.add('has-ink');
+        updateSubmitAvailability();
+    }
+}
+
+function clearCanvas() {
+    const rect = sigPadWrap.getBoundingClientRect();
+    ctx.clearRect(0, 0, rect.width || canvas.width, rect.height || canvas.height);
+    hasInk = false;
+    sigPlaceholder.classList.remove('hidden');
+    sigPadWrap.classList.remove('has-ink');
+    updateSubmitAvailability();
+}
+
+function exportCompactPngDataUrl() {
+    const out = document.createElement('canvas');
+    out.width = 640;
+    out.height = 240;
+    const octx = out.getContext('2d');
+    octx.drawImage(canvas, 0, 0, out.width, out.height);
+    return out.toDataURL('image/png');
+}
+
+function updateSubmitAvailability() {
+    const vopOk = vopCheckbox.checked;
+    vopConsentLabel.classList.toggle('checked', vopOk);
+    submitBtn.disabled = !(vopOk && hasInk);
+    if (vopOk && hasInk) {
+        submitHint.textContent = 'Vše je připraveno. Klepnutím smlouvu závazně podepíšete a odešlete pronajímateli.';
+    } else if (!vopOk && !hasInk) {
+        submitHint.textContent = 'Pro odeslání prosím zaškrtněte souhlas s VOP a vložte svůj podpis do rámečku.';
+    } else if (!vopOk) {
+        submitHint.textContent = 'Ještě prosím zaškrtněte políčko souhlasu s VOP a zákazem nebezpečných látek.';
+    } else {
+        submitHint.textContent = 'Ještě prosím nakreslete svůj podpis prstem do rámečku výše.';
+    }
+}
+
+canvas.addEventListener('pointerdown', startDraw, { passive: false });
+canvas.addEventListener('pointermove', moveDraw, { passive: false });
+window.addEventListener('pointerup', endDraw, { passive: false });
+canvas.addEventListener('touchstart', startDraw, { passive: false });
+canvas.addEventListener('touchmove', moveDraw, { passive: false });
+canvas.addEventListener('touchend', endDraw, { passive: false });
+window.addEventListener('resize', () => {
+    if (!document.getElementById('signingActionCard').classList.contains('hidden')) {
+        resizeCanvasPreserve();
+    }
+});
+
+document.getElementById('clearSigBtn').addEventListener('click', clearCanvas);
+vopCheckbox.addEventListener('change', updateSubmitAvailability);
+document.getElementById('printSignedBtn').addEventListener('click', () => window.print());
+document.getElementById('toggleVopTextBtn').addEventListener('click', () => {
+    const el = document.getElementById('vopInlineContainer');
+    const isHidden = el.classList.toggle('hidden');
+    document.getElementById('toggleVopTextBtn').textContent = isHidden ? 'Zobrazit text VOP zde' : 'Skrýt text VOP';
+});
+
+async function bootstrap() {
+    const params = new URLSearchParams(window.location.search);
+    const token = (params.get('t') || '').trim();
+    if (!TOKEN_REGEX.test(token)) {
+        showError('Chybí nebo je neplatný odkaz', 'Otevřete prosím celý unikátní odkaz k podpisu, který Vám zaslal pronajímatel MiniSklady Ostrava.');
+        return;
+    }
+
+    try {
+        const app = initializeApp(FIREBASE_CONFIG);
+        const db = getFirestore(app, FIRESTORE_DATABASE_ID);
+        const docRef = doc(db, 'podpisove_zadosti', token);
+        const snap = await getDoc(docRef);
+
+        if (!snap.exists()) {
+            showError('Smlouva nebyla nalezena', 'Tento podpisový odkaz již neexistuje nebo byl zrušen. Kontaktujte prosím pronajímatele MiniSklady (+420 608 813 484).');
+            return;
+        }
+
+        const data = snap.data() || {};
+        if (data.stav === 'zruseno') {
+            showError('Odkaz byl zrušen', 'Pronajímatel tento podpisový odkaz zrušil a případně Vám zašle nový.');
+            return;
+        }
+        const isAlreadySigned = data.stav === 'podepsano' || data.stav === 'zpracovano';
+        if (!isAlreadySigned && typeof data.platnostDoMs === 'number' && data.platnostDoMs <= Date.now()) {
+            showError('Platnost odkazu vypršela', 'Tento podpisový odkaz již vypršel. Požádejte prosím pronajímatele o zaslání nového odkazu.');
+            return;
+        }
+
+        document.getElementById('loadingState').classList.add('hidden');
+        document.getElementById('mainContent').classList.remove('hidden');
+        renderContract(data);
+        if (!isAlreadySigned) {
+            requestAnimationFrame(() => resizeCanvasPreserve());
+        }
+
+        submitBtn.addEventListener('click', async () => {
+            const errBox = document.getElementById('submitErrorBox');
+            const errText = document.getElementById('submitErrorText');
+            errBox.classList.add('hidden');
+
+            if (!vopCheckbox.checked || !hasInk) {
+                updateSubmitAvailability();
+                return;
+            }
+
+            const signerName = (document.getElementById('signerNameInput').value || data.najemceJmeno || 'Nájemce').trim().slice(0, 120);
+            const pngDataUrl = exportCompactPngDataUrl();
+            if (!PNG_DATA_URL_REGEX.test(pngDataUrl) || pngDataUrl.length < 100 || pngDataUrl.length > 250000) {
+                errText.textContent = 'Nepodařilo se připravit obrázek podpisu. Zkuste prosím podpis nakreslit znovu.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            const signedAt = formatNowShortCz();
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Odesílám podepsanou smlouvu…';
+
+            try {
+                await updateDoc(docRef, {
+                    stav: 'podepsano',
+                    souhlasVop: true,
+                    podpisNajemceBase64: pngDataUrl,
+                    podepsalJmeno: signerName,
+                    podepsanoKdy: signedAt,
+                    updatedAt: serverTimestamp()
+                });
+                const updatedData = {
+                    ...data,
+                    stav: 'podepsano',
+                    souhlasVop: true,
+                    podpisNajemceBase64: pngDataUrl,
+                    podepsalJmeno: signerName,
+                    podepsanoKdy: signedAt
+                };
+                applySignedUi(updatedData);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            } catch (err) {
+                console.error('Chyba odeslání podpisu:', err);
+                errText.textContent = 'Odeslání podpisu se nezdařilo. Zkontrolujte prosím připojení k internetu a zkuste to znovu.';
+                errBox.classList.remove('hidden');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Podepsat a odeslat smlouvu';
+            }
+        });
+    } catch (err) {
+        console.error('Chyba načtení podpisové žádosti:', err);
+        showError('Nepodařilo se načíst smlouvu', 'Odkaz může být zrušený, neplatný nebo došlo k chybě připojení. Zkuste stránku obnovit nebo kontaktujte pronajímatele (+420 608 813 484).');
+    }
+}
+
+bootstrap();
+</script>
+</body>
+</html>

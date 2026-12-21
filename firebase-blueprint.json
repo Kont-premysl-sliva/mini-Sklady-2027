@@ -285,6 +285,11 @@
         "attachVop": { "type": "boolean" },
         "podepsano": { "type": "boolean" },
         "podpisBase64": { "type": "string" },
+        "podpisPronajimateleBase64": { "type": "string", "description": "Volitelný obrázek podpisu zástupce pronajímatele (PNG Data URI)." },
+        "podepsalZaPronajimatele": { "type": "string", "description": "Jméno osoby podepisující za pronajímatele (např. Přemysl Slíva, Vojta – správce depa)." },
+        "souhlasVop": { "type": "boolean", "description": "Zda nájemce výslovně potvrdil přečtení a souhlas s VOP." },
+        "podpisToken": { "type": "string", "description": "Token aktivní nebo dokončené online podpisové žádosti." },
+        "podpisStav": { "type": "string", "description": "Stav online podpisu (neodeslano, ceka, podepsano)." },
         "stav": { "type": "string" },
         "poznamka": { "type": "string" },
         "vzorSmlouvyJson": { "type": "string" },
@@ -382,6 +387,45 @@
         "createdAt": { "type": "string", "format": "date-time" }
       },
       "required": ["zakazkaId", "prilohaId", "typ", "nazev", "mimeType", "chunkIndex", "chunkCount", "dataBase64", "createdAt"]
+    },
+    "PodpisovaZadost": {
+      "title": "PodpisovaZadost",
+      "description": "Jednorázová zabezpečená žádost o vzdálený podpis nájemní smlouvy přes webový odkaz.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string" },
+        "smlouvaId": { "type": "string" },
+        "zakazkaId": { "type": "string" },
+        "cisloSmlouvy": { "type": "string" },
+        "kojeOznaceni": { "type": "string" },
+        "kojeTyp": { "type": "string" },
+        "najemceJmeno": { "type": "string" },
+        "najemceAdresa": { "type": "string" },
+        "najemceIco": { "type": "string" },
+        "najemceTelefon": { "type": "string" },
+        "najemceEmail": { "type": "string" },
+        "cipCislo": { "type": "string" },
+        "cipPocetKs": { "type": "string" },
+        "dobaNajmu": { "type": "string" },
+        "cenaNajmu": { "type": "string" },
+        "kauce": { "type": "string" },
+        "datumPodpisu": { "type": "string" },
+        "attachVop": { "type": "boolean" },
+        "includeLetterhead": { "type": "boolean" },
+        "vzorSmlouvyJson": { "type": "string" },
+        "vzorVopJson": { "type": "string" },
+        "podpisPronajimateleBase64": { "type": "string" },
+        "podepsalZaPronajimatele": { "type": "string" },
+        "stav": { "type": "string", "description": "ceka, podepsano, zpracovano nebo zruseno" },
+        "souhlasVop": { "type": "boolean" },
+        "podpisNajemceBase64": { "type": "string" },
+        "podepsalJmeno": { "type": "string" },
+        "podepsanoKdy": { "type": "string" },
+        "platnostDoMs": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "cisloSmlouvy", "kojeOznaceni", "kojeTyp", "najemceJmeno", "dobaNajmu", "cenaNajmu", "kauce", "datumPodpisu", "attachVop", "includeLetterhead", "stav", "souhlasVop", "platnostDoMs", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -403,7 +447,7 @@
     },
     "/users/{userId}/dokumenty/{docId}": {
       "schema": { "$ref": "#/entities/DokumentSablona" },
-      "description": "Editovatelné vzory smlouvy a VOP synchronizované mezi Androidem a PC."
+      "description": "Editovatelné vzory smlouvy, VOP a uložené podpisy pronajímatele synchronizované mezi Androidem a PC."
     },
     "/users/{userId}/smlouvy/{smlouvaId}": {
       "schema": { "$ref": "#/entities/UlozenaSmlouva" },
@@ -416,6 +460,10 @@
     "/users/{userId}/zakazky_prilohy/{chunkId}": {
       "schema": { "$ref": "#/entities/ZakazkaPrilohaChunk" },
       "description": "Binární přílohy (foto, video, PDF) sekce VYKLIZENÍ uložené po částech v Base64."
+    },
+    "/podpisove_zadosti/{tokenId}": {
+      "schema": { "$ref": "#/entities/PodpisovaZadost" },
+      "description": "Jednorázové žádosti o vzdálený podpis nájemní smlouvy dostupné zákazníkovi výhradně přes unikátní 32znakový token."
     }
   }
 }

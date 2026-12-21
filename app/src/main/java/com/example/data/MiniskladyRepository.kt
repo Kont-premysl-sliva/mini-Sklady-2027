@@ -276,6 +276,34 @@ class MiniskladyRepository(
         )
     }
 
+    val vsechnyPodpisoveZadosti: Flow<List<PodpisovaZadost>> = flow {
+        val uid = auth.currentUser?.uid
+        if (uid.isNullOrBlank()) {
+            emit(emptyList())
+            return@flow
+        }
+        val path = "podpisove_zadosti"
+        emitAll(
+            db.collection("podpisove_zadosti")
+                .whereEqualTo("ownerId", uid)
+                .snapshots()
+                .map { snapshot ->
+                    snapshot.documents.mapNotNull { doc ->
+                        runCatching { parsePodpisovaZadostFromDoc(doc) }.getOrNull()
+                    }
+                }
+                .catch { error ->
+                    val firestoreError = unwrapFirestoreError(error)
+                    if (firestoreError == null && error is CancellationException) throw error
+                    val ex = firestoreError ?: (error as? Exception)
+                    if (ex != null && auth.currentUser?.uid == uid) {
+                        handleFirestoreError(ex, OperationType.LIST, path)
+                    }
+                    emit(emptyList())
+                }
+        )
+    }
+
     fun getKoje(id: String): Flow<Koje?> = vsechnyKoje.map { list -> list.find { it.id == id } }
 
     fun getSklad(id: String): Flow<Sklad?> = vsechnySklady.map { list -> list.find { it.id == id } }
@@ -765,7 +793,7 @@ class MiniskladyRepository(
         mapOf(
             "typ" to docId.trim().take(50),
             "nazev" to nazev.trim().ifBlank { "Šablona" }.take(200),
-            "obsahJson" to obsahJson.take(200_000),
+            "obsahJson" to obsahJson.take(500_000),
             "upraveno" to upraveno,
             "createdAt" to FieldValue.serverTimestamp(),
             "updatedAt" to FieldValue.serverTimestamp()
@@ -775,7 +803,7 @@ class MiniskladyRepository(
         mapOf(
             "typ" to docId.trim().take(50),
             "nazev" to nazev.trim().ifBlank { "Šablona" }.take(200),
-            "obsahJson" to obsahJson.take(200_000),
+            "obsahJson" to obsahJson.take(500_000),
             "upraveno" to upraveno,
             "updatedAt" to FieldValue.serverTimestamp()
         )
@@ -934,6 +962,11 @@ class MiniskladyRepository(
             "attachVop" to s.attachVop,
             "podepsano" to s.podepsano,
             "podpisBase64" to s.podpisBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+            "podpisPronajimateleBase64" to s.podpisPronajimateleBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+            "podepsalZaPronajimatele" to s.podepsalZaPronajimatele?.trim()?.takeIf { it.isNotBlank() }?.take(120),
+            "souhlasVop" to s.souhlasVop,
+            "podpisToken" to s.podpisToken?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+            "podpisStav" to s.podpisStav?.trim()?.takeIf { it.isNotBlank() }?.take(40),
             "stav" to s.stav.trim().ifBlank { "Uložena" }.take(50),
             "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
             "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
@@ -973,6 +1006,11 @@ class MiniskladyRepository(
         "attachVop" to s.attachVop,
         "podepsano" to s.podepsano,
         "podpisBase64" to s.podpisBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+        "podpisPronajimateleBase64" to s.podpisPronajimateleBase64?.takeIf { it.isNotBlank() && it.length <= 300_000 },
+        "podepsalZaPronajimatele" to s.podepsalZaPronajimatele?.trim()?.takeIf { it.isNotBlank() }?.take(120),
+        "souhlasVop" to s.souhlasVop,
+        "podpisToken" to s.podpisToken?.trim()?.takeIf { it.isNotBlank() }?.take(80),
+        "podpisStav" to s.podpisStav?.trim()?.takeIf { it.isNotBlank() }?.take(40),
         "stav" to s.stav.trim().ifBlank { "Uložena" }.take(50),
         "poznamka" to s.poznamka?.trim()?.takeIf { it.isNotBlank() }?.take(2000),
         "vzorSmlouvyJson" to s.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
@@ -1048,6 +1086,117 @@ class MiniskladyRepository(
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, path)
             FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    // --- Remote Online Signing Requests (/podpisove_zadosti/{token}) ---
+
+    suspend fun createPodpisovaZadost(
+        token: String,
+        zadost: PodpisovaZadost,
+        uzivatel: String
+    ): Result<String> {
+        val cleanToken = token.replace(Regex("[^a-zA-Z0-9]"), "")
+        if (cleanToken.length !in 24..64) {
+            return Result.failure(IllegalArgumentException("Neplatný bezpečnostní token pro podpis."))
+        }
+        val path = "podpisove_zadosti/$cleanToken"
+        return try {
+            val uid = requireUserId()
+            val raw = mutableMapOf<String, Any?>(
+                "ownerId" to uid,
+                "smlouvaId" to zadost.smlouvaId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+                "zakazkaId" to zadost.zakazkaId?.trim()?.takeIf { it.isNotBlank() }?.take(128),
+                "cisloSmlouvy" to zadost.cisloSmlouvy.trim().ifBlank { UlozenaSmlouva.generateContractNumber() }.take(100),
+                "kojeOznaceni" to zadost.kojeOznaceni.trim().take(120),
+                "kojeTyp" to zadost.kojeTyp.trim().take(50),
+                "najemceJmeno" to zadost.najemceJmeno.trim().ifBlank { "Nájemce" }.take(200),
+                "najemceAdresa" to zadost.najemceAdresa?.trim()?.takeIf { it.isNotBlank() }?.take(300),
+                "najemceIco" to zadost.najemceIco?.trim()?.takeIf { it.isNotBlank() }?.take(30),
+                "najemceTelefon" to zadost.najemceTelefon?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+                "najemceEmail" to zadost.najemceEmail?.trim()?.takeIf { it.isNotBlank() }?.take(200),
+                "cipCislo" to zadost.cipCislo?.trim()?.takeIf { it.isNotBlank() }?.take(100),
+                "cipPocetKs" to zadost.cipPocetKs?.trim()?.takeIf { it.isNotBlank() }?.take(50),
+                "dobaNajmu" to zadost.dobaNajmu.trim().take(200),
+                "cenaNajmu" to zadost.cenaNajmu.trim().take(200),
+                "kauce" to zadost.kauce.trim().ifBlank { "5.000,- Kč" }.take(100),
+                "datumPodpisu" to zadost.datumPodpisu.trim().take(50),
+                "attachVop" to zadost.attachVop,
+                "includeLetterhead" to zadost.includeLetterhead,
+                "vzorSmlouvyJson" to zadost.vzorSmlouvyJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+                "vzorVopJson" to zadost.vzorVopJson?.takeIf { it.isNotBlank() && it.length <= 120_000 },
+                "podpisPronajimateleBase64" to zadost.podpisPronajimateleBase64?.takeIf { it.isNotBlank() && it.length <= 250_000 },
+                "podepsalZaPronajimatele" to zadost.podepsalZaPronajimatele?.trim()?.takeIf { it.isNotBlank() }?.take(120),
+                "stav" to "ceka",
+                "souhlasVop" to false,
+                "platnostDoMs" to zadost.platnostDoMs.coerceAtLeast(System.currentTimeMillis() + 60_000L),
+                "createdAt" to FieldValue.serverTimestamp(),
+                "updatedAt" to FieldValue.serverTimestamp()
+            )
+            val payload = raw.filterValues { it != null }.mapValues { it.value!! }
+            awaitWriteWithOfflineFallback(db.collection("podpisove_zadosti").document(cleanToken).set(payload))
+            FirebaseManager.updateFirestoreStatus(true, null)
+            runCatching {
+                withTimeoutOrNull(4_000L) {
+                    zaznamenejUdalost(
+                        "Online podpis",
+                        "Vytvořen podpisový odkaz ke smlouvě ${zadost.cisloSmlouvy} (${zadost.najemceJmeno})",
+                        uzivatel
+                    )
+                }
+            }
+            Result.success(cleanToken)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun markPodpisovaZadostZpracovana(token: String): Result<Unit> {
+        val cleanToken = token.replace(Regex("[^a-zA-Z0-9]"), "")
+        if (cleanToken.length !in 24..64) return Result.success(Unit)
+        val path = "podpisove_zadosti/$cleanToken"
+        return try {
+            requireUserId()
+            awaitWriteWithOfflineFallback(
+                db.collection("podpisove_zadosti").document(cleanToken).update(
+                    mapOf(
+                        "stav" to "zpracovano",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun cancelPodpisovaZadost(token: String): Result<Unit> {
+        val cleanToken = token.replace(Regex("[^a-zA-Z0-9]"), "")
+        if (cleanToken.length !in 24..64) return Result.success(Unit)
+        val path = "podpisove_zadosti/$cleanToken"
+        return try {
+            requireUserId()
+            awaitWriteWithOfflineFallback(
+                db.collection("podpisove_zadosti").document(cleanToken).update(
+                    mapOf(
+                        "stav" to "zruseno",
+                        "updatedAt" to FieldValue.serverTimestamp()
+                    )
+                )
+            )
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.WRITE, path)
             Result.failure(e)
         }
     }
@@ -2497,6 +2646,11 @@ class MiniskladyRepository(
             attachVop = safeBool(data, "attachVop", false),
             podepsano = safeBool(data, "podepsano", false),
             podpisBase64 = safeNullableStr(data, "podpisBase64"),
+            podpisPronajimateleBase64 = safeNullableStr(data, "podpisPronajimateleBase64"),
+            podepsalZaPronajimatele = safeNullableStr(data, "podepsalZaPronajimatele"),
+            souhlasVop = safeBool(data, "souhlasVop", false),
+            podpisToken = safeNullableStr(data, "podpisToken"),
+            podpisStav = safeNullableStr(data, "podpisStav"),
             stav = safeStr(data, "stav", "Uložena"),
             poznamka = safeNullableStr(data, "poznamka"),
             vzorSmlouvyJson = safeNullableStr(data, "vzorSmlouvyJson"),
@@ -2508,6 +2662,42 @@ class MiniskladyRepository(
             podepsanoKdy = safeNullableStr(data, "podepsanoKdy"),
             historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
             datumVytvoreni = safeLong(data, "datumVytvoreni", System.currentTimeMillis())
+        )
+    }
+
+    private fun parsePodpisovaZadostFromDoc(doc: DocumentSnapshot): PodpisovaZadost {
+        val data = doc.data ?: emptyMap()
+        return PodpisovaZadost(
+            id = doc.id,
+            ownerId = safeStr(data, "ownerId"),
+            smlouvaId = safeNullableStr(data, "smlouvaId"),
+            zakazkaId = safeNullableStr(data, "zakazkaId"),
+            cisloSmlouvy = safeStr(data, "cisloSmlouvy"),
+            kojeOznaceni = safeStr(data, "kojeOznaceni"),
+            kojeTyp = safeStr(data, "kojeTyp"),
+            najemceJmeno = safeStr(data, "najemceJmeno"),
+            najemceAdresa = safeNullableStr(data, "najemceAdresa"),
+            najemceIco = safeNullableStr(data, "najemceIco"),
+            najemceTelefon = safeNullableStr(data, "najemceTelefon"),
+            najemceEmail = safeNullableStr(data, "najemceEmail"),
+            cipCislo = safeNullableStr(data, "cipCislo"),
+            cipPocetKs = safeNullableStr(data, "cipPocetKs"),
+            dobaNajmu = safeStr(data, "dobaNajmu"),
+            cenaNajmu = safeStr(data, "cenaNajmu"),
+            kauce = safeStr(data, "kauce", "5.000,- Kč"),
+            datumPodpisu = safeStr(data, "datumPodpisu"),
+            attachVop = safeBool(data, "attachVop", true),
+            includeLetterhead = safeBool(data, "includeLetterhead", true),
+            vzorSmlouvyJson = safeNullableStr(data, "vzorSmlouvyJson"),
+            vzorVopJson = safeNullableStr(data, "vzorVopJson"),
+            podpisPronajimateleBase64 = safeNullableStr(data, "podpisPronajimateleBase64"),
+            podepsalZaPronajimatele = safeNullableStr(data, "podepsalZaPronajimatele"),
+            stav = safeStr(data, "stav", "ceka"),
+            souhlasVop = safeBool(data, "souhlasVop", false),
+            podpisNajemceBase64 = safeNullableStr(data, "podpisNajemceBase64"),
+            podepsalJmeno = safeNullableStr(data, "podepsalJmeno"),
+            podepsanoKdy = safeNullableStr(data, "podepsanoKdy"),
+            platnostDoMs = safeLong(data, "platnostDoMs", System.currentTimeMillis())
         )
     }
 

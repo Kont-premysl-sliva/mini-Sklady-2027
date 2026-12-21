@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MarkEmailRead
 import androidx.compose.material.icons.filled.Save
@@ -78,6 +79,7 @@ import com.example.data.STAV_ZAKAZKY_NOVA
 import com.example.data.STAV_ZAKAZKY_UKONCENA
 import com.example.data.Zakazka
 import com.example.data.ZakazkaPolozka
+import com.example.utils.OnlineSigningHelper
 import com.example.utils.PdfGenerator
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -97,6 +99,8 @@ fun ZakazkaDetailScreen(
     val rezervaceList by viewModel.vsechnyRezervace.collectAsStateWithLifecycle()
     val contractTemplate by viewModel.contractTemplate.collectAsStateWithLifecycle()
     val vopTemplate by viewModel.vopTemplate.collectAsStateWithLifecycle()
+    val podpisyPronajimatele by viewModel.podpisyPronajimatele.collectAsStateWithLifecycle()
+    val savedContracts by viewModel.ulozeneSmlouvy.collectAsStateWithLifecycle()
 
     var initialized by remember(zakazkaId, initialKojeId, initialRezervaceId) { mutableStateOf(false) }
     var draft by remember { mutableStateOf(Zakazka()) }
@@ -106,6 +110,9 @@ fun ZakazkaDetailScreen(
     var showBillingDialog by remember { mutableStateOf(false) }
     var showConfirmSignatureDialog by remember { mutableStateOf(false) }
     var showDigitalSignaturePad by remember { mutableStateOf(false) }
+    var showOnlineSigningDialog by remember { mutableStateOf(false) }
+    var showLandlordManager by remember { mutableStateOf(false) }
+    var isCreatingOnlineLink by remember { mutableStateOf(false) }
     var promoteOnDigitalSign by remember { mutableStateOf(true) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showVyklizeniSection by rememberSaveable(zakazkaId) { mutableStateOf(false) }
@@ -127,6 +134,28 @@ fun ZakazkaDetailScreen(
                 val initRez = initialRezervaceId?.let { rid -> rezervaceList.firstOrNull { it.id == rid } }
                 draft = Zakazka.fromKojeAndRezervace(zakazkyList, initKoje, initRez)
                 initialized = true
+            }
+        } else if (draft.id.isNotBlank()) {
+            val remote = zakazkyList.firstOrNull { it.id == draft.id }
+            if (remote != null && (
+                    remote.smlouvaPodepsana != draft.smlouvaPodepsana ||
+                    remote.smlouvaPodepsanaKdy != draft.smlouvaPodepsanaKdy ||
+                    remote.smlouvaId != draft.smlouvaId ||
+                    remote.smlouvaCislo != draft.smlouvaCislo
+                )
+            ) {
+                draft = draft.copy(
+                    smlouvaId = remote.smlouvaId ?: draft.smlouvaId,
+                    smlouvaCislo = remote.smlouvaCislo ?: draft.smlouvaCislo,
+                    smlouvaOdeslana = remote.smlouvaOdeslana || draft.smlouvaOdeslana,
+                    smlouvaOdeslanaKdy = remote.smlouvaOdeslanaKdy ?: draft.smlouvaOdeslanaKdy,
+                    smlouvaOdeslanaKanal = remote.smlouvaOdeslanaKanal ?: draft.smlouvaOdeslanaKanal,
+                    smlouvaOdeslanaKam = remote.smlouvaOdeslanaKam ?: draft.smlouvaOdeslanaKam,
+                    smlouvaPodepsana = remote.smlouvaPodepsana,
+                    smlouvaPodepsanaKdy = remote.smlouvaPodepsanaKdy ?: draft.smlouvaPodepsanaKdy,
+                    stav = if (remote.smlouvaPodepsana && !draft.smlouvaPodepsana) remote.stav else draft.stav,
+                    historieOdeslani = if (remote.historieOdeslani.size > draft.historieOdeslani.size) remote.historieOdeslani else draft.historieOdeslani
+                )
             }
         }
     }
@@ -162,7 +191,7 @@ fun ZakazkaDetailScreen(
             zakazka = draft.copy(cisloZakazky = draft.cisloZakazky.ifBlank { Zakazka.nextOrderNumber(zakazkyList) }),
             dispatchChannel = if (channelLabel.isNotBlank()) channelLabel else null,
             dispatchRecipient = recipient
-        ) { ok, updatedZak, _, err ->
+        ) { ok, updatedZak, savedSml, err ->
             if (ok && updatedZak != null) {
                 draft = updatedZak
                 Toast.makeText(
@@ -176,10 +205,18 @@ fun ZakazkaDetailScreen(
             val target = updatedZak ?: draft
             val matchedKoje = target.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
                 ?: target.polozky.firstOrNull()?.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
+            val linkedSml = savedSml ?: target.smlouvaId?.let { sid -> savedContracts.firstOrNull { it.id == sid } }
+            val activeSigner = podpisyPronajimatele.activeSigner()
             PdfGenerator.generateRentalContractPdf(
                 context = context,
                 data = target.toRentalContractData(matchedKoje),
-                signatureBitmap = null,
+                signatureBitmap = PdfGenerator.base64ToBitmap(linkedSml?.podpisBase64),
+                landlordSignatureBitmap = PdfGenerator.base64ToBitmap(
+                    linkedSml?.podpisPronajimateleBase64 ?: activeSigner?.podpisBase64
+                ),
+                landlordSignerName = linkedSml?.podepsalZaPronajimatele.orEmpty().ifBlank { activeSigner?.displayLabel.orEmpty() },
+                vopAccepted = linkedSml?.souhlasVop == true,
+                signedTimestamp = linkedSml?.podepsanoKdy.orEmpty().ifBlank { target.smlouvaPodepsanaKdy.orEmpty() },
                 includeLetterhead = target.includeLetterhead,
                 attachVop = target.vopPrilozeny,
                 contractTemplate = contractTemplate,
@@ -258,15 +295,156 @@ fun ZakazkaDetailScreen(
         )
     }
 
+    if (showLandlordManager) {
+        LandlordSignatureManagerDialog(
+            catalog = podpisyPronajimatele,
+            onDismiss = { showLandlordManager = false },
+            onSaveSigner = { signerId, jmeno, role, bitmap ->
+                viewModel.saveLandlordSignerProfile(signerId, jmeno, role, bitmap) { ok, err ->
+                    if (ok) {
+                        Toast.makeText(context, "Podpis pronajímatele ($jmeno) uložen", Toast.LENGTH_SHORT).show()
+                        showLandlordManager = false
+                    } else {
+                        Toast.makeText(context, "Chyba uložení podpisu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+        )
+    }
+
+    if (showOnlineSigningDialog) {
+        val matchedKoje = draft.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
+            ?: draft.polozky.firstOrNull()?.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
+        val contractData = draft.toRentalContractData(matchedKoje)
+        val targetPhone = draft.zakaznikTelefon.ifBlank { draft.kontakt }
+        val targetEmail = draft.zakaznikEmail.ifBlank { draft.zakaznikEmailFaktura }
+        val preparedZak = draft.copy(
+            cisloZakazky = draft.cisloZakazky.ifBlank { Zakazka.nextOrderNumber(zakazkyList) },
+            zakaznikJmeno = draft.zakaznikJmeno.trim().ifBlank { "Nový zákazník" }
+        )
+        OnlineSigningDispatchDialog(
+            customerName = contractData.najemceJmeno,
+            kojeLabel = contractData.oznaceniKontejneru,
+            priceLabel = contractData.cenaNajmu,
+            phone = targetPhone,
+            email = targetEmail,
+            catalog = podpisyPronajimatele,
+            isSending = isCreatingOnlineLink,
+            onSelectSigner = { viewModel.selectLandlordSigner(it) },
+            onOpenLandlordManager = { showLandlordManager = true },
+            onSendWhatsApp = { activeSigner ->
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = contractData,
+                    koje = matchedKoje,
+                    rezervace = draft.rezervaceId?.let { rid -> rezervaceList.firstOrNull { it.id == rid } },
+                    zakazka = preparedZak,
+                    includeLetterhead = preparedZak.includeLetterhead,
+                    attachVop = true,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (WhatsApp)",
+                    recipientLabel = targetPhone.ifBlank { contractData.najemceJmeno }
+                ) { ok, url, updatedZak, savedSml, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (updatedZak != null) draft = updatedZak
+                        val msg = OnlineSigningHelper.buildSigningMessage(
+                            customerName = contractData.najemceJmeno,
+                            contractNo = savedSml?.cisloSmlouvy.orEmpty().ifBlank { "zakázka č. ${preparedZak.cisloZakazky}" },
+                            kojeLabel = contractData.oznaceniKontejneru,
+                            signingUrl = url
+                        )
+                        OnlineSigningHelper.sendLinkViaWhatsApp(context, targetPhone, msg)
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onSendEmail = { activeSigner ->
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = contractData,
+                    koje = matchedKoje,
+                    rezervace = draft.rezervaceId?.let { rid -> rezervaceList.firstOrNull { it.id == rid } },
+                    zakazka = preparedZak,
+                    includeLetterhead = preparedZak.includeLetterhead,
+                    attachVop = true,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (E-mail)",
+                    recipientLabel = targetEmail.ifBlank { contractData.najemceJmeno }
+                ) { ok, url, updatedZak, savedSml, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (updatedZak != null) draft = updatedZak
+                        val cNo = savedSml?.cisloSmlouvy.orEmpty().ifBlank { "zakázka č. ${preparedZak.cisloZakazky}" }
+                        val msg = OnlineSigningHelper.buildSigningMessage(
+                            customerName = contractData.najemceJmeno,
+                            contractNo = cNo,
+                            kojeLabel = contractData.oznaceniKontejneru,
+                            signingUrl = url
+                        )
+                        OnlineSigningHelper.sendLinkViaEmail(
+                            context = context,
+                            email = targetEmail,
+                            subject = "Nájemní smlouva MiniSklady k podpisu – $cNo",
+                            body = msg
+                        )
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onCopyLink = { activeSigner ->
+                isCreatingOnlineLink = true
+                viewModel.createOnlineSigningRequest(
+                    data = contractData,
+                    koje = matchedKoje,
+                    rezervace = draft.rezervaceId?.let { rid -> rezervaceList.firstOrNull { it.id == rid } },
+                    zakazka = preparedZak,
+                    includeLetterhead = preparedZak.includeLetterhead,
+                    attachVop = true,
+                    landlordSigner = activeSigner,
+                    channelLabel = "Online podpis (Odkaz)",
+                    recipientLabel = contractData.najemceJmeno
+                ) { ok, url, updatedZak, _, err ->
+                    isCreatingOnlineLink = false
+                    if (ok && !url.isNullOrBlank()) {
+                        showOnlineSigningDialog = false
+                        if (updatedZak != null) draft = updatedZak
+                        OnlineSigningHelper.copyToClipboard(context, "MiniSklady podpis", url)
+                    } else {
+                        Toast.makeText(context, "Chyba vytvoření odkazu: ${err ?: ""}", Toast.LENGTH_LONG).show()
+                    }
+                }
+            },
+            onDismiss = { showOnlineSigningDialog = false }
+        )
+    }
+
     if (showDigitalSignaturePad) {
+        val matchedKojePreview = draft.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
+            ?: draft.polozky.firstOrNull()?.kojeId?.let { kid -> kojeList.firstOrNull { it.id == kid } }
+        val previewData = draft.toRentalContractData(matchedKojePreview)
         SignatureDialog(
             telefon = draft.zakaznikTelefon.ifBlank { draft.kontakt },
+            tenantName = draft.zakaznikJmeno,
+            contractSummary = "Zakázka č. ${draft.cisloZakazky} • Kóje ${previewData.oznaceniKontejneru} • Cena: ${previewData.cenaNajmu}",
+            landlordCatalog = podpisyPronajimatele,
+            onSelectLandlordSigner = { viewModel.selectLandlordSigner(it) },
+            onOpenLandlordManager = { showLandlordManager = true },
             onDismiss = { showDigitalSignaturePad = false },
             onConfirm = { sigBitmap, _ ->
                 showDigitalSignaturePad = false
+                val activeSigner = podpisyPronajimatele.activeSigner()
+                val signedAt = Zakazka.nowShortDateTimeString()
                 viewModel.generateAndSaveContractForZakazka(
                     zakazka = draft,
                     signatureBitmap = sigBitmap,
+                    landlordSignatureBase64 = activeSigner?.podpisBase64,
+                    landlordSignerName = activeSigner?.displayLabel,
+                    souhlasVop = true,
                     markSigned = true,
                     promoteToAktualni = promoteOnDigitalSign
                 ) { ok, updatedZak, _, err ->
@@ -278,6 +456,10 @@ fun ZakazkaDetailScreen(
                             context = context,
                             data = updatedZak.toRentalContractData(matchedKoje),
                             signatureBitmap = sigBitmap,
+                            landlordSignatureBitmap = PdfGenerator.base64ToBitmap(activeSigner?.podpisBase64),
+                            landlordSignerName = activeSigner?.displayLabel.orEmpty(),
+                            vopAccepted = true,
+                            signedTimestamp = signedAt,
                             includeLetterhead = updatedZak.includeLetterhead,
                             attachVop = updatedZak.vopPrilozeny,
                             contractTemplate = contractTemplate,
@@ -416,6 +598,16 @@ fun ZakazkaDetailScreen(
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Kóje")
+                }
+                Button(
+                    onClick = { showOnlineSigningDialog = true },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF0F766E)),
+                    modifier = Modifier.defaultMinSize(minHeight = 48.dp).testTag("zakazka_action_online_sign"),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Icon(Icons.Default.Link, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Online podpis")
                 }
                 Button(
                     onClick = { dispatchContract("share", "") },

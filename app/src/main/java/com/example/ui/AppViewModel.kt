@@ -11,6 +11,7 @@ import com.example.data.ApkInstallResult
 import com.example.data.AresClient
 import com.example.data.AresSubject
 import com.example.data.AuthManager
+import com.example.data.DOC_ID_PODPISY_PRONAJIMATELE
 import com.example.data.DOC_ID_VZOR_SMLOUVY
 import com.example.data.DOC_ID_VZOR_VOP
 import com.example.data.DokumentSablona
@@ -22,6 +23,9 @@ import com.example.data.GitHubVersionInfo
 import com.example.data.Koje
 import com.example.data.MiniskladyRepository
 import com.example.data.OdeslaniZaznam
+import com.example.data.PodpisPronajimateleProfil
+import com.example.data.PodpisovaZadost
+import com.example.data.PodpisyPronajimateleCatalog
 import com.example.data.Rezervace
 import com.example.data.STAV_ZAKAZKY_AKTUALNI
 import com.example.data.Sklad
@@ -148,6 +152,8 @@ class AppViewModel(
         repository.vsechnyUlozeneSmlouvy.toSafeListState("smlouvy")
     val vsechnyZakazky: StateFlow<List<Zakazka>> =
         repository.vsechnyZakazky.toSafeListState("zakazky", repository.loadCachedZakazky())
+    val podpisoveZadosti: StateFlow<List<PodpisovaZadost>> =
+        repository.vsechnyPodpisoveZadosti.toSafeListState("podpisove_zadosti")
 
     val contractTemplate: StateFlow<EditableContractTemplate> = vsechnyDokumenty
         .map { docs ->
@@ -163,11 +169,20 @@ class AppViewModel(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, EditableVopTemplate.default())
 
+    val podpisyPronajimatele: StateFlow<PodpisyPronajimateleCatalog> = vsechnyDokumenty
+        .map { docs ->
+            val doc = docs.firstOrNull { it.id == DOC_ID_PODPISY_PRONAJIMATELE || it.typ == DOC_ID_PODPISY_PRONAJIMATELE }
+            PodpisyPronajimateleCatalog.fromJson(doc?.obsahJson)
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, PodpisyPronajimateleCatalog.default())
+
     private val _isLoading = MutableStateFlow(false)
     val isLoading: StateFlow<Boolean> = _isLoading
 
     private val _githubUpdateState = MutableStateFlow(GitHubUpdateUiState())
     val githubUpdateState: StateFlow<GitHubUpdateUiState> = _githubUpdateState
+
+    private val processingSignedTokens = mutableSetOf<String>()
 
     val aktualniUzivatel: String
         get() = currentUser.value?.displayName?.takeIf { it.isNotBlank() }
@@ -188,7 +203,57 @@ class AppViewModel(
                     repository.forceRefreshAllAgendas()
                 }
             }
+            // Real-time auto-sync of remotely signed customer contracts into smlouvy & zakazky
+            viewModelScope.launch {
+                podpisoveZadosti.collect { requests ->
+                    requests.filter { it.stav == "podepsano" && !it.podpisNajemceBase64.isNullOrBlank() }
+                        .forEach { req ->
+                            if (processingSignedTokens.add(req.id)) {
+                                syncSignedRequestIntoApp(req)
+                            }
+                        }
+                }
+            }
             forceRefreshAllAgendas(silent = true)
+        }
+    }
+
+    private suspend fun syncSignedRequestIntoApp(req: PodpisovaZadost) {
+        try {
+            val signedAt = req.podepsanoKdy?.takeIf { it.isNotBlank() } ?: Zakazka.nowShortDateTimeString()
+            val matchedSml = req.smlouvaId?.let { sid -> ulozeneSmlouvy.value.firstOrNull { it.id == sid } }
+                ?: ulozeneSmlouvy.value.firstOrNull { it.podpisToken == req.id }
+                ?: ulozeneSmlouvy.value.firstOrNull { it.cisloSmlouvy.equals(req.cisloSmlouvy, ignoreCase = true) }
+
+            if (matchedSml != null) {
+                val updatedSml = matchedSml.copy(
+                    podepsano = true,
+                    podpisBase64 = req.podpisNajemceBase64,
+                    podpisPronajimateleBase64 = req.podpisPronajimateleBase64 ?: matchedSml.podpisPronajimateleBase64,
+                    podepsalZaPronajimatele = req.podepsalZaPronajimatele ?: matchedSml.podepsalZaPronajimatele,
+                    souhlasVop = req.souhlasVop,
+                    podpisToken = req.id,
+                    podpisStav = "podepsano",
+                    stav = "Podepsána",
+                    podepsanoKdy = signedAt
+                )
+                repository.saveUlozenaSmlouva(updatedSml, "Online podpis (${req.najemceJmeno})")
+            }
+
+            val matchedZak = req.zakazkaId?.let { zid -> vsechnyZakazky.value.firstOrNull { it.id == zid } }
+                ?: matchedSml?.zakazkaId?.let { zid -> vsechnyZakazky.value.firstOrNull { it.id == zid } }
+            if (matchedZak != null) {
+                val updatedZak = matchedZak.copy(
+                    smlouvaPodepsana = true,
+                    smlouvaPodepsanaKdy = signedAt,
+                    smlouvaOdeslana = true
+                )
+                repository.saveZakazka(updatedZak, "Online podpis (${req.najemceJmeno})")
+            }
+
+            repository.markPodpisovaZadostZpracovana(req.id)
+        } catch (_: Exception) {
+            processingSignedTokens.remove(req.id)
         }
     }
 
@@ -417,6 +482,59 @@ class AppViewModel(
         onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
     }
 
+    fun saveLandlordSignaturesCatalog(
+        catalog: PodpisyPronajimateleCatalog,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = repository.saveDokumentSablona(
+            docId = DOC_ID_PODPISY_PRONAJIMATELE,
+            nazev = "Uložené podpisy pronajímatele",
+            obsahJson = catalog.toJson(),
+            upraveno = true,
+            uzivatel = aktualniUzivatel
+        )
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun selectLandlordSigner(signerId: String) {
+        val current = podpisyPronajimatele.value
+        if (current.selectedSignerId == signerId) return
+        saveLandlordSignaturesCatalog(current.copy(selectedSignerId = signerId))
+    }
+
+    fun saveLandlordSignerProfile(
+        signerId: String,
+        jmeno: String,
+        role: String,
+        signatureBitmap: android.graphics.Bitmap?,
+        keepExistingSignatureIfNull: Boolean = true,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) {
+        val current = podpisyPronajimatele.value
+        val existing = current.signers.firstOrNull { it.id == signerId }
+        val newBase64 = when {
+            signatureBitmap != null -> PdfGenerator.bitmapToBase64Png(signatureBitmap).orEmpty()
+            keepExistingSignatureIfNull -> existing?.podpisBase64.orEmpty()
+            else -> ""
+        }
+        val cleanId = signerId.trim().ifBlank { "signer_${System.currentTimeMillis()}" }
+        val updatedProfile = PodpisPronajimateleProfil(
+            id = cleanId,
+            jmeno = jmeno.trim().ifBlank { existing?.jmeno ?: "Pronajímatel" },
+            role = role.trim(),
+            podpisBase64 = newBase64
+        )
+        val nextList = if (current.signers.any { it.id == cleanId }) {
+            current.signers.map { if (it.id == cleanId) updatedProfile else it }
+        } else {
+            current.signers + updatedProfile
+        }
+        saveLandlordSignaturesCatalog(
+            catalog = current.copy(selectedSignerId = cleanId, signers = nextList),
+            onResult = onResult
+        )
+    }
+
     fun saveContractSnapshotFromData(
         data: RentalContractData,
         koje: Koje?,
@@ -424,6 +542,11 @@ class AppViewModel(
         includeLetterhead: Boolean,
         attachVop: Boolean,
         signatureBitmap: android.graphics.Bitmap? = null,
+        landlordSignatureBase64: String? = null,
+        landlordSignerName: String? = null,
+        souhlasVop: Boolean = false,
+        podpisToken: String? = null,
+        podpisStav: String? = null,
         stav: String = if (signatureBitmap != null) "Podepsána" else "Uložena",
         poznamka: String = "",
         existingId: String = "",
@@ -439,6 +562,13 @@ class AppViewModel(
         }
         val cTpl = contractTemplate.value
         val vTpl = vopTemplate.value
+        val activeSigner = podpisyPronajimatele.value.activeSigner()
+        val resolvedLandlordSig = landlordSignatureBase64?.takeIf { it.isNotBlank() }
+            ?: existingDoc?.podpisPronajimateleBase64?.takeIf { it.isNotBlank() }
+            ?: activeSigner?.podpisBase64?.takeIf { it.isNotBlank() }
+        val resolvedLandlordName = landlordSignerName?.takeIf { it.isNotBlank() }
+            ?: existingDoc?.podepsalZaPronajimatele?.takeIf { it.isNotBlank() }
+            ?: activeSigner?.displayLabel?.takeIf { it.isNotBlank() }
         val signedNow = signatureBitmap != null || existingDoc?.podepsano == true || stav.equals("Podepsána", ignoreCase = true)
         val record = UlozenaSmlouva(
             id = existingId,
@@ -464,6 +594,11 @@ class AppViewModel(
             attachVop = attachVop,
             podepsano = signedNow,
             podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap) ?: existingDoc?.podpisBase64,
+            podpisPronajimateleBase64 = resolvedLandlordSig,
+            podepsalZaPronajimatele = resolvedLandlordName,
+            souhlasVop = souhlasVop || existingDoc?.souhlasVop == true,
+            podpisToken = podpisToken ?: existingDoc?.podpisToken,
+            podpisStav = podpisStav ?: if (signedNow) "podepsano" else existingDoc?.podpisStav,
             stav = stav,
             poznamka = poznamka.trim().takeIf { it.isNotBlank() },
             vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else existingDoc?.vzorSmlouvyJson,
@@ -477,6 +612,159 @@ class AppViewModel(
         )
         val res = repository.saveUlozenaSmlouva(record, aktualniUzivatel)
         onResult(res.isSuccess, res.getOrNull() ?: res.exceptionOrNull()?.localizedMessage)
+    }
+
+    fun createOnlineSigningRequest(
+        data: RentalContractData,
+        koje: Koje?,
+        rezervace: Rezervace?,
+        zakazka: Zakazka? = null,
+        includeLetterhead: Boolean = true,
+        attachVop: Boolean = true,
+        existingContractId: String = "",
+        existingContractCislo: String = "",
+        poznamka: String = "",
+        landlordSigner: PodpisPronajimateleProfil? = podpisyPronajimatele.value.activeSigner(),
+        channelLabel: String = "Online podpis",
+        recipientLabel: String = "",
+        onResult: (Boolean, String?, Zakazka?, UlozenaSmlouva?, String?) -> Unit
+    ) = viewModelScope.launch {
+        val now = System.currentTimeMillis()
+        val nowShort = Zakazka.nowShortDateTimeString(now)
+        val token = com.example.utils.OnlineSigningHelper.generateSecureToken(32)
+        val signingUrl = com.example.utils.OnlineSigningHelper.buildSigningUrl(token)
+
+        val existingDoc = existingContractId.takeIf { it.isNotBlank() }?.let { id -> ulozeneSmlouvy.value.firstOrNull { it.id == id } }
+            ?: zakazka?.smlouvaId?.let { id -> ulozeneSmlouvy.value.firstOrNull { it.id == id } }
+        val contractNo = existingContractCislo.trim().ifBlank {
+            zakazka?.smlouvaCislo?.takeIf { it.isNotBlank() }
+                ?: existingDoc?.cisloSmlouvy?.takeIf { it.isNotBlank() }
+                ?: if (zakazka != null && zakazka.cisloZakazky.isNotBlank()) "SML-${zakazka.cisloZakazky}"
+                else UlozenaSmlouva.generateContractNumber(koje?.kod.orEmpty().ifBlank { data.oznaceniKontejneru }, now)
+        }
+
+        // Ensure zakazka has a stable ID if provided
+        var stableZak = zakazka
+        if (zakazka != null && zakazka.id.isBlank()) {
+            val zRes = repository.saveZakazka(zakazka, aktualniUzivatel)
+            val zid = zRes.getOrNull()
+            if (zid == null) {
+                onResult(false, null, null, null, zRes.exceptionOrNull()?.localizedMessage)
+                return@launch
+            }
+            stableZak = zakazka.copy(id = zid)
+        }
+
+        val cTpl = contractTemplate.value
+        val vTpl = vopTemplate.value
+        val dispatchEntry = OdeslaniZaznam(
+            datumCas = nowShort,
+            kanal = channelLabel,
+            prijemce = recipientLabel.ifBlank { data.najemceTelefon.ifBlank { data.najemceEmail.ifBlank { data.najemceJmeno } } },
+            prilozenyVop = attachVop,
+            poznamka = "Odeslán odkaz k online podpisu"
+        )
+        val nextSmlHistory = listOf(dispatchEntry) + (existingDoc?.historieOdeslani ?: emptyList())
+        val landlordSig = landlordSigner?.podpisBase64?.takeIf { it.isNotBlank() } ?: existingDoc?.podpisPronajimateleBase64
+        val landlordName = landlordSigner?.displayLabel?.takeIf { it.isNotBlank() } ?: existingDoc?.podepsalZaPronajimatele
+
+        val contractRecord = UlozenaSmlouva(
+            id = existingDoc?.id ?: existingContractId,
+            cisloSmlouvy = contractNo,
+            kojeId = koje?.id?.takeIf { it.isNotBlank() } ?: stableZak?.kojeId ?: existingDoc?.kojeId,
+            kojeOznaceni = data.oznaceniKontejneru.ifBlank { koje?.znaceni.orEmpty() },
+            kojeTyp = data.velikostKontejneru.ifBlank { koje?.typ.orEmpty() },
+            rezervaceId = rezervace?.id?.takeIf { it.isNotBlank() } ?: stableZak?.rezervaceId ?: existingDoc?.rezervaceId,
+            zakazkaId = stableZak?.id?.takeIf { it.isNotBlank() } ?: existingDoc?.zakazkaId,
+            najemceJmeno = data.najemceJmeno.ifBlank { "Nájemce" },
+            najemceAdresa = data.najemceAdresa.takeIf { it.isNotBlank() },
+            najemceIco = data.najemceIco.takeIf { it.isNotBlank() },
+            najemceTelefon = data.najemceTelefon.takeIf { it.isNotBlank() },
+            najemceEmail = data.najemceEmail.takeIf { it.isNotBlank() },
+            cipCislo = data.cipCislo.takeIf { it.isNotBlank() },
+            cipPocetKs = data.cipPocetKs.takeIf { it.isNotBlank() },
+            dobaNajmu = data.dobaNajmu,
+            cenaNajmu = data.cenaNajmu,
+            kauce = data.kauce,
+            datumPodpisu = data.datumPodpisu,
+            smsCode = existingDoc?.smsCode,
+            includeLetterhead = includeLetterhead,
+            attachVop = attachVop,
+            podepsano = existingDoc?.podepsano == true,
+            podpisBase64 = existingDoc?.podpisBase64,
+            podpisPronajimateleBase64 = landlordSig,
+            podepsalZaPronajimatele = landlordName,
+            souhlasVop = existingDoc?.souhlasVop == true,
+            podpisToken = token,
+            podpisStav = "ceka",
+            stav = if (existingDoc?.podepsano == true) "Podepsána" else "Čeká na podpis",
+            poznamka = poznamka.trim().takeIf { it.isNotBlank() } ?: existingDoc?.poznamka,
+            vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else existingDoc?.vzorSmlouvyJson,
+            vzorVopJson = if (vTpl.isCustomized()) vTpl.toJson() else existingDoc?.vzorVopJson,
+            odeslanoKdy = nowShort,
+            odeslanoKanal = channelLabel,
+            odeslanoKam = dispatchEntry.prijemce,
+            podepsanoKdy = existingDoc?.podepsanoKdy,
+            historieOdeslani = nextSmlHistory,
+            datumVytvoreni = existingDoc?.datumVytvoreni ?: now
+        )
+        val savedSmlRes = repository.saveUlozenaSmlouva(contractRecord, aktualniUzivatel)
+        val stableSmlId = savedSmlRes.getOrNull()
+        if (stableSmlId == null) {
+            onResult(false, null, null, null, savedSmlRes.exceptionOrNull()?.localizedMessage)
+            return@launch
+        }
+
+        val zadost = PodpisovaZadost(
+            id = token,
+            smlouvaId = stableSmlId,
+            zakazkaId = stableZak?.id?.takeIf { it.isNotBlank() } ?: existingDoc?.zakazkaId,
+            cisloSmlouvy = contractNo,
+            kojeOznaceni = contractRecord.kojeOznaceni,
+            kojeTyp = contractRecord.kojeTyp,
+            najemceJmeno = contractRecord.najemceJmeno,
+            najemceAdresa = contractRecord.najemceAdresa,
+            najemceIco = contractRecord.najemceIco,
+            najemceTelefon = contractRecord.najemceTelefon,
+            najemceEmail = contractRecord.najemceEmail,
+            cipCislo = contractRecord.cipCislo,
+            cipPocetKs = contractRecord.cipPocetKs,
+            dobaNajmu = contractRecord.dobaNajmu,
+            cenaNajmu = contractRecord.cenaNajmu,
+            kauce = contractRecord.kauce,
+            datumPodpisu = contractRecord.datumPodpisu,
+            attachVop = true,
+            includeLetterhead = includeLetterhead,
+            vzorSmlouvyJson = contractRecord.vzorSmlouvyJson,
+            vzorVopJson = contractRecord.vzorVopJson,
+            podpisPronajimateleBase64 = landlordSig,
+            podepsalZaPronajimatele = landlordName,
+            stav = "ceka",
+            souhlasVop = false,
+            platnostDoMs = now + 30L * 24L * 60L * 60L * 1000L
+        )
+        val reqRes = repository.createPodpisovaZadost(token, zadost, aktualniUzivatel)
+        if (reqRes.isFailure) {
+            onResult(false, null, stableZak, contractRecord.copy(id = stableSmlId), reqRes.exceptionOrNull()?.localizedMessage)
+            return@launch
+        }
+
+        var updatedZak: Zakazka? = stableZak
+        if (stableZak != null) {
+            val nextZak = stableZak.copy(
+                smlouvaId = stableSmlId,
+                smlouvaCislo = contractNo,
+                smlouvaOdeslana = true,
+                smlouvaOdeslanaKdy = nowShort,
+                smlouvaOdeslanaKanal = channelLabel,
+                smlouvaOdeslanaKam = dispatchEntry.prijemce,
+                historieOdeslani = listOf(dispatchEntry) + stableZak.historieOdeslani
+            )
+            repository.saveZakazka(nextZak, aktualniUzivatel)
+            updatedZak = nextZak
+        }
+
+        onResult(true, signingUrl, updatedZak, contractRecord.copy(id = stableSmlId), null)
     }
 
     fun deleteUlozenaSmlouva(
@@ -548,6 +836,9 @@ class AppViewModel(
     fun generateAndSaveContractForZakazka(
         zakazka: Zakazka,
         signatureBitmap: android.graphics.Bitmap? = null,
+        landlordSignatureBase64: String? = null,
+        landlordSignerName: String? = null,
+        souhlasVop: Boolean = false,
         dispatchChannel: String? = null,
         dispatchRecipient: String? = null,
         markSigned: Boolean = false,
@@ -596,6 +887,13 @@ class AppViewModel(
 
         val cTpl = contractTemplate.value
         val vTpl = vopTemplate.value
+        val activeSigner = podpisyPronajimatele.value.activeSigner()
+        val resolvedLandlordSig = landlordSignatureBase64?.takeIf { it.isNotBlank() }
+            ?: existingContract?.podpisPronajimateleBase64?.takeIf { it.isNotBlank() }
+            ?: activeSigner?.podpisBase64?.takeIf { it.isNotBlank() }
+        val resolvedLandlordName = landlordSignerName?.takeIf { it.isNotBlank() }
+            ?: existingContract?.podepsalZaPronajimatele?.takeIf { it.isNotBlank() }
+            ?: activeSigner?.displayLabel?.takeIf { it.isNotBlank() }
         val contractStav = when {
             isSigned -> "Podepsána"
             isSent -> "Odeslána"
@@ -625,6 +923,11 @@ class AppViewModel(
             attachVop = zakazka.vopPrilozeny,
             podepsano = isSigned,
             podpisBase64 = PdfGenerator.bitmapToBase64Png(signatureBitmap) ?: existingContract?.podpisBase64,
+            podpisPronajimateleBase64 = resolvedLandlordSig,
+            podepsalZaPronajimatele = resolvedLandlordName,
+            souhlasVop = souhlasVop || existingContract?.souhlasVop == true,
+            podpisToken = existingContract?.podpisToken,
+            podpisStav = if (isSigned) "podepsano" else existingContract?.podpisStav,
             stav = contractStav,
             poznamka = zakazka.poznamkaObjednavka.takeIf { it.isNotBlank() } ?: existingContract?.poznamka,
             vzorSmlouvyJson = if (cTpl.isCustomized()) cTpl.toJson() else existingContract?.vzorSmlouvyJson,

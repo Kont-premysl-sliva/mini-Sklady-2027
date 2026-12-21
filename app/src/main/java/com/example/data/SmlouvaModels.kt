@@ -17,6 +17,7 @@ import java.util.Locale
 
 const val DOC_ID_VZOR_SMLOUVY = "vzor_smlouvy"
 const val DOC_ID_VZOR_VOP = "vzor_vop"
+const val DOC_ID_PODPISY_PRONAJIMATELE = "podpisy_pronajimatele"
 
 @Keep
 @IgnoreExtraProperties
@@ -55,6 +56,11 @@ data class UlozenaSmlouva(
     val attachVop: Boolean = false,
     val podepsano: Boolean = false,
     val podpisBase64: String? = null,
+    val podpisPronajimateleBase64: String? = null,
+    val podepsalZaPronajimatele: String? = null,
+    val souhlasVop: Boolean = false,
+    val podpisToken: String? = null,
+    val podpisStav: String? = null,
     val stav: String = "Uložena",
     val poznamka: String? = null,
     val vzorSmlouvyJson: String? = null,
@@ -281,3 +287,117 @@ data class EditableVopTemplate(
         }
     }
 }
+
+data class PodpisPronajimateleProfil(
+    val id: String = "",
+    val jmeno: String = "",
+    val role: String = "",
+    val podpisBase64: String = ""
+) {
+    val hasSignature: Boolean get() = podpisBase64.startsWith("data:image/png;base64,") && podpisBase64.length > 64
+    val displayLabel: String get() = if (role.isNotBlank()) "$jmeno ($role)" else jmeno
+}
+
+data class PodpisyPronajimateleCatalog(
+    val selectedSignerId: String = "premysl",
+    val signers: List<PodpisPronajimateleProfil> = defaultSigners()
+) {
+    fun activeSigner(): PodpisPronajimateleProfil? =
+        signers.firstOrNull { it.id == selectedSignerId } ?: signers.firstOrNull()
+
+    fun toJson(): String {
+        val obj = JSONObject()
+        obj.put("selectedSignerId", selectedSignerId)
+        val arr = JSONArray()
+        signers.forEach { s ->
+            arr.put(JSONObject().apply {
+                put("id", s.id)
+                put("jmeno", s.jmeno)
+                put("role", s.role)
+                put("podpisBase64", s.podpisBase64)
+            })
+        }
+        obj.put("signers", arr)
+        return obj.toString()
+    }
+
+    companion object {
+        fun defaultSigners(): List<PodpisPronajimateleProfil> = listOf(
+            PodpisPronajimateleProfil(id = "premysl", jmeno = "Přemysl Slíva", role = "Jednatel", podpisBase64 = ""),
+            PodpisPronajimateleProfil(id = "vojta", jmeno = "Vojta", role = "Správce depa", podpisBase64 = "")
+        )
+
+        fun default(): PodpisyPronajimateleCatalog = PodpisyPronajimateleCatalog()
+
+        fun fromJson(json: String?): PodpisyPronajimateleCatalog {
+            if (json.isNullOrBlank()) return default()
+            return try {
+                val obj = JSONObject(json)
+                val selected = obj.optString("selectedSignerId", "premysl").ifBlank { "premysl" }
+                val arr = obj.optJSONArray("signers")
+                val parsed = mutableListOf<PodpisPronajimateleProfil>()
+                if (arr != null) {
+                    for (i in 0 until arr.length()) {
+                        val o = arr.optJSONObject(i) ?: continue
+                        val id = o.optString("id", "").trim()
+                        val jmeno = o.optString("jmeno", "").trim()
+                        if (id.isNotEmpty() && jmeno.isNotEmpty()) {
+                            parsed.add(
+                                PodpisPronajimateleProfil(
+                                    id = id,
+                                    jmeno = jmeno,
+                                    role = o.optString("role", "").trim(),
+                                    podpisBase64 = o.optString("podpisBase64", "").trim()
+                                )
+                            )
+                        }
+                    }
+                }
+                val finalSigners = if (parsed.isNotEmpty()) parsed else defaultSigners()
+                PodpisyPronajimateleCatalog(
+                    selectedSignerId = if (finalSigners.any { it.id == selected }) selected else finalSigners.first().id,
+                    signers = finalSigners
+                )
+            } catch (_: Exception) {
+                default()
+            }
+        }
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class PodpisovaZadost(
+    @DocumentId var id: String = "",
+    val ownerId: String = "",
+    val smlouvaId: String? = null,
+    val zakazkaId: String? = null,
+    val cisloSmlouvy: String = "",
+    val kojeOznaceni: String = "",
+    val kojeTyp: String = "",
+    val najemceJmeno: String = "",
+    val najemceAdresa: String? = null,
+    val najemceIco: String? = null,
+    val najemceTelefon: String? = null,
+    val najemceEmail: String? = null,
+    val cipCislo: String? = null,
+    val cipPocetKs: String? = null,
+    val dobaNajmu: String = "",
+    val cenaNajmu: String = "",
+    val kauce: String = "5.000,- Kč",
+    val datumPodpisu: String = "",
+    val attachVop: Boolean = true,
+    val includeLetterhead: Boolean = true,
+    val vzorSmlouvyJson: String? = null,
+    val vzorVopJson: String? = null,
+    val podpisPronajimateleBase64: String? = null,
+    val podepsalZaPronajimatele: String? = null,
+    val stav: String = "ceka",
+    val souhlasVop: Boolean = false,
+    val podpisNajemceBase64: String? = null,
+    val podepsalJmeno: String? = null,
+    val podepsanoKdy: String? = null,
+    val platnostDoMs: Long = System.currentTimeMillis() + 30L * 24L * 60L * 60L * 1000L,
+    @ServerTimestamp val createdAt: Timestamp? = null,
+    @ServerTimestamp val updatedAt: Timestamp? = null
+)

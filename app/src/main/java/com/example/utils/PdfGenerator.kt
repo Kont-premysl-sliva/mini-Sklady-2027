@@ -785,7 +785,11 @@ object PdfGenerator {
         recipientEmail: String = "",
         recipientPhone: String = "",
         emailSubject: String = "",
-        messageBody: String = ""
+        messageBody: String = "",
+        landlordSignatureBitmap: Bitmap? = null,
+        landlordSignerName: String = "",
+        vopAccepted: Boolean = false,
+        signedTimestamp: String = ""
     ) {
         val doc = PdfDocument()
         val metrics = computeLayoutMetrics(includeLetterhead)
@@ -993,18 +997,45 @@ object PdfGenerator {
             c2.drawBitmap(signatureBitmap, null, destRect, null)
         }
         c2.drawText("Nájemce: ………………………………………", MARGIN_X, sigLineY, bodyPaint)
-        if (data.smsCode.isNotBlank()) {
+        val notePaint = Paint(bodyPaint).apply { textSize = solved.smallFontSize; color = Color.DKGRAY }
+        val tenantNote = when {
+            data.smsCode.isNotBlank() -> "Elektronický podpis ověřen SMS kódem: ${data.smsCode}"
+            vopAccepted && signedTimestamp.isNotBlank() -> "Podpis + souhlas s VOP ($signedTimestamp)"
+            vopAccepted -> "Elektronický podpis + souhlas s VOP"
+            signedTimestamp.isNotBlank() -> "Podepsáno elektronicky: $signedTimestamp"
+            else -> ""
+        }
+        if (tenantNote.isNotBlank()) {
             c2.drawText(
-                "Elektronický podpis ověřen SMS kódem: ${data.smsCode}",
-                MARGIN_X + 44f,
+                fitSingleLine(tenantNote, 260f, notePaint),
+                MARGIN_X,
                 sigLineY + 12f,
-                Paint(bodyPaint).apply { textSize = solved.smallFontSize; color = Color.DKGRAY }
+                notePaint
             )
         }
 
         val landlordTitle = contractTemplate.landlordLines.firstOrNull()?.takeIf { it.isNotBlank() } ?: "mini SKLADY, s.r.o."
+        if (landlordSignatureBitmap != null) {
+            val landlordRect = Rect(
+                (sigRightX + 68f).toInt(),
+                (sigSectionTop + 6f).toInt(),
+                (sigRightX + 220f).toInt(),
+                (sigLineY - 2f).toInt()
+            )
+            c2.drawBitmap(landlordSignatureBitmap, null, landlordRect, null)
+        }
         c2.drawText("Pronajímatel: ………………………………", sigRightX, sigLineY, bodyPaint)
-        c2.drawText(landlordTitle, sigRightX + 68f, sigLineY + 12f, bodyPaint)
+        val landlordSubline = if (landlordSignerName.isNotBlank()) {
+            "$landlordTitle ($landlordSignerName)"
+        } else {
+            landlordTitle
+        }
+        c2.drawText(
+            fitSingleLine(landlordSubline, PAGE_WIDTH - MARGIN_X - sigRightX, bodyPaint),
+            sigRightX + 24f,
+            sigLineY + 12f,
+            bodyPaint
+        )
 
         doc.finishPage(page2)
 

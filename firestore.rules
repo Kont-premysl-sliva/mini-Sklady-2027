@@ -29,11 +29,22 @@ service cloud.firestore {
     }
 
     function isValidOptionalString(data, field, maxLen) {
-      return !(field in data) || data[field] == null || (data[field] is string && data[field].size() <= maxLen);
+      let v = data.get(field, '');
+      return v == null || (v is string && v.size() <= maxLen);
     }
 
     function isValidOptionalInt(data, field) {
-      return !(field in data) || data[field] == null || data[field] is int;
+      let v = data.get(field, 0);
+      return v == null || v is int;
+    }
+
+    function isValidOptionalBool(data, field) {
+      let v = data.get(field, false);
+      return v == null || v is bool;
+    }
+
+    function isValidSigningToken(token) {
+      return token is string && token.size() >= 24 && token.size() <= 64 && token.matches('^[a-zA-Z0-9]+$');
     }
 
     function isValidTimestamp(ts) {
@@ -59,7 +70,8 @@ service cloud.firestore {
     }
 
     function isValidOptionalBoundedInt(data, field, minVal, maxVal) {
-      return !(field in data) || data[field] == null || (data[field] is int && data[field] >= minVal && data[field] <= maxVal);
+      let v = data.get(field, null);
+      return v == null || (v is int && v >= minVal && v <= maxVal);
     }
 
     function isValidKoje(data) {
@@ -117,14 +129,15 @@ service cloud.firestore {
     function isValidDokumentSablona(data) {
       return data.typ is string && data.typ.size() >= 1 && data.typ.size() <= 50 &&
              data.nazev is string && data.nazev.size() >= 1 && data.nazev.size() <= 200 &&
-             data.obsahJson is string && data.obsahJson.size() >= 2 && data.obsahJson.size() <= 200000 &&
+             data.obsahJson is string && data.obsahJson.size() >= 2 && data.obsahJson.size() <= 500000 &&
              data.upraveno is bool &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
 
     function isValidOptionalList(data, field, maxSize) {
-      return !(field in data) || data[field] == null || (data[field] is list && data[field].size() <= maxSize);
+      let v = data.get(field, []);
+      return v == null || (v is list && v.size() <= maxSize);
     }
 
     function isValidUlozenaSmlouva(data) {
@@ -150,6 +163,11 @@ service cloud.firestore {
              data.attachVop is bool &&
              data.podepsano is bool &&
              isValidOptionalString(data, 'podpisBase64', 300000) &&
+             isValidOptionalString(data, 'podpisPronajimateleBase64', 300000) &&
+             isValidOptionalString(data, 'podepsalZaPronajimatele', 120) &&
+             isValidOptionalBool(data, 'souhlasVop') &&
+             isValidOptionalString(data, 'podpisToken', 80) &&
+             isValidOptionalString(data, 'podpisStav', 40) &&
              data.stav is string && data.stav.size() >= 1 && data.stav.size() <= 50 &&
              isValidOptionalString(data, 'poznamka', 2000) &&
              isValidOptionalString(data, 'vzorSmlouvyJson', 120000) &&
@@ -160,6 +178,40 @@ service cloud.firestore {
              isValidOptionalString(data, 'podepsanoKdy', 80) &&
              isValidOptionalList(data, 'historieOdeslani', 100) &&
              data.datumVytvoreni is int &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidPodpisovaZadost(data) {
+      return data.ownerId is string && data.ownerId.size() >= 1 && data.ownerId.size() <= 128 &&
+             isValidOptionalString(data, 'smlouvaId', 128) &&
+             isValidOptionalString(data, 'zakazkaId', 128) &&
+             data.cisloSmlouvy is string && data.cisloSmlouvy.size() >= 1 && data.cisloSmlouvy.size() <= 100 &&
+             data.kojeOznaceni is string && data.kojeOznaceni.size() <= 120 &&
+             data.kojeTyp is string && data.kojeTyp.size() <= 50 &&
+             data.najemceJmeno is string && data.najemceJmeno.size() >= 1 && data.najemceJmeno.size() <= 200 &&
+             isValidOptionalString(data, 'najemceAdresa', 300) &&
+             isValidOptionalString(data, 'najemceIco', 30) &&
+             isValidOptionalString(data, 'najemceTelefon', 100) &&
+             isValidOptionalString(data, 'najemceEmail', 200) &&
+             isValidOptionalString(data, 'cipCislo', 100) &&
+             isValidOptionalString(data, 'cipPocetKs', 50) &&
+             data.dobaNajmu is string && data.dobaNajmu.size() <= 200 &&
+             data.cenaNajmu is string && data.cenaNajmu.size() <= 200 &&
+             data.kauce is string && data.kauce.size() <= 100 &&
+             data.datumPodpisu is string && data.datumPodpisu.size() <= 50 &&
+             data.attachVop is bool &&
+             data.includeLetterhead is bool &&
+             isValidOptionalString(data, 'vzorSmlouvyJson', 120000) &&
+             isValidOptionalString(data, 'vzorVopJson', 120000) &&
+             isValidOptionalString(data, 'podpisPronajimateleBase64', 250000) &&
+             isValidOptionalString(data, 'podepsalZaPronajimatele', 120) &&
+             data.stav is string && data.stav in ['ceka', 'podepsano', 'zpracovano', 'zruseno'] &&
+             data.souhlasVop is bool &&
+             isValidOptionalString(data, 'podpisNajemceBase64', 250000) &&
+             isValidOptionalString(data, 'podepsalJmeno', 200) &&
+             isValidOptionalString(data, 'podepsanoKdy', 80) &&
+             data.platnostDoMs is int && data.platnostDoMs > 0 &&
              isValidTimestamp(data.createdAt) &&
              isValidTimestamp(data.updatedAt);
     }
@@ -303,14 +355,14 @@ service cloud.firestore {
         allow create: if isOwner(userId) &&
                          isValidId(smlouvaId) &&
                          incoming().keys().hasAll(['cisloSmlouvy', 'kojeOznaceni', 'kojeTyp', 'najemceJmeno', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'includeLetterhead', 'attachVop', 'podepsano', 'stav', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
-                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'podpisPronajimateleBase64', 'podepsalZaPronajimatele', 'souhlasVop', 'podpisToken', 'podpisStav', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          isValidUlozenaSmlouva(incoming());
         allow update: if isOwner(userId) &&
                          isValidId(smlouvaId) &&
-                         isValidUlozenaSmlouva(incoming()) &&
-                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'podpisPronajimateleBase64', 'podepsalZaPronajimatele', 'souhlasVop', 'podpisToken', 'podpisStav', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'createdAt', 'updatedAt']) &&
                          incoming().createdAt == existing().createdAt &&
-                         incoming().diff(existing()).affectedKeys().hasOnly(['cisloSmlouvy', 'kojeId', 'kojeOznaceni', 'kojeTyp', 'rezervaceId', 'zakazkaId', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'smsCode', 'includeLetterhead', 'attachVop', 'podepsano', 'podpisBase64', 'stav', 'poznamka', 'vzorSmlouvyJson', 'vzorVopJson', 'odeslanoKdy', 'odeslanoKanal', 'odeslanoKam', 'podepsanoKdy', 'historieOdeslani', 'datumVytvoreni', 'updatedAt']);
+                         !incoming().diff(existing()).affectedKeys().hasAny(['createdAt']) &&
+                         isValidUlozenaSmlouva(incoming());
         allow delete: if isOwner(userId) && isValidId(smlouvaId);
       }
 
@@ -342,6 +394,52 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(chunkId);
       }
+    }
+
+    // --- One-time token-gated remote contract signing requests ---
+    match /podpisove_zadosti/{tokenId} {
+      allow list: if isSignedIn() && resource.data.ownerId == request.auth.uid;
+
+      allow get: if isValidSigningToken(tokenId) && (
+        (isSignedIn() && resource.data.ownerId == request.auth.uid) ||
+        (resource.data.stav in ['ceka', 'podepsano', 'zpracovano'])
+      );
+
+      allow create: if isSignedIn() &&
+                       isValidSigningToken(tokenId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().stav == 'ceka' &&
+                       incoming().souhlasVop == false &&
+                       incoming().keys().hasAll(['ownerId', 'cisloSmlouvy', 'kojeOznaceni', 'kojeTyp', 'najemceJmeno', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'attachVop', 'includeLetterhead', 'stav', 'souhlasVop', 'platnostDoMs', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'smlouvaId', 'zakazkaId', 'cisloSmlouvy', 'kojeOznaceni', 'kojeTyp', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'attachVop', 'includeLetterhead', 'vzorSmlouvyJson', 'vzorVopJson', 'podpisPronajimateleBase64', 'podepsalZaPronajimatele', 'stav', 'souhlasVop', 'podpisNajemceBase64', 'podepsalJmeno', 'podepsanoKdy', 'platnostDoMs', 'createdAt', 'updatedAt']) &&
+                       isValidPodpisovaZadost(incoming());
+
+      allow update: if isValidSigningToken(tokenId) &&
+                       isValidPodpisovaZadost(incoming()) &&
+                       incoming().keys().hasOnly(['ownerId', 'smlouvaId', 'zakazkaId', 'cisloSmlouvy', 'kojeOznaceni', 'kojeTyp', 'najemceJmeno', 'najemceAdresa', 'najemceIco', 'najemceTelefon', 'najemceEmail', 'cipCislo', 'cipPocetKs', 'dobaNajmu', 'cenaNajmu', 'kauce', 'datumPodpisu', 'attachVop', 'includeLetterhead', 'vzorSmlouvyJson', 'vzorVopJson', 'podpisPronajimateleBase64', 'podepsalZaPronajimatele', 'stav', 'souhlasVop', 'podpisNajemceBase64', 'podepsalJmeno', 'podepsanoKdy', 'platnostDoMs', 'createdAt', 'updatedAt']) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt && (
+                         (
+                           isSignedIn() &&
+                           existing().ownerId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stav', 'smlouvaId', 'zakazkaId', 'podpisPronajimateleBase64', 'podepsalZaPronajimatele', 'platnostDoMs', 'updatedAt'])
+                         ) || (
+                           existing().stav == 'ceka' &&
+                           existing().platnostDoMs > request.time.toMillis() &&
+                           incoming().stav == 'podepsano' &&
+                           incoming().souhlasVop == true &&
+                           incoming().podpisNajemceBase64 is string &&
+                           incoming().podpisNajemceBase64.matches('^data:image/png;base64,[A-Za-z0-9+/=]+$') &&
+                           incoming().podpisNajemceBase64.size() >= 100 &&
+                           incoming().podpisNajemceBase64.size() <= 250000 &&
+                           incoming().podepsanoKdy is string &&
+                           incoming().podepsanoKdy.size() >= 4 &&
+                           incoming().podepsanoKdy.size() <= 80 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['stav', 'souhlasVop', 'podpisNajemceBase64', 'podepsalJmeno', 'podepsanoKdy', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidSigningToken(tokenId) && existing().ownerId == request.auth.uid;
     }
   }
 }

@@ -2990,6 +2990,7 @@ tbody tr:hover td { background: #f8e8ed; }
                 <button type="button" class="erp-btn erp-btn-gray" onclick="closeZakazkaDetail()">← Zpět na seznam</button>
                 <button type="button" class="erp-btn erp-btn-blue" onclick="saveActiveZakazka(true)">Uložit</button>
                 <button type="button" class="erp-btn erp-btn-blue" onclick="openZakazkaItemPrompt(-1)">Kóje / Položka</button>
+                <button type="button" class="erp-btn" style="background:#0f766e;color:#fff;" onclick="openOnlineSigningModal('zakazka')">Online podpis</button>
                 <button type="button" class="erp-btn erp-btn-purple" onclick="generateContractFromZakazka('print')">Generovat smlouvu</button>
                 <button type="button" class="erp-btn erp-btn-blue" onclick="generateContractFromZakazka('email')">E-mail</button>
                 <button type="button" class="erp-btn erp-btn-green" onclick="generateContractFromZakazka('whatsapp')">WhatsApp</button>
@@ -3320,6 +3321,8 @@ tbody tr:hover td { background: #f8e8ed; }
                         Připojit VOP při odesílání (+9 str.)
                     </label>
                     <button class="btn btn-out" id="smlouvaEditTplBtn" onclick="openContractTemplateEditor()">Upravit vzor smlouvy</button>
+                    <button class="btn btn-out" id="smlouvaLandlordSigBtn" onclick="openLandlordSignaturesModal()">Podpis pronajímatele</button>
+                    <button class="btn btn-p" style="background:#0f766e;border-color:#0d5f59;" id="smlouvaOnlineSignBtn" onclick="openOnlineSigningModal('smlouva')">Poslat k online podpisu</button>
                     <button class="btn btn-ok" id="smlouvaSaveBtn" onclick="saveCurrentContractSnapshot(true)">Uložit smlouvu</button>
                     <button class="btn btn-out" id="smlouvaSendEmailBtn" onclick="sendContractEmail(false)">E-mail</button>
                     <button class="btn btn-ok" style="background:#16a34a;border-color:#15803d;" id="smlouvaSendWaBtn" onclick="sendContractWhatsApp()">WhatsApp</button>
@@ -3346,6 +3349,15 @@ tbody tr:hover td { background: #f8e8ed; }
                         <input type="text" id="smlouvaKauce" value="5.000,- Kč" style="flex:1;" title="Kauce" oninput="updateContract()">
                         <input type="text" id="smlouvaDatum" value="" style="flex:1;" title="Datum V Ostravě dne" oninput="updateContract()">
                     </div>
+                </div>
+            </div>
+            <div class="form-row" style="align-items:flex-end;">
+                <div class="form-grp">
+                    <label>Za pronajímatele (mini SKLADY, s.r.o.) podepisuje</label>
+                    <select id="smlouvaLandlordSignerSel" onchange="onSelectLandlordSignerPc(this.value)"></select>
+                </div>
+                <div class="form-grp" style="display:flex;align-items:center;gap:8px;">
+                    <span id="smlouvaLandlordSigStatus" style="font-size:12px;color:var(--muted);"></span>
                 </div>
             </div>
         </div>
@@ -3469,11 +3481,15 @@ tbody tr:hover td { background: #f8e8ed; }
                             <button type="button" class="btn btn-out btn-sm no-print" style="margin-top:4px;" onclick="clearSig()">Vymazat podpis</button>
                         </div>
                         <div>Nájemce: …………………………………………….</div>
+                        <div id="cntTenantVopNote" style="font-size:9.5px;color:#15803d;margin-top:2px;"></div>
                     </div>
                     <div class="contract-sign-col">
-                        <div style="margin-bottom:44px;">V Ostravě dne: <span id="cntDatum2"></span></div>
+                        <div>V Ostravě dne: <span id="cntDatum2"></span></div>
+                        <div class="contract-sign-pad-wrap" style="min-height:54px;display:flex;align-items:center;">
+                            <img id="cntLandlordSigImg" class="hidden" alt="Podpis pronajímatele" style="max-width:210px;max-height:54px;object-fit:contain;">
+                        </div>
                         <div>Pronajímatel: ………………………………..……</div>
-                        <div style="padding-left:68px;">mini SKLADY, s.r.o.</div>
+                        <div id="cntLandlordSignerLine" style="padding-left:68px;">mini SKLADY, s.r.o.</div>
                     </div>
                 </div>
                 </div>
@@ -4084,6 +4100,76 @@ Poznámka: Možné prodloužení"></textarea>
                 <button type="button" class="btn btn-out" onclick="closeModal('modalEditVopTemplate')">Zrušit</button>
                 <button type="button" class="btn btn-p" onclick="saveVopTemplateFromModal()">Uložit VOP</button>
             </div>
+        </div>
+    </div>
+</div>
+
+<!-- LANDLORD SIGNATURES MANAGER MODAL -->
+<div class="modal-bg" id="modalLandlordSignatures" style="z-index:11500;">
+    <div class="modal" style="max-width:560px;">
+        <div class="m-head">
+            <h3>Podpisy pronajímatele (mini SKLADY, s.r.o.)</h3>
+            <button type="button" class="m-close" onclick="closeModal('modalLandlordSignatures')">&times;</button>
+        </div>
+        <div class="m-body">
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 10px;">Uložte si jednou podpis Přemysla, Vojty nebo dalšího správce. Synchronizuje se s Androidem a automaticky se vkládá do PDF i online podpisových odkazů.</p>
+            <div class="form-row">
+                <div class="form-grp">
+                    <label>Vybrat osobu</label>
+                    <select id="landlordMgrSelect" onchange="onLandlordMgrSelectChange()"></select>
+                </div>
+                <div class="form-grp" style="display:flex;align-items:flex-end;">
+                    <button type="button" class="btn btn-out btn-sm" onclick="startNewLandlordSigner()">+ Přidat další osobu</button>
+                </div>
+            </div>
+            <div class="form-row">
+                <div class="form-grp"><label>Jméno</label><input type="text" id="landlordMgrName" maxlength="80" placeholder="např. Přemysl Slíva"></div>
+                <div class="form-grp"><label>Funkce / role</label><input type="text" id="landlordMgrRole" maxlength="60" placeholder="např. Jednatel / Správce depa"></div>
+            </div>
+            <div id="landlordMgrPreviewWrap" class="hidden" style="margin-bottom:10px;">
+                <div style="font-size:12px;font-weight:700;color:#15803d;margin-bottom:4px;">Aktuálně uložený podpis:</div>
+                <div style="background:#fff;border:1px solid var(--border);border-radius:8px;padding:6px;text-align:center;">
+                    <img id="landlordMgrPreviewImg" alt="Náhled podpisu" style="max-width:260px;max-height:70px;object-fit:contain;">
+                </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                <label style="font-size:12.5px;font-weight:700;">Nakreslit podpis (myší / perem / prstem):</label>
+                <button type="button" class="btn btn-out btn-sm" onclick="clearLandlordMgrPad()">Vymazat</button>
+            </div>
+            <canvas id="landlordMgrCanvas" width="480" height="150" style="width:100%;height:150px;background:#fff;border:1.5px dashed #94a3b8;border-radius:10px;touch-action:none;cursor:crosshair;display:block;"></canvas>
+        </div>
+        <div class="m-foot" style="justify-content:flex-end;gap:8px;">
+            <button type="button" class="btn btn-out" onclick="closeModal('modalLandlordSignatures')">Zavřít</button>
+            <button type="button" class="btn btn-p" onclick="saveLandlordSignerFromModal()">Uložit podpis</button>
+        </div>
+    </div>
+</div>
+
+<!-- ONLINE SIGNING DISPATCH MODAL -->
+<div class="modal-bg" id="modalOnlineSigning" style="z-index:11600;">
+    <div class="modal" style="max-width:500px;">
+        <div class="m-head">
+            <h3>Odeslat smlouvu k online podpisu</h3>
+            <button type="button" class="m-close" onclick="closeModal('modalOnlineSigning')">&times;</button>
+        </div>
+        <div class="m-body">
+            <div id="onlineSignSummaryBox" style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px 12px;margin-bottom:12px;font-size:13px;"></div>
+            <p style="font-size:12.5px;color:var(--muted);margin:0 0 12px;">Zákazník otevře unikátní odkaz na mobilu, přečte si smlouvu a VOP (včetně zákazu hořlavin), podepíše se prstem a podpis se automaticky propíše do aplikace.</p>
+            <div class="form-grp" style="margin-bottom:12px;">
+                <label>Za pronajímatele podepíše:</label>
+                <div style="display:flex;gap:8px;align-items:center;">
+                    <select id="onlineSignLandlordSel" style="flex:1;" onchange="onSelectLandlordSignerPc(this.value)"></select>
+                    <button type="button" class="btn btn-out btn-sm" onclick="openLandlordSignaturesModal()">Podpisy</button>
+                </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:8px;">
+                <button type="button" class="btn btn-ok" style="background:#16a34a;border-color:#15803d;" onclick="dispatchOnlineSigningLink('whatsapp')">Odeslat odkaz přes WhatsApp</button>
+                <button type="button" class="btn btn-p" style="background:#0369a1;border-color:#0369a1;" onclick="dispatchOnlineSigningLink('email')">Odeslat odkaz e-mailem</button>
+                <button type="button" class="btn btn-out" onclick="dispatchOnlineSigningLink('copy')">Zkopírovat odkaz do schránky</button>
+            </div>
+        </div>
+        <div class="m-foot" style="justify-content:flex-end;">
+            <button type="button" class="btn btn-out" onclick="closeModal('modalOnlineSigning')">Zavřít</button>
         </div>
     </div>
 </div>
@@ -5772,7 +5858,7 @@ function buildDokumentPayload(d, isCreate) {
     const out = {
         typ: String(d.typ || 'smlouva').trim().slice(0, 50) || 'smlouva',
         nazev: String(d.nazev || 'Šablona dokumentu').trim().slice(0, 200) || 'Šablona dokumentu',
-        obsahJson: String(d.obsahJson || '{}').slice(0, 200000),
+        obsahJson: String(d.obsahJson || '{}').slice(0, 500000),
         upraveno: Boolean(d.upraveno),
         updatedAt: fbSdk.serverTimestamp()
     };
@@ -5804,6 +5890,11 @@ function buildSmlouvaPayload(s, isCreate) {
         attachVop: Boolean(s.attachVop),
         podepsano: Boolean(s.podepsano),
         podpisBase64: String(s.podpisBase64 || '').slice(0, 300000),
+        podpisPronajimateleBase64: String(s.podpisPronajimateleBase64 || '').slice(0, 300000),
+        podepsalZaPronajimatele: String(s.podepsalZaPronajimatele || '').trim().slice(0, 120),
+        souhlasVop: Boolean(s.souhlasVop),
+        podpisToken: String(s.podpisToken || '').trim().slice(0, 64),
+        podpisStav: String(s.podpisStav || '').trim().slice(0, 40),
         stav: String(s.stav || 'Uloženo').trim().slice(0, 50) || 'Uloženo',
         poznamka: String(s.poznamka || '').trim().slice(0, 2000),
         vzorSmlouvyJson: String(s.vzorSmlouvyJson || '').slice(0, 120000),
@@ -6147,6 +6238,8 @@ function attachFirebaseListeners(uid) {
             saveLocal();
             applyContractTemplateToSheet();
             renderVopContent();
+            renderLandlordSignerControls();
+            renderLandlordSignatureOnSheet();
             renderSubTabs();
         }
         markOnline();
@@ -6181,6 +6274,11 @@ function attachFirebaseListeners(uid) {
                 attachVop: Boolean(x.attachVop),
                 podepsano: Boolean(x.podepsano),
                 podpisBase64: String(x.podpisBase64 || ''),
+                podpisPronajimateleBase64: String(x.podpisPronajimateleBase64 || ''),
+                podepsalZaPronajimatele: String(x.podepsalZaPronajimatele || ''),
+                souhlasVop: Boolean(x.souhlasVop),
+                podpisToken: String(x.podpisToken || ''),
+                podpisStav: String(x.podpisStav || ''),
                 stav: String(x.stav || 'Uloženo'),
                 poznamka: String(x.poznamka || ''),
                 vzorSmlouvyJson: String(x.vzorSmlouvyJson || ''),
@@ -6275,6 +6373,20 @@ function attachFirebaseListeners(uid) {
         }
         markOnline();
     }, onErr('zakazky')));
+
+    // Real-time listener for remote customer signatures (podpisove_zadosti)
+    const reqQuery = fbSdk.query(
+        fbSdk.collection(fbDb, 'podpisove_zadosti'),
+        fbSdk.where('ownerId', '==', uid)
+    );
+    fbUnsubs.push(fbSdk.onSnapshot(reqQuery, (snap) => {
+        snap.forEach(d => {
+            const req = { id: d.id, ...(d.data() || {}) };
+            if (req.stav === 'podepsano') {
+                syncSignedRequestIntoPcApp(req);
+            }
+        });
+    }, (err) => console.warn('podpisove_zadosti listener:', err)));
 }
 
 function createGoogleProvider() {
@@ -11365,6 +11477,8 @@ const VOP_SECTIONS = [
 
 const DOC_ID_CONTRACT_TEMPLATE = "vzor_smlouvy";
 const DOC_ID_VOP_TEMPLATE = "vzor_vop";
+const DOC_ID_PODPISY_PRONAJIMATELE = "podpisy_pronajimatele";
+const SIGNING_PAGE_BASE_URL = GITHUB_CONFIG.pagesUrl + "podpis.html";
 
 const DEFAULT_CONTRACT_TEMPLATE = Object.freeze({
     headerTitle: "SMLOUVA O PRONÁJMU",
@@ -11786,7 +11900,11 @@ function renderSmlouvaView() {
     if (savedPane) savedPane.classList.toggle('hidden', sub !== 'SAVED');
     if (sub === 'VOP') renderVopContent();
     if (sub === 'SAVED') renderSavedContracts();
-    if (sub === 'ALL') applyContractTemplateToSheet();
+    if (sub === 'ALL') {
+        applyContractTemplateToSheet();
+        renderLandlordSignerControls();
+        renderLandlordSignatureOnSheet();
+    }
 }
 
 function generateContractNumber() {
@@ -11880,6 +11998,11 @@ async function saveCurrentContractSnapshot(showToast = false, statusOverride = '
         attachVop: !!document.getElementById('smlouvaAttachVop')?.checked,
         podepsano: signed,
         podpisBase64: sigB64 || existing?.podpisBase64 || '',
+        podpisPronajimateleBase64: (getActiveLandlordSigner()?.podpisBase64 || existing?.podpisPronajimateleBase64 || ''),
+        podepsalZaPronajimatele: (formatLandlordSignerLabel(getActiveLandlordSigner()) || existing?.podepsalZaPronajimatele || ''),
+        souhlasVop: Boolean(existing?.souhlasVop) || Boolean(signed),
+        podpisToken: existing?.podpisToken || '',
+        podpisStav: signed ? 'podepsano' : (existing?.podpisStav || ''),
         stav,
         poznamka: existing?.poznamka || '',
         vzorSmlouvyJson: activeTpl.isCustomized ? JSON.stringify(activeTpl) : (existing?.vzorSmlouvyJson || ''),
@@ -11983,7 +12106,8 @@ function renderSavedContracts() {
         const badgeCls = s.podepsano ? 'signed' : (String(s.stav || '').toLowerCase().includes('odesl') ? 'sent' : '');
         const flags = [
             s.includeLetterhead !== false ? 'Hlavičkový papír' : 'Bez pozadí',
-            s.attachVop ? '+ VOP' : null,
+            s.souhlasVop ? 'VOP ✓' : (s.attachVop ? '+ VOP' : null),
+            s.podepsalZaPronajimatele ? `Pronajímatel: ${s.podepsalZaPronajimatele}` : null,
             s.podepsano ? 'Podepsáno' : null
         ].filter(Boolean).join(' • ');
 
@@ -11992,6 +12116,9 @@ function renderSavedContracts() {
             : '';
         const signedHtml = s.podepsanoKdy
             ? `<div style="margin-top:2px;"><span class="zak-signed-pill">Podepsáno: ${escapeHtml(s.podepsanoKdy)}</span></div>`
+            : '';
+        const copyOnlineBtn = (!s.podepsano && s.podpisToken)
+            ? `<button type="button" class="btn btn-out btn-sm" onclick="copyOnlineSigningUrlByToken('${escapeHtml(s.podpisToken)}')">Odkaz</button>`
             : '';
 
         return `
@@ -12009,6 +12136,7 @@ function renderSavedContracts() {
                 <div class="saved-contract-actions">
                     <button type="button" class="btn btn-out btn-sm" onclick="loadSavedContractIntoEditor('${safeId}')">Upravit</button>
                     <button type="button" class="btn btn-p btn-sm" onclick="printSavedContract('${safeId}')">PDF</button>
+                    ${copyOnlineBtn}
                     <button type="button" class="btn btn-out btn-sm" onclick="emailSavedContract('${safeId}')">E-mail</button>
                     <button type="button" class="btn btn-ok btn-sm" style="background:#16a34a;border-color:#15803d;" onclick="whatsappSavedContract('${safeId}')">WA</button>
                     <button type="button" class="btn btn-danger btn-sm" style="margin-left:auto;" onclick="deleteSavedContract('${safeId}')" title="Smazat smlouvu">X</button>
@@ -12041,6 +12169,7 @@ function loadSavedContractIntoEditor(id) {
     updateContract();
     updateEditingContractBanner();
     if (s.podpisBase64) loadSigPadFromBase64(s.podpisBase64); else clearSig();
+    renderLandlordSignatureOnSheet(s);
 }
 
 function printSavedContract(id) {
@@ -13484,6 +13613,11 @@ async function generateContractFromZakazka(mode) {
         attachVop: Boolean(z.vopPrilozeny),
         podepsano: Boolean(z.smlouvaPodepsana),
         podpisBase64: existingSml?.podpisBase64 || '',
+        podpisPronajimateleBase64: existingSml?.podpisPronajimateleBase64 || (getActiveLandlordSigner()?.podpisBase64 || ''),
+        podepsalZaPronajimatele: existingSml?.podepsalZaPronajimatele || formatLandlordSignerLabel(getActiveLandlordSigner()) || '',
+        souhlasVop: Boolean(existingSml?.souhlasVop) || Boolean(z.smlouvaPodepsana),
+        podpisToken: existingSml?.podpisToken || '',
+        podpisStav: z.smlouvaPodepsana ? 'podepsano' : (existingSml?.podpisStav || ''),
         stav: z.smlouvaPodepsana ? 'Podepsáno' : (z.smlouvaOdeslana ? 'Odesláno' : 'Uloženo'),
         poznamka: z.poznamkaObjednavka || '',
         vzorSmlouvyJson: existingSml?.vzorSmlouvyJson || '',
@@ -14096,6 +14230,494 @@ function deleteVyklizeniSlotPc(typ, slotIdx) {
             }
         }
     );
+}
+
+/* ===== ONLINE SIGNING & LANDLORD SIGNATURES (PC <-> ANDROID <-> PODPIS.HTML) ===== */
+const PNG_DATA_URL_RE_PC = /^data:image\/png;base64,[A-Za-z0-9+/=]+$/;
+let _onlineSignContext = 'smlouva';
+let _landlordMgrPadBound = false;
+let _landlordMgrDrawing = false;
+let _landlordMgrHasInk = false;
+let _landlordMgrLastPt = null;
+let _landlordMgrEditingId = '';
+const _pcProcessedSigningTokens = new Set();
+
+function getDefaultLandlordSignaturesCatalog() {
+    return {
+        selectedSignerId: 'premysl',
+        signers: [
+            { id: 'premysl', jmeno: 'Přemysl Slíva', role: 'Jednatel', podpisBase64: '' },
+            { id: 'vojta', jmeno: 'Vojta', role: 'Správce depa', podpisBase64: '' }
+        ]
+    };
+}
+
+function getLandlordSignaturesCatalog() {
+    const doc = (appData.dokumenty || []).find(d => d.id === DOC_ID_PODPISY_PRONAJIMATELE);
+    if (doc && doc.obsahJson) {
+        try {
+            const p = JSON.parse(doc.obsahJson);
+            if (p && Array.isArray(p.signers) && p.signers.length) {
+                return {
+                    selectedSignerId: String(p.selectedSignerId || p.signers[0].id || 'premysl'),
+                    signers: p.signers.map(s => ({
+                        id: String(s.id || ('signer_' + Date.now())),
+                        jmeno: String(s.jmeno || 'Pronajímatel'),
+                        role: String(s.role || ''),
+                        podpisBase64: String(s.podpisBase64 || '')
+                    }))
+                };
+            }
+        } catch (_) {}
+    }
+    return getDefaultLandlordSignaturesCatalog();
+}
+
+function getActiveLandlordSigner() {
+    const cat = getLandlordSignaturesCatalog();
+    return cat.signers.find(s => s.id === cat.selectedSignerId) || cat.signers[0] || null;
+}
+
+function formatLandlordSignerLabel(signer) {
+    if (!signer) return '';
+    return signer.role ? `${signer.jmeno} (${signer.role})` : signer.jmeno;
+}
+
+async function saveLandlordSignaturesCatalogPc(catalog) {
+    const docObj = {
+        id: DOC_ID_PODPISY_PRONAJIMATELE,
+        typ: 'podpisy_pronajimatele',
+        nazev: 'Podpisy pronajímatele (mini SKLADY)',
+        obsahJson: JSON.stringify(catalog),
+        upraveno: true
+    };
+    if (!Array.isArray(appData.dokumenty)) appData.dokumenty = [];
+    const idx = appData.dokumenty.findIndex(d => d.id === DOC_ID_PODPISY_PRONAJIMATELE);
+    if (idx >= 0) appData.dokumenty[idx] = docObj; else appData.dokumenty.push(docObj);
+    saveLocal();
+    await syncSingleDoc('dokumenty', docObj);
+    renderLandlordSignerControls();
+    renderLandlordSignatureOnSheet();
+}
+
+function renderLandlordSignerControls() {
+    const cat = getLandlordSignaturesCatalog();
+    const optsHtml = cat.signers.map(s => {
+        const mark = s.podpisBase64 ? '✓ ' : '⚠ ';
+        const lbl = formatLandlordSignerLabel(s);
+        return `<option value="${escapeHtml(s.id)}" ${s.id === cat.selectedSignerId ? 'selected' : ''}>${mark}${escapeHtml(lbl)}</option>`;
+    }).join('');
+    ['smlouvaLandlordSignerSel', 'onlineSignLandlordSel'].forEach(selId => {
+        const el = document.getElementById(selId);
+        if (el) el.innerHTML = optsHtml;
+    });
+    const statusEl = document.getElementById('smlouvaLandlordSigStatus');
+    if (statusEl) {
+        const active = getActiveLandlordSigner();
+        if (active && active.podpisBase64) {
+            statusEl.style.color = '#15803d';
+            statusEl.textContent = `✓ Uložený podpis (${active.jmeno}) se vloží do smlouvy`;
+        } else {
+            statusEl.style.color = '#b45309';
+            statusEl.textContent = `⚠ Pro osobu „${active?.jmeno || 'Pronajímatel'}“ zatím není uložen podpis – klepněte na Podpis pronajímatele`;
+        }
+    }
+}
+
+function renderLandlordSignatureOnSheet(savedOverride = null) {
+    const active = getActiveLandlordSigner();
+    const sigB64 = savedOverride?.podpisPronajimateleBase64 || active?.podpisBase64 || '';
+    const signerLabel = savedOverride?.podepsalZaPronajimatele || formatLandlordSignerLabel(active) || '';
+    const imgEl = document.getElementById('cntLandlordSigImg');
+    const lineEl = document.getElementById('cntLandlordSignerLine');
+    const vopNoteEl = document.getElementById('cntTenantVopNote');
+    if (imgEl) {
+        if (PNG_DATA_URL_RE_PC.test(sigB64)) {
+            imgEl.src = sigB64;
+            imgEl.classList.remove('hidden');
+        } else {
+            imgEl.removeAttribute('src');
+            imgEl.classList.add('hidden');
+        }
+    }
+    if (lineEl) {
+        lineEl.textContent = signerLabel ? `mini SKLADY, s.r.o. (${signerLabel})` : 'mini SKLADY, s.r.o.';
+    }
+    if (vopNoteEl) {
+        if (savedOverride?.souhlasVop) {
+            vopNoteEl.textContent = `✓ Souhlas s VOP a Požárním řádem${savedOverride.podepsanoKdy ? ' • ' + savedOverride.podepsanoKdy : ''}`;
+        } else {
+            vopNoteEl.textContent = '';
+        }
+    }
+}
+
+async function onSelectLandlordSignerPc(signerId) {
+    const cat = getLandlordSignaturesCatalog();
+    if (!cat.signers.some(s => s.id === signerId)) return;
+    await saveLandlordSignaturesCatalogPc({ ...cat, selectedSignerId: signerId });
+}
+
+function bindLandlordMgrPad() {
+    if (_landlordMgrPadBound) return;
+    const c = document.getElementById('landlordMgrCanvas');
+    if (!c) return;
+    _landlordMgrPadBound = true;
+    const ctx = c.getContext('2d');
+    const getPt = (e) => {
+        const rect = c.getBoundingClientRect();
+        const src = e.touches && e.touches.length ? e.touches[0] : e;
+        return {
+            x: (src.clientX - rect.left) * (c.width / rect.width),
+            y: (src.clientY - rect.top) * (c.height / rect.height)
+        };
+    };
+    const start = (e) => {
+        e.preventDefault();
+        _landlordMgrDrawing = true;
+        _landlordMgrHasInk = true;
+        _landlordMgrLastPt = getPt(e);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = 3.2;
+    };
+    const move = (e) => {
+        if (!_landlordMgrDrawing) return;
+        e.preventDefault();
+        const pt = getPt(e);
+        ctx.beginPath();
+        ctx.moveTo(_landlordMgrLastPt.x, _landlordMgrLastPt.y);
+        ctx.lineTo(pt.x, pt.y);
+        ctx.stroke();
+        _landlordMgrLastPt = pt;
+    };
+    const end = () => { _landlordMgrDrawing = false; _landlordMgrLastPt = null; };
+    c.addEventListener('pointerdown', start, { passive: false });
+    c.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', end);
+    c.addEventListener('touchstart', start, { passive: false });
+    c.addEventListener('touchmove', move, { passive: false });
+    c.addEventListener('touchend', end);
+}
+
+function clearLandlordMgrPad() {
+    const c = document.getElementById('landlordMgrCanvas');
+    if (!c) return;
+    c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    _landlordMgrHasInk = false;
+}
+
+function populateLandlordMgrFields(signer) {
+    _landlordMgrEditingId = signer ? signer.id : ('signer_' + Date.now());
+    document.getElementById('landlordMgrName').value = signer?.jmeno || '';
+    document.getElementById('landlordMgrRole').value = signer?.role || '';
+    const wrap = document.getElementById('landlordMgrPreviewWrap');
+    const img = document.getElementById('landlordMgrPreviewImg');
+    if (signer && PNG_DATA_URL_RE_PC.test(signer.podpisBase64 || '')) {
+        img.src = signer.podpisBase64;
+        wrap.classList.remove('hidden');
+    } else {
+        img.removeAttribute('src');
+        wrap.classList.add('hidden');
+    }
+    clearLandlordMgrPad();
+}
+
+function openLandlordSignaturesModal() {
+    const cat = getLandlordSignaturesCatalog();
+    const sel = document.getElementById('landlordMgrSelect');
+    if (sel) {
+        sel.innerHTML = cat.signers.map(s => `<option value="${escapeHtml(s.id)}" ${s.id === cat.selectedSignerId ? 'selected' : ''}>${s.podpisBase64 ? '✓ ' : '⚠ '}${escapeHtml(formatLandlordSignerLabel(s))}</option>`).join('');
+    }
+    const active = getActiveLandlordSigner();
+    populateLandlordMgrFields(active);
+    openModal('modalLandlordSignatures');
+    bindLandlordMgrPad();
+}
+
+function onLandlordMgrSelectChange() {
+    const selId = document.getElementById('landlordMgrSelect')?.value || '';
+    const cat = getLandlordSignaturesCatalog();
+    const found = cat.signers.find(s => s.id === selId) || null;
+    populateLandlordMgrFields(found);
+}
+
+function startNewLandlordSigner() {
+    populateLandlordMgrFields({ id: 'signer_' + Date.now(), jmeno: '', role: 'Správce', podpisBase64: '' });
+}
+
+async function saveLandlordSignerFromModal() {
+    const jmeno = (document.getElementById('landlordMgrName')?.value || '').trim();
+    const role = (document.getElementById('landlordMgrRole')?.value || '').trim();
+    if (!jmeno) { alert('Vyplňte prosím jméno osoby.'); return; }
+    const cat = getLandlordSignaturesCatalog();
+    const existing = cat.signers.find(s => s.id === _landlordMgrEditingId);
+    const c = document.getElementById('landlordMgrCanvas');
+    const newB64 = _landlordMgrHasInk && c ? c.toDataURL('image/png') : (existing?.podpisBase64 || '');
+    if (!newB64) { alert('Nakreslete prosím podpis do rámečku.'); return; }
+    const updated = { id: _landlordMgrEditingId || ('signer_' + Date.now()), jmeno, role, podpisBase64: newB64 };
+    const nextSigners = cat.signers.some(s => s.id === updated.id)
+        ? cat.signers.map(s => s.id === updated.id ? updated : s)
+        : [...cat.signers, updated];
+    await saveLandlordSignaturesCatalogPc({ selectedSignerId: updated.id, signers: nextSigners });
+    closeModal('modalLandlordSignatures');
+    alert(`Podpis pronajímatele (${jmeno}) byl uložen a synchronizován.`);
+}
+
+function generateSecureSigningTokenPc(len = 32) {
+    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+    const arr = new Uint8Array(len);
+    crypto.getRandomValues(arr);
+    let out = '';
+    for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+    return out;
+}
+
+function copyOnlineSigningUrlByToken(token) {
+    const url = `${SIGNING_PAGE_BASE_URL}?t=${encodeURIComponent(token)}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(() => alert('Odkaz k online podpisu zkopírován do schránky:\n' + url));
+    } else {
+        prompt('Zkopírujte odkaz k online podpisu:', url);
+    }
+}
+
+function openOnlineSigningModal(source) {
+    _onlineSignContext = source === 'zakazka' ? 'zakazka' : 'smlouva';
+    renderLandlordSignerControls();
+    const box = document.getElementById('onlineSignSummaryBox');
+    if (_onlineSignContext === 'zakazka' && activeZakazkaDraft) {
+        readZakazkaFormIntoDraft();
+        const tot = calcZakazkaTotals(activeZakazkaDraft);
+        const firstItem = (activeZakazkaDraft.polozky || [])[0];
+        box.textContent = `Zakázka č. ${activeZakazkaDraft.cisloZakazky || '—'} • ${activeZakazkaDraft.zakaznikJmeno || 'Zákazník'} • Kóje: ${firstItem?.popis || '-'} • Cena: ${tot.s > 0 ? formatCzMoney(tot.s) + ' Kč' : 'dle ceníku'}`;
+    } else {
+        const kId = document.getElementById('smlouvaKojeSel')?.value || '';
+        const k = (appData.koje || []).find(x => x.id === kId) || null;
+        const zId = document.getElementById('smlouvaZakaznikSel')?.value || '';
+        const r = zId ? (appData.rezervace || []).find(x => x.id === zId) : (k ? findMatchedCustomerForKoje(k) : null);
+        const jmeno = (r?.jmeno || k?.najemceJmeno || '').trim() || 'Nájemce';
+        const cena = (document.getElementById('smlouvaCena')?.value || '').trim() || 'dle ceníku';
+        box.textContent = `${jmeno} • Kóje: ${k ? (k.kod ? k.znaceni + ' (#' + k.kod + ')' : k.znaceni) : '—'} • Cena: ${cena}`;
+    }
+    openModal('modalOnlineSigning');
+}
+
+async function dispatchOnlineSigningLink(channel) {
+    if (!fbDb || !fbCurrentUser) {
+        alert('Pro odeslání odkazu k online podpisu musíte být přihlášen ke Google účtu (Firebase synchronizace).');
+        return;
+    }
+    const uid = fbCurrentUser.uid;
+    const channelLabel = channel === 'whatsapp' ? 'Online podpis (WhatsApp)' : (channel === 'email' ? 'Online podpis (E-mail)' : 'Online podpis (Odkaz)');
+    const nowShort = formatNowShortCz();
+    const activeSigner = getActiveLandlordSigner();
+    const token = generateSecureSigningTokenPc(32);
+    const signingUrl = `${SIGNING_PAGE_BASE_URL}?t=${token}`;
+
+    let smlItem = null;
+    let zakItem = null;
+    let phone = '';
+    let email = '';
+
+    if (_onlineSignContext === 'zakazka' && activeZakazkaDraft) {
+        const z = await saveActiveZakazka(false);
+        if (!z) return;
+        zakItem = z;
+        const tot = calcZakazkaTotals(z);
+        const firstItem = (z.polozky || [])[0] || null;
+        const matchedK = (appData.koje || []).find(k => k.id === (z.kojeId || firstItem?.kojeId)) || null;
+        const existingSml = z.smlouvaId ? (appData.smlouvy || []).find(s => s.id === z.smlouvaId) : null;
+        const smlId = existingSml ? existingSml.id : ('sml_' + Date.now());
+        const contractNo = z.smlouvaCislo || `SML-${z.cisloZakazky}`;
+        const periodStr = z.obdobiOd ? (z.obdobiDo ? `${z.obdobiOd} – ${z.obdobiDo}` : `od ${z.obdobiOd}`) : '–';
+        const priceStr = tot.s > 0 ? `${formatCzMoney(tot.s)} Kč` : 'dle ceníku';
+        phone = z.zakaznikTelefon || z.kontakt || '';
+        email = z.zakaznikEmail || z.zakaznikEmailFaktura || '';
+        const dispatchEntry = { datumCas: nowShort, kanal: channelLabel, prijemce: (channel === 'email' ? email : phone) || z.zakaznikJmeno, prilozenyVop: true, poznamka: 'Odeslán odkaz k online podpisu' };
+
+        smlItem = {
+            id: smlId,
+            cisloSmlouvy: contractNo,
+            kojeId: matchedK?.id || z.kojeId || '',
+            kojeOznaceni: matchedK ? (matchedK.kod ? `${matchedK.znaceni} (#${matchedK.kod})` : matchedK.znaceni) : (firstItem?.popis || '-'),
+            kojeTyp: matchedK?.typ || 'M',
+            rezervaceId: z.rezervaceId || '',
+            zakazkaId: z.id,
+            najemceJmeno: z.zakaznikJmeno || 'Nájemce',
+            najemceAdresa: z.lokalita || '',
+            najemceIco: z.zakaznikIco || '',
+            najemceTelefon: phone,
+            najemceEmail: email,
+            cipCislo: z.cipCislo || '',
+            cipPocetKs: z.cipPocetKs || '1',
+            dobaNajmu: periodStr,
+            cenaNajmu: priceStr,
+            kauce: z.kauceCastka ? `${z.kauceCastka},- Kč` : '5.000,- Kč',
+            datumPodpisu: formatTodayCz(),
+            smsCode: existingSml?.smsCode || '',
+            includeLetterhead: z.includeLetterhead !== false,
+            attachVop: true,
+            podepsano: Boolean(existingSml?.podepsano),
+            podpisBase64: existingSml?.podpisBase64 || '',
+            podpisPronajimateleBase64: activeSigner?.podpisBase64 || existingSml?.podpisPronajimateleBase64 || '',
+            podepsalZaPronajimatele: formatLandlordSignerLabel(activeSigner) || existingSml?.podepsalZaPronajimatele || '',
+            souhlasVop: Boolean(existingSml?.souhlasVop),
+            podpisToken: token,
+            podpisStav: 'ceka',
+            stav: existingSml?.podepsano ? 'Podepsána' : 'Čeká na podpis',
+            poznamka: z.poznamkaObjednavka || '',
+            vzorSmlouvyJson: getActiveContractTemplate().isCustomized ? JSON.stringify(getActiveContractTemplate()) : (existingSml?.vzorSmlouvyJson || ''),
+            vzorVopJson: getActiveVopTemplate().isCustomized ? JSON.stringify(getActiveVopTemplate()) : (existingSml?.vzorVopJson || ''),
+            odeslanoKdy: nowShort,
+            odeslanoKanal: channelLabel,
+            odeslanoKam: dispatchEntry.prijemce,
+            podepsanoKdy: existingSml?.podepsanoKdy || '',
+            historieOdeslani: [dispatchEntry, ...(existingSml?.historieOdeslani || [])],
+            datumVytvoreni: existingSml?.datumVytvoreni || Date.now()
+        };
+        if (!Array.isArray(appData.smlouvy)) appData.smlouvy = [];
+        const sIdx = appData.smlouvy.findIndex(x => x.id === smlId);
+        if (sIdx >= 0) appData.smlouvy[sIdx] = smlItem; else appData.smlouvy.unshift(smlItem);
+        z.smlouvaId = smlId;
+        z.smlouvaCislo = contractNo;
+        z.smlouvaOdeslana = true;
+        z.smlouvaOdeslanaKdy = nowShort;
+        z.smlouvaOdeslanaKanal = channelLabel;
+        z.smlouvaOdeslanaKam = dispatchEntry.prijemce;
+        z.historieOdeslani = [dispatchEntry, ...(Array.isArray(z.historieOdeslani) ? z.historieOdeslani : [])];
+        activeZakazkaDraft = JSON.parse(JSON.stringify(z));
+        const zIdx = (appData.zakazky || []).findIndex(x => x.id === z.id);
+        if (zIdx >= 0) appData.zakazky[zIdx] = JSON.parse(JSON.stringify(z));
+        saveLocal();
+        await syncSingleDoc('smlouvy', smlItem);
+        await syncSingleDoc('zakazky', z);
+        renderZakazkaDetailForm();
+    } else {
+        smlItem = await saveCurrentContractSnapshot(false, 'Čeká na podpis', { kanal: channelLabel, prijemce: '' });
+        if (!smlItem) return;
+        smlItem.podpisToken = token;
+        smlItem.podpisStav = 'ceka';
+        smlItem.attachVop = true;
+        smlItem.podpisPronajimateleBase64 = activeSigner?.podpisBase64 || smlItem.podpisPronajimateleBase64 || '';
+        smlItem.podepsalZaPronajimatele = formatLandlordSignerLabel(activeSigner) || smlItem.podepsalZaPronajimatele || '';
+        phone = smlItem.najemceTelefon || '';
+        email = smlItem.najemceEmail || '';
+        await syncSingleDoc('smlouvy', smlItem);
+    }
+
+    const reqPayload = {
+        ownerId: uid,
+        smlouvaId: smlItem.id,
+        zakazkaId: smlItem.zakazkaId || '',
+        cisloSmlouvy: smlItem.cisloSmlouvy || 'SML',
+        kojeOznaceni: smlItem.kojeOznaceni || '-',
+        kojeTyp: smlItem.kojeTyp || 'M',
+        najemceJmeno: smlItem.najemceJmeno || 'Nájemce',
+        najemceAdresa: smlItem.najemceAdresa || '',
+        najemceIco: smlItem.najemceIco || '',
+        najemceTelefon: smlItem.najemceTelefon || '',
+        najemceEmail: smlItem.najemceEmail || '',
+        cipCislo: smlItem.cipCislo || '',
+        cipPocetKs: smlItem.cipPocetKs || '1',
+        dobaNajmu: smlItem.dobaNajmu || '–',
+        cenaNajmu: smlItem.cenaNajmu || 'dle ceníku',
+        kauce: smlItem.kauce || '5.000,- Kč',
+        datumPodpisu: smlItem.datumPodpisu || formatTodayCz(),
+        attachVop: true,
+        includeLetterhead: smlItem.includeLetterhead !== false,
+        vzorSmlouvyJson: String(smlItem.vzorSmlouvyJson || '').slice(0, 120000),
+        vzorVopJson: String(smlItem.vzorVopJson || '').slice(0, 120000),
+        podpisPronajimateleBase64: String(smlItem.podpisPronajimateleBase64 || '').slice(0, 250000),
+        podepsalZaPronajimatele: String(smlItem.podepsalZaPronajimatele || '').slice(0, 120),
+        stav: 'ceka',
+        souhlasVop: false,
+        podpisNajemceBase64: '',
+        podepsalJmeno: '',
+        podepsanoKdy: '',
+        platnostDoMs: Date.now() + 30 * 24 * 60 * 60 * 1000,
+        createdAt: fbSdk.serverTimestamp(),
+        updatedAt: fbSdk.serverTimestamp()
+    };
+
+    try {
+        await fbSdk.setDoc(fbSdk.doc(fbDb, 'podpisove_zadosti', token), reqPayload);
+    } catch (err) {
+        alert('Nepodařilo se uložit podpisovou žádost do Firebase: ' + (err?.message || err));
+        return;
+    }
+
+    closeModal('modalOnlineSigning');
+    renderSavedContracts();
+
+    const msg = `Dobrý den, ${smlItem.najemceJmeno},\n\nzasíláme Vám nájemní smlouvu MiniSklady (${smlItem.cisloSmlouvy}, kóje ${smlItem.kojeOznaceni}) k jednoduchému online podpisu prstem na mobilu.\n\nOtevřete prosím odkaz, potvrďte přečtení VOP a podepište smlouvu:\n${signingUrl}\n\nPo odeslání si můžete ihned uložit podepsanou kopii.\n\nS pozdravem\nmini SKLADY, s.r.o.`;
+
+    if (channel === 'whatsapp') {
+        const digits = String(phone).replace(/[^0-9]/g, '');
+        const waPhone = digits.length === 9 ? ('420' + digits) : digits;
+        window.open(waPhone ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
+    } else if (channel === 'email') {
+        const subj = `Nájemní smlouva MiniSklady k podpisu – ${smlItem.cisloSmlouvy}`;
+        window.location.href = `mailto:${encodeURIComponent(email)}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(msg)}`;
+    } else {
+        copyOnlineSigningUrlByToken(token);
+    }
+}
+
+async function syncSignedRequestIntoPcApp(req) {
+    if (!req || !req.id || _pcProcessedSigningTokens.has(req.id)) return;
+    _pcProcessedSigningTokens.add(req.id);
+    try {
+        const signedAt = req.podepsanoKdy || formatNowShortCz();
+        const sIdx = (appData.smlouvy || []).findIndex(s => s.id === req.smlouvaId || (s.podpisToken && s.podpisToken === req.id));
+        if (sIdx >= 0) {
+            const cur = appData.smlouvy[sIdx];
+            const updatedSml = {
+                ...cur,
+                podepsano: true,
+                podpisBase64: req.podpisNajemceBase64 || cur.podpisBase64 || '',
+                podpisPronajimateleBase64: req.podpisPronajimateleBase64 || cur.podpisPronajimateleBase64 || '',
+                podepsalZaPronajimatele: req.podepsalZaPronajimatele || cur.podepsalZaPronajimatele || '',
+                souhlasVop: Boolean(req.souhlasVop),
+                podpisToken: req.id,
+                podpisStav: 'podepsano',
+                stav: 'Podepsána',
+                podepsanoKdy: signedAt
+            };
+            appData.smlouvy[sIdx] = updatedSml;
+            await syncSingleDoc('smlouvy', updatedSml);
+        }
+        const zId = req.zakazkaId || (sIdx >= 0 ? appData.smlouvy[sIdx].zakazkaId : '');
+        if (zId) {
+            const zIdx = (appData.zakazky || []).findIndex(z => z.id === zId);
+            if (zIdx >= 0) {
+                const curZ = appData.zakazky[zIdx];
+                const updatedZ = {
+                    ...curZ,
+                    smlouvaPodepsana: true,
+                    smlouvaPodepsanaKdy: signedAt,
+                    stav: normalizeZakazkaStav(curZ.stav) === 'Nová' ? 'Aktuální' : curZ.stav
+                };
+                appData.zakazky[zIdx] = updatedZ;
+                if (activeZakazkaDraft && activeZakazkaDraft.id === zId) {
+                    activeZakazkaDraft = JSON.parse(JSON.stringify(updatedZ));
+                    renderZakazkaDetailForm();
+                }
+                await syncSingleDoc('zakazky', updatedZ);
+            }
+        }
+        await fbSdk.updateDoc(fbSdk.doc(fbDb, 'podpisove_zadosti', req.id), {
+            stav: 'zpracovano',
+            updatedAt: fbSdk.serverTimestamp()
+        });
+        saveLocal();
+        renderSavedContracts();
+        logAction('Online podpis', `Zákazník ${req.podepsalJmeno || req.najemceJmeno} podepsal smlouvu ${req.cisloSmlouvy || ''} (VOP potvrzeno)`, currentPcActor());
+    } catch (err) {
+        _pcProcessedSigningTokens.delete(req.id);
+        console.warn('syncSignedRequestIntoPcApp error:', err);
+    }
 }
 </script>
 </body>
