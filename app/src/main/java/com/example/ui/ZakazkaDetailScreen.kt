@@ -807,6 +807,27 @@ fun ZakazkaDetailScreen(
                 }
             }
 
+            ZakazkaVyklizeniSection(
+                zakazkaId = draft.id.ifBlank { draft.cisloZakazky },
+                vyklizeniRaw = draft.vyklizeni,
+                viewModel = viewModel,
+                onVyklizeniChange = { updatedVyklizeni, autoPersist ->
+                    val nextDraft = draft.copy(vyklizeni = updatedVyklizeni)
+                    draft = nextDraft
+                    if (autoPersist) {
+                        val toSave = nextDraft.copy(
+                            cisloZakazky = nextDraft.cisloZakazky.ifBlank { Zakazka.nextOrderNumber(zakazkyList) },
+                            zakaznikJmeno = nextDraft.zakaznikJmeno.trim().ifBlank { "Nový zákazník" }
+                        )
+                        viewModel.saveZakazka(toSave) { ok, idOrErr ->
+                            if (ok && !idOrErr.isNullOrBlank()) {
+                                draft = toSave.copy(id = idOrErr)
+                            }
+                        }
+                    }
+                }
+            )
+
             Spacer(modifier = Modifier.height(24.dp))
         }
     }

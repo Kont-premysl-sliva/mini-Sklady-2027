@@ -503,6 +503,48 @@ class AppViewModel(
         onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
     }
 
+    fun uploadVyklizeniPriloha(
+        zakazkaId: String,
+        typ: String,
+        nazev: String,
+        mimeType: String,
+        bytes: ByteArray,
+        nahledBase64: String = "",
+        onResult: (Result<com.example.data.VyklizeniPrilohaRef>) -> Unit
+    ) = viewModelScope.launch {
+        val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            repository.uploadZakazkaPriloha(
+                zakazkaId = zakazkaId,
+                typ = typ,
+                nazev = nazev,
+                mimeType = mimeType,
+                bytes = bytes,
+                nahledBase64 = nahledBase64
+            )
+        }
+        onResult(res)
+    }
+
+    fun downloadVyklizeniPriloha(
+        ref: com.example.data.VyklizeniPrilohaRef,
+        onResult: (Result<ByteArray>) -> Unit
+    ) = viewModelScope.launch {
+        val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            repository.downloadZakazkaPrilohaBytes(ref)
+        }
+        onResult(res)
+    }
+
+    fun deleteVyklizeniPriloha(
+        ref: com.example.data.VyklizeniPrilohaRef,
+        onResult: (Boolean, String?) -> Unit = { _, _ -> }
+    ) = viewModelScope.launch {
+        val res = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            repository.deleteZakazkaPriloha(ref)
+        }
+        onResult(res.isSuccess, res.exceptionOrNull()?.localizedMessage)
+    }
+
     fun generateAndSaveContractForZakazka(
         zakazka: Zakazka,
         signatureBitmap: android.graphics.Bitmap? = null,

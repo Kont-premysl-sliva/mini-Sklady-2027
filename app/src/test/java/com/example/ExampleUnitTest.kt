@@ -948,8 +948,61 @@ class ExampleUnitTest {
         assertEquals("Zdenković Jan", entry230.zakaznikJmeno)
         assertTrue(com.example.data.personNamesMatch(entry230.zakaznikJmeno, "Zdenkovič Jan"))
     }
+
+    @Test
+    fun zakazkaVyklizeni_normalizesFixedSlotsAndCounts() {
+        val empty = com.example.data.ZakazkaVyklizeni()
+        assertFalse(empty.hasAnyContent())
+        assertEquals(3, empty.pritomni.size)
+        assertEquals(6, empty.fotografie.size)
+        assertEquals(2, empty.videa.size)
+        assertEquals(3, empty.dokumentyPdf.size)
+
+        val raw = com.example.data.ZakazkaVyklizeni(
+            datumVyklizeni = " 21.12.2026 ",
+            pritomni = listOf("Jan Novák", "Petr Svoboda", "Eva Malá", "Extra Osoba"),
+            fotografie = List(8) { idx ->
+                com.example.data.VyklizeniPrilohaRef(
+                    id = "pr_foto_$idx",
+                    nazev = "foto_$idx.jpg",
+                    mimeType = "image/jpeg",
+                    velikost = 204_800L,
+                    chunkCount = 1
+                )
+            },
+            videa = listOf(
+                com.example.data.VyklizeniPrilohaRef(
+                    id = "pr_vid_1",
+                    nazev = "video1.mp4",
+                    mimeType = "video/mp4",
+                    velikost = 2_621_440L,
+                    chunkCount = 6
+                )
+            ),
+            dokumentyPdf = listOf(
+                com.example.data.VyklizeniPrilohaRef(
+                    id = "pr_pdf_1",
+                    nazev = "upominka.pdf",
+                    mimeType = "application/pdf",
+                    velikost = 512_000L,
+                    chunkCount = 2
+                )
+            ),
+            poznamka = "  Kóje vyklizena bez poškození.  "
+        ).normalized()
+
+        assertTrue(raw.hasAnyContent())
+        assertEquals("21.12.2026", raw.datumVyklizeni)
+        assertEquals(3, raw.pritomni.size)
+        assertEquals(3, raw.witnessCount)
+        assertEquals(6, raw.fotografie.size)
+        assertEquals(6, raw.photoCount)
+        assertEquals(2, raw.videa.size)
+        assertEquals(1, raw.videoCount)
+        assertEquals(3, raw.dokumentyPdf.size)
+        assertEquals(1, raw.pdfCount)
+        assertEquals("Kóje vyklizena bez poškození.", raw.poznamka)
+        assertEquals("200 KB", raw.fotografie.first().formattedSize())
+        assertTrue(raw.videa.first().formattedSize().contains("MB"))
+    }
 }
-
-
-
-

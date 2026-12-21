@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.snapshots
 import com.google.android.gms.tasks.Task
+import android.util.Base64
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -22,6 +23,7 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.ByteArrayOutputStream
 
 class MiniskladyRepository(
     private val context: Context,
@@ -880,6 +882,31 @@ class MiniskladyRepository(
         }
     }
 
+    private fun serializeVyklizeniPriloha(ref: VyklizeniPrilohaRef): Map<String, Any> {
+        val cleanThumb = ref.nahledBase64.trim().takeIf { it.length <= 45_000 } ?: ""
+        return mapOf(
+            "id" to ref.id.trim().take(100),
+            "nazev" to ref.nazev.trim().take(260),
+            "mimeType" to ref.mimeType.trim().take(120),
+            "velikost" to ref.velikost.coerceAtLeast(0L),
+            "chunkCount" to ref.chunkCount.coerceIn(0, 36),
+            "nahledBase64" to cleanThumb,
+            "pridanoKdy" to ref.pridanoKdy.trim().take(80)
+        )
+    }
+
+    private fun serializeVyklizeni(raw: ZakazkaVyklizeni): Map<String, Any> {
+        val v = raw.normalized()
+        return mapOf(
+            "datumVyklizeni" to v.datumVyklizeni,
+            "pritomni" to v.pritomni,
+            "fotografie" to v.fotografie.map { serializeVyklizeniPriloha(it) },
+            "videa" to v.videa.map { serializeVyklizeniPriloha(it) },
+            "dokumentyPdf" to v.dokumentyPdf.map { serializeVyklizeniPriloha(it) },
+            "poznamka" to v.poznamka
+        )
+    }
+
     private fun smlouvaCreatePayload(s: UlozenaSmlouva): Map<String, Any> {
         val raw = mutableMapOf<String, Any?>(
             "cisloSmlouvy" to s.cisloSmlouvy.trim().ifBlank { UlozenaSmlouva.generateContractNumber() }.take(100),
@@ -1072,6 +1099,7 @@ class MiniskladyRepository(
         "polozky" to serializePolozky(z.polozky),
         "fakturaceZaznamy" to serializeFakturace(z.fakturaceZaznamy),
         "historieOdeslani" to serializeOdeslani(z.historieOdeslani),
+        "vyklizeni" to serializeVyklizeni(z.vyklizeni),
         "datumVytvoreni" to z.datumVytvoreni
     )
 
@@ -1138,6 +1166,11 @@ class MiniskladyRepository(
             val docRef = userCollection(uid, "zakazky").document(docId)
             path = docRef.path
             awaitWriteWithOfflineFallback(docRef.delete())
+            // Clean up any chunked vyklizeni media attachments best-effort
+            val allRefs = zakazka.vyklizeni.fotografie + zakazka.vyklizeni.videa + zakazka.vyklizeni.dokumentyPdf
+            allRefs.filter { it.id.isNotBlank() }.forEach { ref ->
+                runCatching { deleteZakazkaPriloha(ref) }
+            }
             FirebaseManager.updateFirestoreStatus(true, null)
             runCatching {
                 withTimeoutOrNull(4_000L) {
@@ -1150,6 +1183,147 @@ class MiniskladyRepository(
         } catch (e: Exception) {
             handleFirestoreError(e, OperationType.DELETE, path)
             FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    // --- Chunked cloud attachments for Zakazka Vyklizeni (foto / video / pdf) ---
+
+    suspend fun uploadZakazkaPriloha(
+        zakazkaId: String,
+        typ: String,
+        nazev: String,
+        mimeType: String,
+        bytes: ByteArray,
+        nahledBase64: String = ""
+    ): Result<VyklizeniPrilohaRef> {
+        var path = "users/unauthenticated/zakazky_prilohy"
+        return try {
+            val uid = requireUserId()
+            val cleanTyp = typ.trim().lowercase()
+            require(cleanTyp in setOf("foto", "video", "pdf")) { "Neplatný typ přílohy: $typ" }
+            require(bytes.isNotEmpty()) { "Soubor je prázdný." }
+
+            val maxBytes = when (cleanTyp) {
+                "foto" -> 3 * 1024 * 1024
+                "video" -> 15 * 1024 * 1024
+                else -> 10 * 1024 * 1024
+            }
+            if (bytes.size > maxBytes) {
+                val limitMb = maxBytes / (1024 * 1024)
+                return Result.failure(IllegalArgumentException("Soubor je příliš velký (limit ${limitMb} MB pro $cleanTyp)."))
+            }
+
+            val chunkRawBytes = 450_000
+            val chunkCount = ((bytes.size + chunkRawBytes - 1) / chunkRawBytes).coerceAtLeast(1)
+            if (chunkCount > 36) {
+                return Result.failure(IllegalArgumentException("Soubor překračuje maximální povolený počet částí ($chunkCount/36)."))
+            }
+
+            val prilohaId = "pr_${cleanTyp}_${System.currentTimeMillis()}_${(1000..9999).random()}"
+            val cleanZakId = zakazkaId.trim().take(128)
+            val cleanNazev = nazev.trim().ifBlank { "$cleanTyp.$cleanTyp" }.take(260)
+            val cleanMime = mimeType.trim().ifBlank {
+                when (cleanTyp) {
+                    "foto" -> "image/jpeg"
+                    "video" -> "video/mp4"
+                    else -> "application/pdf"
+                }
+            }.take(120)
+
+            val col = userCollection(uid, "zakazky_prilohy")
+            for (idx in 0 until chunkCount) {
+                val start = idx * chunkRawBytes
+                val end = minOf(bytes.size, start + chunkRawBytes)
+                val slice = bytes.copyOfRange(start, end)
+                val b64 = Base64.encodeToString(slice, Base64.NO_WRAP)
+                val chunkDocId = "${prilohaId}_c$idx"
+                val chunkRef = col.document(chunkDocId)
+                path = chunkRef.path
+                val payload = mapOf<String, Any>(
+                    "zakazkaId" to cleanZakId,
+                    "prilohaId" to prilohaId,
+                    "typ" to cleanTyp,
+                    "nazev" to cleanNazev,
+                    "mimeType" to cleanMime,
+                    "chunkIndex" to idx,
+                    "chunkCount" to chunkCount,
+                    "dataBase64" to b64,
+                    "createdAt" to FieldValue.serverTimestamp()
+                )
+                awaitWriteWithOfflineFallback(chunkRef.set(payload), timeoutMs = 20_000L)
+            }
+            FirebaseManager.updateFirestoreStatus(true, null)
+            Result.success(
+                VyklizeniPrilohaRef(
+                    id = prilohaId,
+                    nazev = cleanNazev,
+                    mimeType = cleanMime,
+                    velikost = bytes.size.toLong(),
+                    chunkCount = chunkCount,
+                    nahledBase64 = nahledBase64.trim().takeIf { it.length <= 45_000 } ?: "",
+                    pridanoKdy = Zakazka.nowShortDateTimeString()
+                )
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.CREATE, path)
+            FirebaseManager.updateFirestoreStatus(false, e.localizedMessage)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun downloadZakazkaPrilohaBytes(ref: VyklizeniPrilohaRef): Result<ByteArray> {
+        var path = "users/unauthenticated/zakazky_prilohy/${ref.id}"
+        return try {
+            val uid = requireUserId()
+            if (ref.id.isBlank()) {
+                return Result.failure(IllegalArgumentException("Příloha nemá cloudové ID."))
+            }
+            val total = ref.chunkCount.coerceIn(1, 36)
+            val col = userCollection(uid, "zakazky_prilohy")
+            val out = ByteArrayOutputStream()
+            for (idx in 0 until total) {
+                val docRef = col.document("${ref.id}_c$idx")
+                path = docRef.path
+                val snap = docRef.get().await()
+                if (!snap.exists()) {
+                    return Result.failure(IllegalStateException("Chybí část souboru (${idx + 1}/$total) v cloudu."))
+                }
+                val b64 = snap.getString("dataBase64").orEmpty()
+                if (b64.isBlank()) {
+                    return Result.failure(IllegalStateException("Část souboru (${idx + 1}/$total) je poškozená."))
+                }
+                val decoded = Base64.decode(b64, Base64.DEFAULT)
+                out.write(decoded)
+            }
+            Result.success(out.toByteArray())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.GET, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun deleteZakazkaPriloha(ref: VyklizeniPrilohaRef): Result<Unit> {
+        var path = "users/unauthenticated/zakazky_prilohy/${ref.id}"
+        return try {
+            val uid = requireUserId()
+            if (ref.id.isBlank()) return Result.success(Unit)
+            val total = ref.chunkCount.coerceIn(1, 36)
+            val col = userCollection(uid, "zakazky_prilohy")
+            for (idx in 0 until total) {
+                val docRef = col.document("${ref.id}_c$idx")
+                path = docRef.path
+                runCatching { awaitWriteWithOfflineFallback(docRef.delete(), timeoutMs = 8_000L) }
+            }
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.DELETE, path)
             Result.failure(e)
         }
     }
@@ -2412,8 +2586,38 @@ class MiniskladyRepository(
             polozky = polozky,
             fakturaceZaznamy = fakturace,
             historieOdeslani = parseOdeslaniFromRaw(data["historieOdeslani"]),
+            vyklizeni = parseVyklizeniFromRaw(data["vyklizeni"]),
             datumVytvoreni = safeLong(data, "datumVytvoreni", System.currentTimeMillis())
         )
+    }
+
+    private fun parseVyklizeniPrilohaFromRaw(raw: Any?): VyklizeniPrilohaRef {
+        val m = raw as? Map<*, *> ?: return VyklizeniPrilohaRef()
+        return VyklizeniPrilohaRef(
+            id = m["id"]?.toString()?.trim().orEmpty(),
+            nazev = m["nazev"]?.toString()?.trim().orEmpty(),
+            mimeType = m["mimeType"]?.toString()?.trim().orEmpty(),
+            velikost = (m["velikost"] as? Number)?.toLong() ?: m["velikost"]?.toString()?.toLongOrNull() ?: 0L,
+            chunkCount = (m["chunkCount"] as? Number)?.toInt() ?: m["chunkCount"]?.toString()?.toIntOrNull() ?: 0,
+            nahledBase64 = m["nahledBase64"]?.toString()?.trim().orEmpty(),
+            pridanoKdy = m["pridanoKdy"]?.toString()?.trim().orEmpty()
+        )
+    }
+
+    private fun parseVyklizeniFromRaw(raw: Any?): ZakazkaVyklizeni {
+        val m = raw as? Map<*, *> ?: return ZakazkaVyklizeni()
+        val pritomniRaw = (m["pritomni"] as? List<*>)?.map { it?.toString()?.trim().orEmpty() } ?: emptyList()
+        val fotoRaw = (m["fotografie"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
+        val videaRaw = (m["videa"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
+        val pdfRaw = (m["dokumentyPdf"] as? List<*>)?.map { parseVyklizeniPrilohaFromRaw(it) } ?: emptyList()
+        return ZakazkaVyklizeni(
+            datumVyklizeni = m["datumVyklizeni"]?.toString()?.trim().orEmpty(),
+            pritomni = pritomniRaw,
+            fotografie = fotoRaw,
+            videa = videaRaw,
+            dokumentyPdf = pdfRaw,
+            poznamka = m["poznamka"]?.toString()?.trim().orEmpty()
+        ).normalized()
     }
 
     // --- Local cache helpers (for smooth migration & offline snapshot backup) ---

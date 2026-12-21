@@ -356,11 +356,32 @@
         "polozky": { "type": "array", "items": { "type": "object" } },
         "fakturaceZaznamy": { "type": "array", "items": { "type": "object" } },
         "historieOdeslani": { "type": "array", "items": { "type": "object" } },
+        "vyklizeni": {
+          "type": "object",
+          "description": "Sekce VYKLIZENÍ: datum vyklizení, 3x přítomní, 6x foto, 2x video, 3x PDF dokumenty (upomínky, maily) a poznámka."
+        },
         "datumVytvoreni": { "type": "integer" },
         "createdAt": { "type": "string", "format": "date-time" },
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["cisloZakazky", "stav", "zakaznikJmeno", "splatnostDni", "smlouvaOdeslana", "smlouvaPodepsana", "vopPrilozeny", "includeLetterhead", "cipPredan", "kauceSlozena", "datumVytvoreni", "createdAt", "updatedAt"]
+    },
+    "ZakazkaPrilohaChunk": {
+      "title": "ZakazkaPrilohaChunk",
+      "description": "Část souboru (foto, video nebo PDF) připojeného k sekci VYKLIZENÍ zakázky.",
+      "type": "object",
+      "properties": {
+        "zakazkaId": { "type": "string" },
+        "prilohaId": { "type": "string" },
+        "typ": { "type": "string", "description": "foto, video nebo pdf" },
+        "nazev": { "type": "string" },
+        "mimeType": { "type": "string" },
+        "chunkIndex": { "type": "integer" },
+        "chunkCount": { "type": "integer" },
+        "dataBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["zakazkaId", "prilohaId", "typ", "nazev", "mimeType", "chunkIndex", "chunkCount", "dataBase64", "createdAt"]
     }
   },
   "firestore": {
@@ -390,7 +411,11 @@
     },
     "/users/{userId}/zakazky/{zakazkaId}": {
       "schema": { "$ref": "#/entities/Zakazka" },
-      "description": "Zakázky (Nové, Aktuální, Ukončené) s cenami, fakturací, odesláním a podpisem smlouvy."
+      "description": "Zakázky (Nové, Aktuální, Ukončené) s cenami, fakturací, odesláním, podpisem smlouvy a sekcí VYKLIZENÍ."
+    },
+    "/users/{userId}/zakazky_prilohy/{chunkId}": {
+      "schema": { "$ref": "#/entities/ZakazkaPrilohaChunk" },
+      "description": "Binární přílohy (foto, video, PDF) sekce VYKLIZENÍ uložené po částech v Base64."
     }
   }
 }

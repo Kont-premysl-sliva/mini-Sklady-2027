@@ -654,3 +654,121 @@ test("Owner can create, list, update, and delete Zakazka; invalid stav, bad payl
   await assertFails(bobView.doc("zak_453").delete());
   await assertSucceeds(aliceZakazky.doc("zak_453").delete());
 });
+
+// --- 10. Zakazka VYKLIZENÍ & zakazky_prilohy chunked attachments ---
+test("Owner can store vyklizeni on Zakazka and chunked attachments in zakazky_prilohy; bounds & cross-user enforced", async () => {
+  const unauthDb = testEnv.unauthenticatedContext().firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID).firestore();
+  const aliceZakazky = aliceDb.collection("users").doc(ALICE_UID).collection("zakazky");
+  const alicePrilohy = aliceDb.collection("users").doc(ALICE_UID).collection("zakazky_prilohy");
+  const bobPrilohy = bobDb.collection("users").doc(ALICE_UID).collection("zakazky_prilohy");
+  const created = nowPast(10000);
+
+  await assertFails(unauthDb.collection("users").doc(ALICE_UID).collection("zakazky_prilohy").get());
+  await assertSucceeds(alicePrilohy.get());
+
+  await assertSucceeds(
+    aliceZakazky.doc("zak_vyk_1").set({
+      cisloZakazky: "473",
+      stav: "Aktuální",
+      zakaznikJmeno: "Novák Petr",
+      splatnostDni: 14,
+      smlouvaOdeslana: false,
+      smlouvaPodepsana: false,
+      vopPrilozeny: false,
+      includeLetterhead: true,
+      cipPredan: false,
+      kauceSlozena: false,
+      vyklizeni: {
+        datumVyklizeni: "21.12.2026",
+        pritomni: ["Přemysl Slíva", "Jan Dvořák", "Petra Nová"],
+        fotografie: [
+          { id: "vyk_f1", nazev: "foto1.jpg", mimeType: "image/jpeg", velikost: 120000, chunkCount: 1, nahledBase64: "data:image/jpeg;base64,AAAA", pridanoKdy: "21.12.2026 12:20" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" }
+        ],
+        videa: [
+          { id: "vyk_v1", nazev: "vyklizeni1.mp4", mimeType: "video/mp4", velikost: 2400000, chunkCount: 6, nahledBase64: "data:image/jpeg;base64,BBBB", pridanoKdy: "21.12.2026 12:22" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" }
+        ],
+        dokumentyPdf: [
+          { id: "vyk_p1", nazev: "upominka_1.pdf", mimeType: "application/pdf", velikost: 185000, chunkCount: 1, nahledBase64: "", pridanoKdy: "21.12.2026 12:25" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" },
+          { id: "", nazev: "", mimeType: "", velikost: 0, chunkCount: 0, nahledBase64: "", pridanoKdy: "" }
+        ],
+        poznamka: "Kóje vyklizena za přítomnosti svědků."
+      },
+      datumVytvoreni: Date.now() - 2000,
+      createdAt: created,
+      updatedAt: created,
+    })
+  );
+
+  // Reject >3 witnesses, >6 photos, >2 videos, >3 PDFs
+  await assertFails(
+    aliceZakazky.doc("zak_vyk_1").update({
+      vyklizeni: { pritomni: ["A", "B", "C", "D"] },
+      updatedAt: nowPast(1000),
+    })
+  );
+  await assertFails(
+    aliceZakazky.doc("zak_vyk_1").update({
+      vyklizeni: { fotografie: [{}, {}, {}, {}, {}, {}, {}] },
+      updatedAt: nowPast(1000),
+    })
+  );
+  await assertFails(
+    aliceZakazky.doc("zak_vyk_1").update({
+      vyklizeni: { videa: [{}, {}, {}] },
+      updatedAt: nowPast(1000),
+    })
+  );
+  await assertFails(
+    aliceZakazky.doc("zak_vyk_1").update({
+      vyklizeni: { dokumentyPdf: [{}, {}, {}, {}] },
+      updatedAt: nowPast(1000),
+    })
+  );
+
+  // Valid attachment chunk upload
+  await assertSucceeds(
+    alicePrilohy.doc("vyk_f1_c0").set({
+      zakazkaId: "zak_vyk_1",
+      prilohaId: "vyk_f1",
+      typ: "foto",
+      nazev: "foto1.jpg",
+      mimeType: "image/jpeg",
+      chunkIndex: 0,
+      chunkCount: 1,
+      dataBase64: "AAAA",
+      createdAt: created,
+    })
+  );
+
+  // Reject immutable update, invalid typ, out-of-range chunkIndex, and cross-user access
+  await assertFails(
+    alicePrilohy.doc("vyk_f1_c0").update({ dataBase64: "BBBB" })
+  );
+  await assertFails(
+    alicePrilohy.doc("vyk_bad_c0").set({
+      zakazkaId: "zak_vyk_1",
+      prilohaId: "vyk_bad",
+      typ: "exe",
+      nazev: "bad.exe",
+      mimeType: "application/octet-stream",
+      chunkIndex: 0,
+      chunkCount: 1,
+      dataBase64: "AAAA",
+      createdAt: created,
+    })
+  );
+  await assertFails(bobPrilohy.doc("vyk_f1_c0").get());
+  await assertFails(bobPrilohy.doc("vyk_f1_c0").delete());
+
+  await assertSucceeds(alicePrilohy.doc("vyk_f1_c0").delete());
+  await assertSucceeds(aliceZakazky.doc("zak_vyk_1").delete());
+});

@@ -2623,6 +2623,146 @@ tbody tr:hover td { background: #f8e8ed; }
     background: #dcfce7;
     color: #15803d;
 }
+.zak-vyklizeni-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    background: #fef3c7;
+    color: #92400e;
+}
+.vyk-section {
+    border: 1.5px solid rgba(140, 20, 53, 0.35);
+    border-radius: 12px;
+    background: #ffffff;
+    overflow: hidden;
+    margin-top: 10px;
+}
+.vyk-head {
+    background: linear-gradient(90deg, rgba(140, 20, 53, 0.08), rgba(140, 20, 53, 0.02));
+    padding: 10px 14px;
+    border-bottom: 1px solid #e5e7eb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.vyk-body {
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+.vyk-subhead {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--wine-800);
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+}
+.vyk-witness-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+.vyk-photo-grid {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 10px;
+}
+.vyk-photo-slot {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    aspect-ratio: 1 / 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color .15s, transform .15s;
+}
+.vyk-photo-slot:hover { border-color: var(--wine-700); }
+.vyk-photo-slot.filled { border-style: solid; border-color: var(--wine-700); background: #0f172a; }
+.vyk-photo-slot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.vyk-photo-num {
+    position: absolute; top: 4px; left: 4px;
+    background: rgba(15, 23, 42, 0.72); color: #fff;
+    font-size: 11px; font-weight: 800; padding: 1px 6px; border-radius: 6px;
+}
+.vyk-photo-actions {
+    position: absolute; bottom: 4px; right: 4px; left: 4px;
+    display: flex; justify-content: flex-end; gap: 4px;
+}
+.vyk-photo-actions button {
+    border: none; border-radius: 6px; padding: 3px 6px;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+    background: rgba(255,255,255,0.92); color: #0f172a;
+}
+.vyk-photo-actions button.del { background: rgba(185,28,28,0.92); color: #fff; }
+.vyk-video-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.vyk-video-card {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+}
+.vyk-video-card.filled { border-style: solid; border-color: var(--wine-700); background: #fff; }
+.vyk-video-thumb {
+    height: 120px;
+    background: #1e293b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    cursor: pointer;
+}
+.vyk-video-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.vyk-play-badge {
+    position: absolute;
+    width: 44px; height: 44px; border-radius: 999px;
+    background: rgba(15,23,42,0.75); color: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; font-weight: 800;
+}
+.vyk-pdf-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.vyk-pdf-row {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.vyk-pdf-row.filled { border-style: solid; border-color: rgba(140,20,53,0.45); background: #fff; }
+@media (max-width: 960px) {
+    .vyk-witness-grid { grid-template-columns: 1fr; }
+    .vyk-photo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .vyk-video-grid { grid-template-columns: 1fr; }
+}
 
 .hidden { display: none !important; }
 </style>
@@ -2636,7 +2776,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.49 • Připojování...</span>
+            <span id="syncText">v2.50 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -2983,6 +3123,100 @@ tbody tr:hover td { background: #f8e8ed; }
                         <tbody id="zakFakturaceTbody"></tbody>
                     </table>
                 </div>
+
+                <!-- VYKLIZENÍ SECTION (Datum, 3x Přítomní, 6x Foto, 2x Video, 3x PDF, Poznámka) -->
+                <div class="vyk-section" id="zakVyklizeniSection">
+                    <div class="vyk-head">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <span style="font-size:15px;font-weight:900;color:var(--wine-800);letter-spacing:0.4px;">VYKLIZENÍ</span>
+                            <span id="zakVyklizeniStatusBadge" class="zak-vyklizeni-pill">Foto 0/6 • Video 0/2 • PDF 0/3</span>
+                        </div>
+                        <span id="zakVyklizeniBusyText" style="font-size:12px;font-weight:700;color:var(--wine-700);"></span>
+                    </div>
+                    <div class="vyk-body">
+                        <!-- 1. Datum vyklizení -->
+                        <div style="display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;">
+                            <div style="min-width:220px;flex:0 1 260px;">
+                                <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Datum vyklizení</label>
+                                <input type="text" id="zVykDatum" placeholder="dd.MM.rrrr" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                            </div>
+                            <button type="button" class="btn btn-out btn-sm" onclick="setVyklizeniTodayPc()">Dnes</button>
+                        </div>
+
+                        <!-- 2. Přítomni (3x jméno příjmení) -->
+                        <div>
+                            <div class="vyk-subhead"><span>Přítomni (3× jméno a příjmení)</span></div>
+                            <div class="vyk-witness-grid">
+                                <div>
+                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 1</label>
+                                    <input type="text" id="zVykPritomny1" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 2</label>
+                                    <input type="text" id="zVykPritomny2" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                </div>
+                                <div>
+                                    <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:3px;color:var(--muted);">Přítomný 3</label>
+                                    <input type="text" id="zVykPritomny3" placeholder="Jméno a příjmení" class="inp" style="width:100%;" oninput="readZakazkaFormIntoDraft()">
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 3. Foto dokumentace (6x foto) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Foto dokumentace (6× foto)</span>
+                                <span id="zakVyklizeniFotoCount" style="color:var(--muted);font-weight:700;">0 / 6</span>
+                            </div>
+                            <div class="vyk-photo-grid" id="zakVyklizeniFotoGrid"></div>
+                        </div>
+
+                        <!-- 4. Video (2x video) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Video dokumentace (2× video)</span>
+                                <span id="zakVyklizeniVideoCount" style="color:var(--muted);font-weight:700;">0 / 2 (max 15 MB)</span>
+                            </div>
+                            <div class="vyk-video-grid" id="zakVyklizeniVideoGrid"></div>
+                        </div>
+
+                        <!-- 5. Dokumenty PDF : Upomínky, maily (3x dokument) -->
+                        <div>
+                            <div class="vyk-subhead">
+                                <span>Dokumenty PDF – Upomínky, maily (3× dokument)</span>
+                                <span id="zakVyklizeniPdfCount" style="color:var(--muted);font-weight:700;">0 / 3 (max 10 MB)</span>
+                            </div>
+                            <div class="vyk-pdf-list" id="zakVyklizeniPdfList"></div>
+                        </div>
+
+                        <!-- 6. Poznámka -->
+                        <div>
+                            <label style="display:block;font-size:12px;font-weight:700;margin-bottom:4px;color:var(--text);">Poznámka k vyklizení</label>
+                            <textarea id="zVykPoznamka" rows="3" class="inp" style="width:100%;resize:vertical;" placeholder="Stav kóje, obsah, předání klíčů, poznámky k upomínkám a e-mailům..." oninput="readZakazkaFormIntoDraft()"></textarea>
+                        </div>
+
+                        <input type="file" id="vykPhotoFileInput" accept="image/*" class="hidden" onchange="handleVyklizeniPhotoFile(this)">
+                        <input type="file" id="vykVideoFileInput" accept="video/*" class="hidden" onchange="handleVyklizeniVideoFile(this)">
+                        <input type="file" id="vykPdfFileInput" accept="application/pdf,.pdf" class="hidden" onchange="handleVyklizeniPdfFile(this)">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL: VYKLIZENÍ VIDEO PLAYER -->
+    <div id="vykVideoModal" class="modal-bg" onclick="if(event.target===this) closeVyklizeniVideoModal()">
+        <div class="modal" style="max-width:760px;">
+            <div class="modal-head">
+                <h3 id="vykVideoModalTitle">Video – Vyklizení</h3>
+                <button type="button" class="close-btn" onclick="closeVyklizeniVideoModal()">×</button>
+            </div>
+            <div class="modal-body" style="text-align:center;">
+                <video id="vykVideoPlayer" controls style="width:100%;max-height:68vh;border-radius:10px;background:#0f172a;"></video>
+            </div>
+            <div class="modal-foot">
+                <a id="vykVideoDownloadLink" class="btn btn-out" download>Stáhnout video</a>
+                <button type="button" class="btn btn-p" onclick="closeVyklizeniVideoModal()">Zavřít</button>
             </div>
         </div>
     </div>
@@ -3819,8 +4053,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.49";
-const APP_VERSION_CODE = 50;
+const APP_VERSION = "v2.50";
+const APP_VERSION_CODE = 51;
 const APP_VERSION_DATE = "21.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -5442,6 +5676,52 @@ function normalizeZakazkaStav(raw) {
     return 'Nová';
 }
 
+function normalizeVyklizeniPrilohaPc(ref) {
+    const r = ref && typeof ref === 'object' ? ref : {};
+    const thumb = String(r.nahledBase64 || '').trim();
+    return {
+        id: String(r.id || '').trim().slice(0, 100),
+        nazev: String(r.nazev || '').trim().slice(0, 260),
+        mimeType: String(r.mimeType || '').trim().slice(0, 120),
+        velikost: Math.max(0, Math.trunc(Number(r.velikost || 0) || 0)),
+        chunkCount: Math.min(36, Math.max(0, Math.trunc(Number(r.chunkCount || 0) || 0))),
+        nahledBase64: thumb.length <= 45000 ? thumb : '',
+        pridanoKdy: String(r.pridanoKdy || '').trim().slice(0, 80)
+    };
+}
+
+function normalizeVyklizeniPc(raw) {
+    const v = raw && typeof raw === 'object' ? raw : {};
+    const pr = Array.isArray(v.pritomni) ? v.pritomni : [];
+    const fo = Array.isArray(v.fotografie) ? v.fotografie : [];
+    const vi = Array.isArray(v.videa) ? v.videa : [];
+    const pd = Array.isArray(v.dokumentyPdf) ? v.dokumentyPdf : [];
+    return {
+        datumVyklizeni: String(v.datumVyklizeni || '').trim().slice(0, 50),
+        pritomni: Array.from({ length: 3 }, (_, i) => String(pr[i] || '').trim().slice(0, 150)),
+        fotografie: Array.from({ length: 6 }, (_, i) => normalizeVyklizeniPrilohaPc(fo[i])),
+        videa: Array.from({ length: 2 }, (_, i) => normalizeVyklizeniPrilohaPc(vi[i])),
+        dokumentyPdf: Array.from({ length: 3 }, (_, i) => normalizeVyklizeniPrilohaPc(pd[i])),
+        poznamka: String(v.poznamka || '').trim().slice(0, 4000)
+    };
+}
+
+function vyklizeniIsRefFilledPc(ref) {
+    return Boolean(ref && (String(ref.id || '').trim() || String(ref.nahledBase64 || '').trim()));
+}
+
+function vyklizeniHasAnyContentPc(raw) {
+    const v = normalizeVyklizeniPc(raw);
+    return Boolean(
+        v.datumVyklizeni ||
+        v.poznamka ||
+        v.pritomni.some(Boolean) ||
+        v.fotografie.some(vyklizeniIsRefFilledPc) ||
+        v.videa.some(vyklizeniIsRefFilledPc) ||
+        v.dokumentyPdf.some(vyklizeniIsRefFilledPc)
+    );
+}
+
 function buildZakazkaPayload(z, isCreate) {
     const stav = normalizeZakazkaStav(z.stav);
     const splatnost = Math.min(365, Math.max(0, Math.trunc(Number(z.splatnostDni ?? 14) || 14)));
@@ -5472,6 +5752,7 @@ function buildZakazkaPayload(z, isCreate) {
         prilozenyVop: Boolean(h?.prilozenyVop),
         poznamka: String(h?.poznamka || '').slice(0, 300)
     })) : [];
+    const vyklizeni = normalizeVyklizeniPc(z.vyklizeni);
 
     const out = {
         cisloZakazky: String(z.cisloZakazky || '1').trim().slice(0, 60) || '1',
@@ -5521,6 +5802,7 @@ function buildZakazkaPayload(z, isCreate) {
         polozky,
         fakturaceZaznamy,
         historieOdeslani,
+        vyklizeni,
         datumVytvoreni: Math.trunc(Number(z.datumVytvoreni || Date.now())),
         updatedAt: fbSdk.serverTimestamp()
     };
@@ -5817,6 +6099,7 @@ function attachFirebaseListeners(uid) {
                 polozky: Array.isArray(x.polozky) ? x.polozky : [],
                 fakturaceZaznamy: Array.isArray(x.fakturaceZaznamy) ? x.fakturaceZaznamy : [],
                 historieOdeslani: Array.isArray(x.historieOdeslani) ? x.historieOdeslani : [],
+                vyklizeni: normalizeVyklizeniPc(x.vyklizeni),
                 datumVytvoreni: Number(x.datumVytvoreni || Date.now())
             });
         });
@@ -12165,6 +12448,9 @@ function renderZakazky() {
         const tot = calcZakazkaTotals(z);
         const kojeText = (z.polozky || []).map(p => p.popis).filter(Boolean).join(', ') || 'Bez přiřazené kóje';
         const period = z.obdobiOd ? (z.obdobiDo ? `${z.obdobiOd} – ${z.obdobiDo}` : `od ${z.obdobiOd}`) : 'Období neuvedeno';
+        const vykl = normalizeVyklizeniPc(z.vyklizeni);
+        const hasVyk = vyklizeniHasAnyContentPc(vykl);
+        const vykBadge = hasVyk ? `<span class="zak-vyklizeni-pill">Vyklizení${vykl.datumVyklizeni ? ' ' + escapeHtml(vykl.datumVyklizeni) : ''} (${vykl.fotografie.filter(vyklizeniIsRefFilledPc).length}F/${vykl.videa.filter(vyklizeniIsRefFilledPc).length}V/${vykl.dokumentyPdf.filter(vyklizeniIsRefFilledPc).length}P)</span>` : '';
         return `
             <div class="saved-contract-card" style="cursor:pointer;" onclick="openZakazkaDetail('${safeId}')">
                 <div class="saved-contract-head">
@@ -12174,7 +12460,8 @@ function renderZakazky() {
                 <div style="font-size:15.5px;font-weight:800;color:var(--text);">${escapeHtml(z.zakaznikJmeno || 'Bez jména')}</div>
                 <div style="font-size:12.5px;font-weight:700;color:var(--wine-800);">${escapeHtml(kojeText)}</div>
                 <div style="font-size:12px;color:var(--muted);">${escapeHtml(period)} • <strong>${formatCzMoney(tot.s)} Kč s DPH</strong></div>
-                ${(z.smlouvaOdeslana || z.smlouvaPodepsana) ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">
+                ${(z.smlouvaOdeslana || z.smlouvaPodepsana || hasVyk) ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;">
+                    ${vykBadge}
                     ${z.smlouvaOdeslana ? `<span class="zak-dispatch-pill">Odesláno ${escapeHtml(z.smlouvaOdeslanaKdy || '')} (${escapeHtml(z.smlouvaOdeslanaKanal || '')})</span>` : ''}
                     ${z.smlouvaPodepsana ? `<span class="zak-signed-pill">Podepsáno ${escapeHtml(z.smlouvaPodepsanaKdy || '')}</span>` : ''}
                 </div>` : ''}
@@ -12291,6 +12578,7 @@ function createNewZakazka(kojeId, rezervaceId) {
         polozky: items,
         fakturaceZaznamy: [],
         historieOdeslani: [],
+        vyklizeni: normalizeVyklizeniPc(null),
         datumVytvoreni: Date.now()
     };
     if (activeView !== 'zakazky') switchView('zakazky');
@@ -12302,6 +12590,7 @@ function openZakazkaDetail(id, autoAction = '') {
     if (!found) return;
     activeZakazkaId = found.id;
     activeZakazkaDraft = JSON.parse(JSON.stringify(found));
+    activeZakazkaDraft.vyklizeni = normalizeVyklizeniPc(activeZakazkaDraft.vyklizeni);
     renderZakazky();
     if (autoAction === 'email') setTimeout(() => generateContractFromZakazka('email'), 120);
     if (autoAction === 'whatsapp') setTimeout(() => generateContractFromZakazka('whatsapp'), 120);
@@ -12418,6 +12707,7 @@ function renderZakazkaDetailForm() {
     renderZakazkaItemsTable();
     renderZakazkaDispatchHistory();
     renderZakazkaFakturaceTable();
+    renderZakazkaVyklizeniSection();
 }
 
 function readZakazkaFormIntoDraft() {
@@ -12461,6 +12751,17 @@ function readZakazkaFormIntoDraft() {
     z.kauceVraceniDatum = g('zKauceVraceniDatum');
     z.kauceVraceniCastka = g('zKauceVraceniCastka');
     z.interniPoznamka = g('zInterniPoznamka');
+    const vyk = normalizeVyklizeniPc(z.vyklizeni);
+    if (document.getElementById('zVykDatum')) {
+        vyk.datumVyklizeni = g('zVykDatum').slice(0, 50);
+        vyk.pritomni = [
+            g('zVykPritomny1').slice(0, 150),
+            g('zVykPritomny2').slice(0, 150),
+            g('zVykPritomny3').slice(0, 150)
+        ];
+        vyk.poznamka = g('zVykPoznamka').slice(0, 4000);
+    }
+    z.vyklizeni = vyk;
 }
 
 function renderZakazkaItemsTable() {
@@ -12687,6 +12988,7 @@ async function deleteZakazkaById(id) {
             }
             saveLocal();
             await deleteFirestoreDoc('zakazky', id);
+            cleanupZakazkaVyklizeniAttachmentsPc(z.vyklizeni);
             renderMainTabs();
             renderSubTabs();
             renderZakazky();
@@ -12706,6 +13008,7 @@ async function deleteActiveZakazka() {
             appData.zakazky = (appData.zakazky || []).filter(x => x.id !== id);
             saveLocal();
             await deleteFirestoreDoc('zakazky', id);
+            cleanupZakazkaVyklizeniAttachmentsPc(z.vyklizeni);
             activeZakazkaId = '';
             activeZakazkaDraft = null;
             renderMainTabs();
@@ -12835,6 +13138,546 @@ async function confirmZakazkaSignature() {
     if (promote) activeZakazkaDraft.stav = 'Aktuální';
     await generateContractFromZakazka('save_only');
     alert(`Podpis smlouvy k zakázce č. ${activeZakazkaDraft.cisloZakazky} byl potvrzen a uložen.`);
+}
+
+// ============================================================
+// VYKLIZENÍ V ZAKÁZCE – DATUM, 3× PŘÍTOMNÍ, 6× FOTO, 2× VIDEO, 3× PDF, POZNÁMKA
+// ============================================================
+let pendingVykUploadSlot = { typ: '', slotIdx: -1 };
+let activeVykVideoObjectUrl = '';
+const localVykBlobCache = new Map();
+
+function formatBytesPc(size) {
+    const n = Number(size || 0);
+    if (!n || n <= 0) return '';
+    if (n >= 1048576) return (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+    if (n >= 1024) return Math.max(1, Math.round(n / 1024)) + ' KB';
+    return n + ' B';
+}
+
+function setVykBusyText(msg) {
+    const el = document.getElementById('zakVyklizeniBusyText');
+    if (el) el.textContent = msg || '';
+}
+
+function uint8ToBase64Pc(u8) {
+    let bin = '';
+    const step = 0x8000;
+    for (let i = 0; i < u8.length; i += step) {
+        bin += String.fromCharCode.apply(null, u8.subarray(i, i + step));
+    }
+    return btoa(bin);
+}
+
+function base64ToUint8Pc(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+}
+
+async function uploadVyklizeniPrilohaPc(zakazkaId, typ, fileName, mimeType, uint8Bytes, nahledBase64 = '') {
+    const maxBytes = typ === 'foto' ? 3 * 1024 * 1024 : (typ === 'video' ? 15 * 1024 * 1024 : 10 * 1024 * 1024);
+    if (!uint8Bytes || !uint8Bytes.length) throw new Error('Soubor je prázdný.');
+    if (uint8Bytes.length > maxBytes) {
+        throw new Error(`Soubor je příliš velký (limit ${Math.round(maxBytes / 1048576)} MB).`);
+    }
+    const chunkRaw = 450000;
+    const chunkCount = Math.max(1, Math.ceil(uint8Bytes.length / chunkRaw));
+    if (chunkCount > 36) throw new Error('Soubor překračuje maximální povolený počet částí.');
+
+    const prilohaId = `pr_${typ}_${Date.now()}_${Math.floor(1000 + Math.random() * 9000)}`;
+    const cleanNazev = String(fileName || `${typ}.${typ}`).trim().slice(0, 260);
+    const cleanMime = String(mimeType || (typ === 'foto' ? 'image/jpeg' : (typ === 'video' ? 'video/mp4' : 'application/pdf'))).slice(0, 120);
+    const cleanThumb = String(nahledBase64 || '').trim().length <= 45000 ? String(nahledBase64 || '').trim() : '';
+
+    const uid = fbAuth?.currentUser?.uid;
+    if (fbSdk && fbDb && uid) {
+        for (let idx = 0; idx < chunkCount; idx++) {
+            setVykBusyText(`Nahrávám do cloudu (${idx + 1}/${chunkCount})...`);
+            const slice = uint8Bytes.subarray(idx * chunkRaw, Math.min(uint8Bytes.length, (idx + 1) * chunkRaw));
+            const b64 = uint8ToBase64Pc(slice);
+            const docRef = fbSdk.doc(fbDb, 'users', uid, 'zakazky_prilohy', `${prilohaId}_c${idx}`);
+            await fbSdk.setDoc(docRef, {
+                zakazkaId: String(zakazkaId || '').slice(0, 128),
+                prilohaId,
+                typ,
+                nazev: cleanNazev,
+                mimeType: cleanMime,
+                chunkIndex: idx,
+                chunkCount,
+                dataBase64: b64,
+                createdAt: fbSdk.serverTimestamp()
+            });
+        }
+    } else {
+        localVykBlobCache.set(prilohaId, new Blob([uint8Bytes], { type: cleanMime }));
+    }
+
+    return {
+        id: prilohaId,
+        nazev: cleanNazev,
+        mimeType: cleanMime,
+        velikost: uint8Bytes.length,
+        chunkCount,
+        nahledBase64: cleanThumb,
+        pridanoKdy: formatNowShortCz()
+    };
+}
+
+async function downloadVyklizeniPrilohaBlobPc(ref) {
+    if (!ref || !ref.id) throw new Error('Příloha nemá cloudové ID.');
+    if (localVykBlobCache.has(ref.id)) return localVykBlobCache.get(ref.id);
+    const uid = fbAuth?.currentUser?.uid;
+    if (!fbSdk || !fbDb || !uid) throw new Error('Pro stažení přílohy z cloudu se prosím přihlaste k Firebase.');
+
+    const total = Math.max(1, Math.min(36, Number(ref.chunkCount || 1)));
+    const parts = [];
+    for (let idx = 0; idx < total; idx++) {
+        setVykBusyText(`Stahuji z cloudu (${idx + 1}/${total})...`);
+        const snap = await fbSdk.getDoc(fbSdk.doc(fbDb, 'users', uid, 'zakazky_prilohy', `${ref.id}_c${idx}`));
+        if (!snap.exists()) throw new Error(`Chybí část souboru (${idx + 1}/${total}) v cloudu.`);
+        const b64 = String(snap.data()?.dataBase64 || '');
+        if (!b64) throw new Error(`Část souboru (${idx + 1}/${total}) je poškozená.`);
+        parts.push(base64ToUint8Pc(b64));
+    }
+    const blob = new Blob(parts, { type: ref.mimeType || 'application/octet-stream' });
+    localVykBlobCache.set(ref.id, blob);
+    return blob;
+}
+
+async function deleteVyklizeniPrilohaChunksPc(ref) {
+    if (!ref || !ref.id) return;
+    localVykBlobCache.delete(ref.id);
+    const uid = fbAuth?.currentUser?.uid;
+    if (!fbSdk || !fbDb || !uid) return;
+    const total = Math.max(1, Math.min(36, Number(ref.chunkCount || 1)));
+    for (let idx = 0; idx < total; idx++) {
+        try {
+            await fbSdk.deleteDoc(fbSdk.doc(fbDb, 'users', uid, 'zakazky_prilohy', `${ref.id}_c${idx}`));
+        } catch (e) {
+            console.warn('Delete chunk skipped:', e);
+        }
+    }
+}
+
+function cleanupZakazkaVyklizeniAttachmentsPc(vyklizeniRaw) {
+    const v = normalizeVyklizeniPc(vyklizeniRaw);
+    [...v.fotografie, ...v.videa, ...v.dokumentyPdf]
+        .filter(r => r && r.id)
+        .forEach(r => { deleteVyklizeniPrilohaChunksPc(r); });
+}
+
+function setVyklizeniTodayPc() {
+    if (!activeZakazkaDraft) return;
+    const inp = document.getElementById('zVykDatum');
+    if (inp) inp.value = formatTodayCz();
+    readZakazkaFormIntoDraft();
+}
+
+function renderZakazkaVyklizeniSection() {
+    const z = activeZakazkaDraft;
+    if (!z) return;
+    const v = normalizeVyklizeniPc(z.vyklizeni);
+    z.vyklizeni = v;
+
+    const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+    setVal('zVykDatum', v.datumVyklizeni);
+    setVal('zVykPritomny1', v.pritomni[0]);
+    setVal('zVykPritomny2', v.pritomni[1]);
+    setVal('zVykPritomny3', v.pritomni[2]);
+    setVal('zVykPoznamka', v.poznamka);
+
+    const fCount = v.fotografie.filter(vyklizeniIsRefFilledPc).length;
+    const vCount = v.videa.filter(vyklizeniIsRefFilledPc).length;
+    const pCount = v.dokumentyPdf.filter(vyklizeniIsRefFilledPc).length;
+    const badge = document.getElementById('zakVyklizeniStatusBadge');
+    if (badge) badge.textContent = `Foto ${fCount}/6 • Video ${vCount}/2 • PDF ${pCount}/3`;
+    const fEl = document.getElementById('zakVyklizeniFotoCount');
+    if (fEl) fEl.textContent = `${fCount} / 6`;
+    const vEl = document.getElementById('zakVyklizeniVideoCount');
+    if (vEl) vEl.textContent = `${vCount} / 2 (max 15 MB)`;
+    const pEl = document.getElementById('zakVyklizeniPdfCount');
+    if (pEl) pEl.textContent = `${pCount} / 3 (max 10 MB)`;
+
+    const fotoGrid = document.getElementById('zakVyklizeniFotoGrid');
+    if (fotoGrid) {
+        fotoGrid.innerHTML = v.fotografie.map((ref, idx) => {
+            if (!vyklizeniIsRefFilledPc(ref)) {
+                return `
+                    <div class="vyk-photo-slot" onclick="triggerVyklizeniPhotoUpload(${idx})" title="Nahrát fotografii ${idx + 1}">
+                        <div style="font-size:22px;color:var(--wine-700);font-weight:800;">+</div>
+                        <div style="font-size:12px;font-weight:700;color:var(--muted);">Foto ${idx + 1}</div>
+                    </div>
+                `;
+            }
+            const thumb = escapeHtml(ref.nahledBase64 || '');
+            return `
+                <div class="vyk-photo-slot filled" onclick="openVyklizeniPhotoFull(${idx})" title="${escapeHtml(ref.nazev || ('Foto ' + (idx + 1)))}">
+                    ${thumb ? `<img src="${thumb}" alt="Foto ${idx + 1}">` : `<div style="color:#fff;font-size:12px;font-weight:700;">Foto ${idx + 1}</div>`}
+                    <span class="vyk-photo-num">${idx + 1}</span>
+                    <div class="vyk-photo-actions" onclick="event.stopPropagation()">
+                        <button type="button" onclick="triggerVyklizeniPhotoUpload(${idx})" title="Nahradit foto">↺</button>
+                        <button type="button" class="del" onclick="deleteVyklizeniSlotPc('foto', ${idx})" title="Smazat foto">✕</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    const videoGrid = document.getElementById('zakVyklizeniVideoGrid');
+    if (videoGrid) {
+        videoGrid.innerHTML = v.videa.map((ref, idx) => {
+            if (!vyklizeniIsRefFilledPc(ref)) {
+                return `
+                    <div class="vyk-video-card" style="cursor:pointer;padding:24px 12px;align-items:center;justify-content:center;text-align:center;" onclick="triggerVyklizeniVideoUpload(${idx})">
+                        <div style="font-size:24px;color:var(--wine-700);font-weight:800;">▶</div>
+                        <div style="font-size:13px;font-weight:800;color:var(--text);">Video ${idx + 1}</div>
+                        <div style="font-size:11.5px;color:var(--muted);">Klikněte pro nahrání videa (max 15 MB)</div>
+                    </div>
+                `;
+            }
+            const meta = [formatBytesPc(ref.velikost), ref.pridanoKdy].filter(Boolean).join(' • ');
+            return `
+                <div class="vyk-video-card filled">
+                    <div class="vyk-video-thumb" onclick="playVyklizeniVideo(${idx})">
+                        ${ref.nahledBase64 ? `<img src="${escapeHtml(ref.nahledBase64)}" alt="Video ${idx + 1}">` : ''}
+                        <div class="vyk-play-badge">▶</div>
+                    </div>
+                    <div style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">
+                        <div style="min-width:0;flex:1;">
+                            <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(ref.nazev || ('Video ' + (idx + 1)))}</div>
+                            <div style="font-size:11px;color:var(--muted);">${escapeHtml(meta || 'Připraveno k přehrání')}</div>
+                        </div>
+                        <div style="display:flex;gap:5px;">
+                            <button type="button" class="btn btn-p btn-sm" onclick="playVyklizeniVideo(${idx})">Přehrát</button>
+                            <button type="button" class="btn btn-out btn-sm" onclick="triggerVyklizeniVideoUpload(${idx})">Nahradit</button>
+                            <button type="button" class="btn btn-danger btn-sm" onclick="deleteVyklizeniSlotPc('video', ${idx})">X</button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    const pdfList = document.getElementById('zakVyklizeniPdfList');
+    if (pdfList) {
+        pdfList.innerHTML = v.dokumentyPdf.map((ref, idx) => {
+            if (!vyklizeniIsRefFilledPc(ref)) {
+                return `
+                    <div class="vyk-pdf-row" style="cursor:pointer;" onclick="triggerVyklizeniPdfUpload(${idx})">
+                        <div>
+                            <div style="font-size:13px;font-weight:800;color:var(--text);">PDF dokument ${idx + 1} (Upomínka / e-mail)</div>
+                            <div style="font-size:11.5px;color:var(--muted);">Klikněte pro nahrání PDF dokumentu (max 10 MB)</div>
+                        </div>
+                        <button type="button" class="btn btn-out btn-sm">+ Nahrát PDF</button>
+                    </div>
+                `;
+            }
+            const meta = [`Dokument ${idx + 1}`, formatBytesPc(ref.velikost), ref.pridanoKdy].filter(Boolean).join(' • ');
+            return `
+                <div class="vyk-pdf-row filled">
+                    <div style="min-width:0;flex:1;">
+                        <div style="font-size:13px;font-weight:800;color:#b91c1c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">PDF: ${escapeHtml(ref.nazev || ('Dokument_' + (idx + 1) + '.pdf'))}</div>
+                        <div style="font-size:11.5px;color:var(--muted);">${escapeHtml(meta)}</div>
+                    </div>
+                    <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                        <button type="button" class="btn btn-p btn-sm" onclick="openVyklizeniPdf(${idx}, false)">Otevřít</button>
+                        <button type="button" class="btn btn-out btn-sm" onclick="openVyklizeniPdf(${idx}, true)">Stáhnout</button>
+                        <button type="button" class="btn btn-out btn-sm" onclick="triggerVyklizeniPdfUpload(${idx})">Nahradit</button>
+                        <button type="button" class="btn btn-danger btn-sm" onclick="deleteVyklizeniSlotPc('pdf', ${idx})">X</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    }
+}
+
+function triggerVyklizeniPhotoUpload(slotIdx) {
+    pendingVykUploadSlot = { typ: 'foto', slotIdx };
+    const inp = document.getElementById('vykPhotoFileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+}
+
+function triggerVyklizeniVideoUpload(slotIdx) {
+    pendingVykUploadSlot = { typ: 'video', slotIdx };
+    const inp = document.getElementById('vykVideoFileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+}
+
+function triggerVyklizeniPdfUpload(slotIdx) {
+    pendingVykUploadSlot = { typ: 'pdf', slotIdx };
+    const inp = document.getElementById('vykPdfFileInput');
+    if (inp) { inp.value = ''; inp.click(); }
+}
+
+function compressImageFileForVyklizeniPc(file) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Nepodařilo se přečíst obrázek.'));
+        reader.onload = () => {
+            const img = new Image();
+            img.onerror = () => reject(new Error('Nepodařilo se dekódovat obrázek.'));
+            img.onload = () => {
+                const renderScaled = (maxDim, quality) => {
+                    const scale = Math.min(1, maxDim / Math.max(img.width || 1, img.height || 1));
+                    const w = Math.max(1, Math.round(img.width * scale));
+                    const h = Math.max(1, Math.round(img.height * scale));
+                    const c = document.createElement('canvas');
+                    c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    return c.toDataURL('image/jpeg', quality);
+                };
+                const fullDataUrl = renderScaled(1280, 0.8);
+                const thumbDataUrl = renderScaled(280, 0.68);
+                const fullB64 = fullDataUrl.split(',')[1] || '';
+                resolve({
+                    bytes: base64ToUint8Pc(fullB64),
+                    thumbDataUri: thumbDataUrl
+                });
+            };
+            img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+    });
+}
+
+function extractVideoThumbnailPc(file) {
+    return new Promise((resolve) => {
+        const url = URL.createObjectURL(file);
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'metadata';
+        let settled = false;
+        const done = (val) => {
+            if (settled) return;
+            settled = true;
+            URL.revokeObjectURL(url);
+            resolve(val);
+        };
+        const timer = setTimeout(() => done(''), 5000);
+        video.onerror = () => { clearTimeout(timer); done(''); };
+        video.onloadeddata = () => {
+            try {
+                const w = video.videoWidth || 320;
+                const h = video.videoHeight || 180;
+                const scale = Math.min(1, 280 / Math.max(w, h));
+                const c = document.createElement('canvas');
+                c.width = Math.max(1, Math.round(w * scale));
+                c.height = Math.max(1, Math.round(h * scale));
+                c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+                clearTimeout(timer);
+                done(c.toDataURL('image/jpeg', 0.65));
+            } catch (_) {
+                clearTimeout(timer);
+                done('');
+            }
+        };
+        video.src = url;
+    });
+}
+
+async function handleVyklizeniPhotoFile(input) {
+    const file = input?.files?.[0];
+    const slotIdx = pendingVykUploadSlot.slotIdx;
+    if (!file || slotIdx < 0 || !activeZakazkaDraft) return;
+    try {
+        readZakazkaFormIntoDraft();
+        setVykBusyText(`Optimalizuji fotografii ${slotIdx + 1}...`);
+        const { bytes, thumbDataUri } = await compressImageFileForVyklizeniPc(file);
+        const oldRef = activeZakazkaDraft.vyklizeni.fotografie[slotIdx];
+        const newRef = await uploadVyklizeniPrilohaPc(
+            activeZakazkaDraft.id || activeZakazkaDraft.cisloZakazky,
+            'foto',
+            file.name || `vyklizeni_foto_${slotIdx + 1}.jpg`,
+            'image/jpeg',
+            bytes,
+            thumbDataUri
+        );
+        activeZakazkaDraft.vyklizeni.fotografie[slotIdx] = newRef;
+        renderZakazkaVyklizeniSection();
+        await saveActiveZakazka(false);
+        if (oldRef && oldRef.id && oldRef.id !== newRef.id) {
+            deleteVyklizeniPrilohaChunksPc(oldRef);
+        }
+        setVykBusyText(`Foto ${slotIdx + 1} uloženo.`);
+        setTimeout(() => setVykBusyText(''), 2500);
+    } catch (err) {
+        setVykBusyText('');
+        alert(err?.message || 'Chyba při nahrávání fotografie.');
+    }
+}
+
+async function handleVyklizeniVideoFile(input) {
+    const file = input?.files?.[0];
+    const slotIdx = pendingVykUploadSlot.slotIdx;
+    if (!file || slotIdx < 0 || !activeZakazkaDraft) return;
+    try {
+        if (file.size > 15 * 1024 * 1024) {
+            alert('Video je větší než 15 MB. Použijte prosím kratší záznam.');
+            return;
+        }
+        readZakazkaFormIntoDraft();
+        setVykBusyText(`Zpracovávám video ${slotIdx + 1}...`);
+        const [buf, thumbDataUri] = await Promise.all([
+            file.arrayBuffer(),
+            extractVideoThumbnailPc(file)
+        ]);
+        const bytes = new Uint8Array(buf);
+        const oldRef = activeZakazkaDraft.vyklizeni.videa[slotIdx];
+        const newRef = await uploadVyklizeniPrilohaPc(
+            activeZakazkaDraft.id || activeZakazkaDraft.cisloZakazky,
+            'video',
+            file.name || `vyklizeni_video_${slotIdx + 1}.mp4`,
+            file.type || 'video/mp4',
+            bytes,
+            thumbDataUri
+        );
+        activeZakazkaDraft.vyklizeni.videa[slotIdx] = newRef;
+        renderZakazkaVyklizeniSection();
+        await saveActiveZakazka(false);
+        if (oldRef && oldRef.id && oldRef.id !== newRef.id) {
+            deleteVyklizeniPrilohaChunksPc(oldRef);
+        }
+        setVykBusyText(`Video ${slotIdx + 1} uloženo.`);
+        setTimeout(() => setVykBusyText(''), 2500);
+    } catch (err) {
+        setVykBusyText('');
+        alert(err?.message || 'Chyba při nahrávání videa.');
+    }
+}
+
+async function handleVyklizeniPdfFile(input) {
+    const file = input?.files?.[0];
+    const slotIdx = pendingVykUploadSlot.slotIdx;
+    if (!file || slotIdx < 0 || !activeZakazkaDraft) return;
+    try {
+        if (file.size > 10 * 1024 * 1024) {
+            alert('PDF dokument je větší než 10 MB.');
+            return;
+        }
+        readZakazkaFormIntoDraft();
+        setVykBusyText(`Nahrávám PDF dokument ${slotIdx + 1}...`);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const oldRef = activeZakazkaDraft.vyklizeni.dokumentyPdf[slotIdx];
+        const newRef = await uploadVyklizeniPrilohaPc(
+            activeZakazkaDraft.id || activeZakazkaDraft.cisloZakazky,
+            'pdf',
+            file.name || `vyklizeni_dokument_${slotIdx + 1}.pdf`,
+            'application/pdf',
+            bytes,
+            ''
+        );
+        activeZakazkaDraft.vyklizeni.dokumentyPdf[slotIdx] = newRef;
+        renderZakazkaVyklizeniSection();
+        await saveActiveZakazka(false);
+        if (oldRef && oldRef.id && oldRef.id !== newRef.id) {
+            deleteVyklizeniPrilohaChunksPc(oldRef);
+        }
+        setVykBusyText(`PDF dokument ${slotIdx + 1} uložen.`);
+        setTimeout(() => setVykBusyText(''), 2500);
+    } catch (err) {
+        setVykBusyText('');
+        alert(err?.message || 'Chyba při nahrávání PDF dokumentu.');
+    }
+}
+
+async function openVyklizeniPhotoFull(slotIdx) {
+    const ref = activeZakazkaDraft?.vyklizeni?.fotografie?.[slotIdx];
+    if (!ref || !vyklizeniIsRefFilledPc(ref)) return;
+    if (ref.nahledBase64) {
+        openLightbox(ref.nahledBase64, `Vyklizení – Foto ${slotIdx + 1} (${ref.nazev || ''})`);
+    }
+    if (!ref.id) return;
+    try {
+        const blob = await downloadVyklizeniPrilohaBlobPc(ref);
+        setVykBusyText('');
+        const objUrl = URL.createObjectURL(blob);
+        openLightbox(objUrl, `Vyklizení – Foto ${slotIdx + 1} (${ref.nazev || ''})`);
+    } catch (err) {
+        setVykBusyText('');
+        console.warn('Full photo load fallback to thumbnail:', err);
+    }
+}
+
+async function playVyklizeniVideo(slotIdx) {
+    const ref = activeZakazkaDraft?.vyklizeni?.videa?.[slotIdx];
+    if (!ref || !ref.id) return;
+    try {
+        const blob = await downloadVyklizeniPrilohaBlobPc(ref);
+        setVykBusyText('');
+        if (activeVykVideoObjectUrl) URL.revokeObjectURL(activeVykVideoObjectUrl);
+        activeVykVideoObjectUrl = URL.createObjectURL(blob);
+        const titleEl = document.getElementById('vykVideoModalTitle');
+        const player = document.getElementById('vykVideoPlayer');
+        const dl = document.getElementById('vykVideoDownloadLink');
+        if (titleEl) titleEl.textContent = `Vyklizení – Video ${slotIdx + 1}: ${ref.nazev || ''}`;
+        if (player) { player.src = activeVykVideoObjectUrl; player.load(); }
+        if (dl) { dl.href = activeVykVideoObjectUrl; dl.download = ref.nazev || `vyklizeni_video_${slotIdx + 1}.mp4`; }
+        openModal('vykVideoModal');
+    } catch (err) {
+        setVykBusyText('');
+        alert(err?.message || 'Nepodařilo se načíst video z cloudu.');
+    }
+}
+
+function closeVyklizeniVideoModal() {
+    const player = document.getElementById('vykVideoPlayer');
+    if (player) { player.pause(); player.removeAttribute('src'); player.load(); }
+    closeModal('vykVideoModal');
+}
+
+async function openVyklizeniPdf(slotIdx, forceDownload = false) {
+    const ref = activeZakazkaDraft?.vyklizeni?.dokumentyPdf?.[slotIdx];
+    if (!ref || !ref.id) return;
+    try {
+        const blob = await downloadVyklizeniPrilohaBlobPc(ref);
+        setVykBusyText('');
+        const url = URL.createObjectURL(blob);
+        if (forceDownload) {
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = ref.nazev || `vyklizeni_dokument_${slotIdx + 1}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+        } else {
+            window.open(url, '_blank', 'noopener');
+        }
+    } catch (err) {
+        setVykBusyText('');
+        alert(err?.message || 'Nepodařilo se otevřít PDF dokument z cloudu.');
+    }
+}
+
+function deleteVyklizeniSlotPc(typ, slotIdx) {
+    if (!activeZakazkaDraft) return;
+    const v = normalizeVyklizeniPc(activeZakazkaDraft.vyklizeni);
+    const arr = typ === 'foto' ? v.fotografie : (typ === 'video' ? v.videa : v.dokumentyPdf);
+    const ref = arr[slotIdx];
+    if (!ref || !vyklizeniIsRefFilledPc(ref)) return;
+    const labelMap = { foto: 'Foto', video: 'Video', pdf: 'PDF dokument' };
+    const title = `${labelMap[typ] || 'Příloha'} ${slotIdx + 1} (${ref.nazev || 'Vyklizení'})`;
+    confirmTwoStepDelete(
+        title,
+        `Opravdu chcete odstranit položku „${title}“ ze sekce VYKLIZENÍ?`,
+        async () => {
+            if (!activeZakazkaDraft) return;
+            readZakazkaFormIntoDraft();
+            const curV = normalizeVyklizeniPc(activeZakazkaDraft.vyklizeni);
+            const targetArr = typ === 'foto' ? curV.fotografie : (typ === 'video' ? curV.videa : curV.dokumentyPdf);
+            const oldRef = targetArr[slotIdx];
+            targetArr[slotIdx] = normalizeVyklizeniPrilohaPc(null);
+            activeZakazkaDraft.vyklizeni = curV;
+            renderZakazkaVyklizeniSection();
+            await saveActiveZakazka(false);
+            if (oldRef && oldRef.id) {
+                deleteVyklizeniPrilohaChunksPc(oldRef);
+            }
+        }
+    );
 }
 </script>
 </body>

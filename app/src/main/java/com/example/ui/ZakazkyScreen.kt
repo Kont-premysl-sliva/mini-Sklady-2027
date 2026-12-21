@@ -456,8 +456,8 @@ private fun ZakazkaCard(
                 )
             }
 
-            // Contract dispatch & signature badges
-            if (zakazka.smlouvaOdeslana || zakazka.smlouvaPodepsana) {
+            // Contract dispatch, signature & Vyklizení badges
+            if (zakazka.smlouvaOdeslana || zakazka.smlouvaPodepsana || zakazka.vyklizeni.hasAnyContent()) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -465,6 +465,22 @@ private fun ZakazkaCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
+                    if (zakazka.vyklizeni.hasAnyContent()) {
+                        Surface(
+                            color = Color(0xFFFEF3C7),
+                            shape = RoundedCornerShape(6.dp)
+                        ) {
+                            Text(
+                                text = "Vyklizení${zakazka.vyklizeni.datumVyklizeni.takeIf { it.isNotBlank() }?.let { " $it" } ?: ""} (${zakazka.vyklizeni.photoCount}F/${zakazka.vyklizeni.videoCount}V/${zakazka.vyklizeni.pdfCount}P)",
+                                style = MaterialTheme.typography.labelSmall.singleLineSpaced(),
+                                fontWeight = FontWeight.Bold,
+                                color = Color(0xFF92400E),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                     if (zakazka.smlouvaOdeslana) {
                         Surface(
                             color = Color(0xFFE0F2FE),

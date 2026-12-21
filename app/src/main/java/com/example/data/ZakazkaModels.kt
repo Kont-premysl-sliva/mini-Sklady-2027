@@ -57,6 +57,11 @@ data class ZakazkaFakturace(
     val poznamka: String = ""
 )
 
+const val VYKLIZENI_PRITOMNI_COUNT = 3
+const val VYKLIZENI_FOTO_COUNT = 6
+const val VYKLIZENI_VIDEO_COUNT = 2
+const val VYKLIZENI_PDF_COUNT = 3
+
 @Keep
 @IgnoreExtraProperties
 data class OdeslaniZaznam(
@@ -66,6 +71,63 @@ data class OdeslaniZaznam(
     val prilozenyVop: Boolean = false,
     val poznamka: String = ""
 )
+
+@Keep
+@IgnoreExtraProperties
+data class VyklizeniPrilohaRef(
+    val id: String = "",
+    val nazev: String = "",
+    val mimeType: String = "",
+    val velikost: Long = 0L,
+    val chunkCount: Int = 0,
+    val nahledBase64: String = "",
+    val pridanoKdy: String = ""
+) {
+    val isFilled: Boolean
+        get() = id.isNotBlank() || nahledBase64.isNotBlank()
+
+    fun formattedSize(): String {
+        if (velikost <= 0L) return ""
+        return when {
+            velikost >= 1_048_576L -> String.format(Locale.forLanguageTag("cs-CZ"), "%.1f MB", velikost / 1_048_576.0)
+            velikost >= 1024L -> "${(velikost / 1024L).coerceAtLeast(1L)} KB"
+            else -> "$velikost B"
+        }
+    }
+}
+
+@Keep
+@IgnoreExtraProperties
+data class ZakazkaVyklizeni(
+    val datumVyklizeni: String = "",
+    val pritomni: List<String> = List(VYKLIZENI_PRITOMNI_COUNT) { "" },
+    val fotografie: List<VyklizeniPrilohaRef> = List(VYKLIZENI_FOTO_COUNT) { VyklizeniPrilohaRef() },
+    val videa: List<VyklizeniPrilohaRef> = List(VYKLIZENI_VIDEO_COUNT) { VyklizeniPrilohaRef() },
+    val dokumentyPdf: List<VyklizeniPrilohaRef> = List(VYKLIZENI_PDF_COUNT) { VyklizeniPrilohaRef() },
+    val poznamka: String = ""
+) {
+    fun normalized(): ZakazkaVyklizeni = ZakazkaVyklizeni(
+        datumVyklizeni = datumVyklizeni.trim().take(50),
+        pritomni = List(VYKLIZENI_PRITOMNI_COUNT) { idx -> pritomni.getOrNull(idx)?.trim()?.take(150).orEmpty() },
+        fotografie = List(VYKLIZENI_FOTO_COUNT) { idx -> fotografie.getOrNull(idx) ?: VyklizeniPrilohaRef() },
+        videa = List(VYKLIZENI_VIDEO_COUNT) { idx -> videa.getOrNull(idx) ?: VyklizeniPrilohaRef() },
+        dokumentyPdf = List(VYKLIZENI_PDF_COUNT) { idx -> dokumentyPdf.getOrNull(idx) ?: VyklizeniPrilohaRef() },
+        poznamka = poznamka.trim().take(4000)
+    )
+
+    val photoCount: Int get() = fotografie.count { it.isFilled }
+    val videoCount: Int get() = videa.count { it.isFilled }
+    val pdfCount: Int get() = dokumentyPdf.count { it.isFilled }
+    val witnessCount: Int get() = pritomni.count { it.isNotBlank() }
+
+    fun hasAnyContent(): Boolean =
+        datumVyklizeni.isNotBlank() ||
+            poznamka.isNotBlank() ||
+            witnessCount > 0 ||
+            photoCount > 0 ||
+            videoCount > 0 ||
+            pdfCount > 0
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -118,6 +180,7 @@ data class Zakazka(
     val polozky: List<ZakazkaPolozka> = emptyList(),
     val fakturaceZaznamy: List<ZakazkaFakturace> = emptyList(),
     val historieOdeslani: List<OdeslaniZaznam> = emptyList(),
+    val vyklizeni: ZakazkaVyklizeni = ZakazkaVyklizeni(),
     val datumVytvoreni: Long = System.currentTimeMillis(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
