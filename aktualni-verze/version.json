@@ -1,8 +1,8 @@
 {
   "appName": "Minisklady",
-  "version": "v2.53",
-  "versionName": "2.53",
-  "versionCode": 54,
+  "version": "v2.54",
+  "versionName": "2.54",
+  "versionCode": 55,
   "releaseDate": "2026-12-29",
   "githubRepo": "Kont-premysl-sliva/mini-Sklady-2027",
   "githubBranch": "main",
@@ -15,5 +15,5 @@
   "firebaseProjectId": "gen-lang-client-0922742151",
   "firestoreDatabaseId": "ai-studio-android-miniskla-09514551-0fd0-4637-bef0-e37f3ec0e804",
   "expectedFirebaseUid": "8ca5hFqacLbZpdqhD2ArV8klsBj2",
-  "notes": "Červená tečka v mapě areálu u kontejnerů s přiřazenou fotografií (Android i PC/PWA)."
+  "notes": "Kontrolní navýšení na v2.54 (build 55) pro ověření Wi-Fi aktualizace APK a červené tečky u kontejnerů s fotografií."
 }

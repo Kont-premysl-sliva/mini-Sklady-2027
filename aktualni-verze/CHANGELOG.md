@@ -1,5 +1,9 @@
 # Přehled změn – Minisklady
 
+## v2.54 (29. 12. 2026)
+
+- Kontrolní navýšení verze Android i PC aplikace na `v2.54` (`versionCode = 55`) pro ověření sestavení APK a automatické aktualizace přes Wi-Fi z GitHubu.
+
 ## v2.53 (29. 12. 2026)
 
 - **Červená tečka u kontejnerů s přiřazenou fotografií (Android i PC/PWA):**

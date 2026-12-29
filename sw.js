@@ -1,8 +1,8 @@
-/* Minisklady PWA Service Worker (v2.53)
+/* Minisklady PWA Service Worker (v2.54)
  * Always fetches the newest app shell from GitHub Pages with cache: 'no-store' on startup.
  * Strictly bypasses Firebase Auth, Firestore, Google OAuth, ARES API, and version.json.
  */
-const CACHE_NAME = 'minisklady-pwa-v2.53';
+const CACHE_NAME = 'minisklady-pwa-v2.54';
 const SHELL_ASSETS = [
   './',
   './minisklady_pc.html',
