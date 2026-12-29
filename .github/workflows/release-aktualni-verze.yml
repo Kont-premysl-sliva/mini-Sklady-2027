@@ -128,16 +128,39 @@ jobs:
         run: |
           set -euo pipefail
           if [ -n "${DEBUG_KEYSTORE_BASE64}" ]; then
-            printf '%s' "${DEBUG_KEYSTORE_BASE64}" | tr -d '[:space:]' | base64 --decode > debug.keystore
-            echo "Soubor debug.keystore byl obnoven z GitHub Secret DEBUG_KEYSTORE_BASE64."
+            python3 - <<'PY'
+          import base64, os, sys
+          raw = os.environ.get("DEBUG_KEYSTORE_BASE64", "")
+          cleaned = "".join(raw.split()).strip("\"'")
+          if cleaned.startswith("data:") and ";base64," in cleaned:
+              cleaned = cleaned.split(";base64,", 1)[1]
+          if "-" in cleaned or "_" in cleaned:
+              cleaned = cleaned.replace("-", "+").replace("_", "/")
+          cleaned += "=" * ((4 - len(cleaned) % 4) % 4)
+          try:
+              data = base64.b64decode(cleaned, validate=True)
+          except Exception as exc:
+              print(f"::error::Secret DEBUG_KEYSTORE_BASE64 je vyplněn (délka {len(raw)}), ale není platný Base64 ({exc}). Zkopírujte znovu celý obsah souboru debug.keystore.base64.")
+              sys.exit(1)
+          if len(data) < 100:
+              print(f"::error::Secret DEBUG_KEYSTORE_BASE64 je po dekódování příliš krátký ({len(data)} B). Vložte celý obsah souboru debug.keystore.base64.")
+              sys.exit(1)
+          with open("debug.keystore", "wb") as f:
+              f.write(data)
+          print(f"Soubor debug.keystore obnoven z DEBUG_KEYSTORE_BASE64 ({len(data)} B).")
+          PY
           elif [ ! -f debug.keystore ] && [ -f debug.keystore.base64 ]; then
             base64 --decode debug.keystore.base64 > debug.keystore
             echo "Soubor debug.keystore byl obnoven z debug.keystore.base64."
           fi
           if [ ! -f debug.keystore ]; then
-            echo "::error::Chybí soubor debug.keystore. Přidejte obsah debug.keystore.base64 do GitHub Secrets jako DEBUG_KEYSTORE_BASE64, aby měl APK shodný SHA-1 otisk pro Google přihlášení."
+            echo "::error::Secret DEBUG_KEYSTORE_BASE64 je prázdný (nebo v jiném repozitáři / Environment secrets místo Repository secrets v Kont-premysl-sliva/mini-Sklady-2027)."
             exit 1
           fi
+          keytool -list -keystore debug.keystore -storepass android >/dev/null 2>&1 || {
+            echo "::error::Obnovený debug.keystore není platný Android keystore (heslo 'android'). Vložte do DEBUG_KEYSTORE_BASE64 čistý obsah souboru debug.keystore.base64."
+            exit 1
+          }
 
       - name: Obnovení Firebase konfigurace (app/google-services.json)
         shell: bash
@@ -148,13 +171,36 @@ jobs:
           set -euo pipefail
           if [ ! -f app/google-services.json ]; then
             if [ -n "${GOOGLE_SERVICES_JSON_BASE64}" ]; then
-              printf '%s' "${GOOGLE_SERVICES_JSON_BASE64}" | tr -d '[:space:]' | base64 --decode > app/google-services.json
-              echo "Soubor app/google-services.json byl obnoven z GitHub Secret GOOGLE_SERVICES_JSON_BASE64."
+              python3 - <<'PY'
+          import base64, json, os, sys
+          raw = os.environ.get("GOOGLE_SERVICES_JSON_BASE64", "").strip()
+          if raw.startswith("{"):
+              data = raw.encode("utf-8")
+          else:
+              cleaned = "".join(raw.split()).strip("\"'")
+              if "-" in cleaned or "_" in cleaned:
+                  cleaned = cleaned.replace("-", "+").replace("_", "/")
+              cleaned += "=" * ((4 - len(cleaned) % 4) % 4)
+              try:
+                  data = base64.b64decode(cleaned, validate=True)
+              except Exception as exc:
+                  print(f"::error::Secret GOOGLE_SERVICES_JSON_BASE64 (délka {len(raw)}) není platný Base64 ani JSON ({exc}).")
+                  sys.exit(1)
+          try:
+              json.loads(data.decode("utf-8"))
+          except Exception as exc:
+              print(f"::error::Secret GOOGLE_SERVICES_JSON_BASE64 nedekódoval platný JSON ({exc}).")
+              sys.exit(1)
+          with open("app/google-services.json", "wb") as f:
+              f.write(data)
+          print(f"Soubor app/google-services.json obnoven z GOOGLE_SERVICES_JSON_BASE64 ({len(data)} B).")
+          PY
             elif [ -n "${GOOGLE_SERVICES_JSON}" ]; then
               printf '%s\n' "${GOOGLE_SERVICES_JSON}" > app/google-services.json
+              jq empty app/google-services.json
               echo "Soubor app/google-services.json byl obnoven z GitHub Secret GOOGLE_SERVICES_JSON."
             else
-              echo "::error::Chybí app/google-services.json. Přidejte jej do GitHub Secrets jako GOOGLE_SERVICES_JSON_BASE64 (nebo GOOGLE_SERVICES_JSON)."
+              echo "::error::Chybí app/google-services.json. Přidejte jej do Repository secrets repozitáře Kont-premysl-sliva/mini-Sklady-2027 jako GOOGLE_SERVICES_JSON_BASE64 (nebo GOOGLE_SERVICES_JSON)."
               exit 1
             fi
           fi

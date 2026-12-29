@@ -1748,9 +1748,9 @@ tbody tr:hover td { background: #f8e8ed; }
     width: 8px;
     height: 8px;
     border-radius: 50%;
-    background: #16a34a;
+    background: #dc2626;
     border: 1.5px solid #ffffff;
-    box-shadow: 0 0 0 1px rgba(22, 101, 52, 0.45);
+    box-shadow: 0 0 0 1px rgba(153, 27, 27, 0.45);
     pointer-events: none;
     z-index: 4;
 }
@@ -2813,7 +2813,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.52 • Připojování...</span>
+            <span id="syncText">v2.53 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -4114,8 +4114,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.52";
-const APP_VERSION_CODE = 53;
+const APP_VERSION = "v2.53";
+const APP_VERSION_CODE = 54;
 const APP_VERSION_DATE = "29.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -9958,7 +9958,7 @@ function renderFloorPlan(filteredList, selectedSkladId) {
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#a6f4a8;"></span> Obsazeno: ${obs}</span>
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#ece7ee;"></span> Volná: ${vol}</span>
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#f4bcc6;"></span> Oprava: ${opr}</span>
-                    <span class="area-map-legend-pill" title="Zelená tečka v levém horním rohu kóje znamená, že má doplněnou alespoň jednu fotografii"><span class="area-map-swatch" style="background:#16a34a;border-radius:50%;border:1.5px solid #ffffff;box-shadow:0 0 0 1px #166534;"></span> Foto: ${withPhotoCount}</span>
+                    <span class="area-map-legend-pill" title="Červená tečka v levém horním rohu kóje znamená, že má doplněnou alespoň jednu fotografii"><span class="area-map-swatch" style="background:#dc2626;border-radius:50%;border:1.5px solid #ffffff;box-shadow:0 0 0 1px #991b1b;"></span> Foto: ${withPhotoCount}</span>
                     <span class="area-map-legend-pill">Obsazenost ${pct}%</span>
                     <button type="button" class="btn btn-out btn-sm" onclick="seedArealKojeToFirestore(true, true)" title="Vytvořit / obnovit všech ${arealTotal} kójí areálu (001–${arealMaxCode})">Nahrát ${arealTotal} kójí (001–${arealMaxCode})</button>
                     <label style="display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;cursor:pointer;margin:0 4px;">

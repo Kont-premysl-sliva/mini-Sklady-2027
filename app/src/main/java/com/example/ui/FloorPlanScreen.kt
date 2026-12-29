@@ -67,7 +67,7 @@ private val MapStatusRepairFill = Color(0xFFF4BCC6)
 private val MapLegendOccupiedAccent = Color(0xFF166534)
 private val MapLegendFreeAccent = Color(0xFF475569)
 private val MapLegendRepairAccent = Color(0xFF9F1239)
-private val MapPhotoDotFill = Color(0xFF16A34A)
+private val MapPhotoDotFill = Color(0xFFDC2626)
 private val MapPhotoDotRing = Color(0xFFFFFFFF)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -547,7 +547,7 @@ fun FloorPlanScreen(
                             nc.restore()
                         }
 
-                        // Small green indicator dot in top-left corner when unit has at least one photo
+                        // Small red indicator dot in top-left corner when unit has at least one photo
                         if (koje.hasPhoto()) {
                             val dotRadius = minOf(3.8.dp.toPx(), rectW * 0.16f, rectH * 0.16f)
                                 .coerceAtLeast(2.4.dp.toPx())
@@ -596,7 +596,7 @@ fun FloorPlanScreen(
                                 .background(MapPhotoDotFill)
                         )
                         Text(
-                            text = "Zelená tečka v levém rohu = foto doplněno ($photoUnitsCount/${kojeList.size})",
+                            text = "Červená tečka v levém rohu = foto doplněno ($photoUnitsCount/${kojeList.size})",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

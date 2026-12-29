@@ -1,5 +1,10 @@
 # Přehled změn – Minisklady
 
+## v2.53 (29. 12. 2026)
+
+- **Červená tečka u kontejnerů s přiřazenou fotografií (Android i PC/PWA):**
+  - Na mapě areálu byla původní zelená tečka v levém horním rohu kontejneru (kóje) s alespoň jednou fotografií nahrazena červenou tečkou (`#DC2626`) včetně aktualizace popisku legendy.
+
 ## v2.52 (29. 12. 2026)
 
 - Kontrolní navýšení verze Android i PC aplikace na `v2.52` (`versionCode = 53`) pro ověření automatické aktualizace přes Wi-Fi z GitHubu.
