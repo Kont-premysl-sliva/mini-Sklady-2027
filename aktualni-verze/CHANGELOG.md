@@ -1,5 +1,16 @@
 # Přehled změn – Minisklady
 
+## v2.52 (29. 12. 2026)
+
+- Kontrolní navýšení verze Android i PC aplikace na `v2.52` (`versionCode = 53`) pro ověření automatické aktualizace přes Wi-Fi z GitHubu.
+
+## v2.51 (29. 12. 2026)
+
+- **Ověření a vylepšení automatické Wi-Fi aktualizace Android aplikace z GitHubu:**
+  - Přidáno oprávnění `ACCESS_NETWORK_STATE` a živé sledování připojení k Wi-Fi (`ConnectivityManager.NetworkCallback`): jakmile se telefon připojí k Wi-Fi, aplikace automaticky zkontroluje novou verzi na GitHubu.
+  - Na Wi-Fi síti se nové APK z GitHub Releases / GitHub Pages automaticky stáhne na pozadí, ověří kontrolní součet SHA-256 i `versionCode` balíčku přes `PackageManager` a rovnou nabídne nebo spustí instalátor Androidu (na mobilních datech zůstává bezpečné ruční stažení).
+  - Do GitHub Release titulku přidáno `(build <versionCode>)` pro spolehlivé rozpoznání čísla sestavení i při čtení z GitHub Releases API a přidána podpora záložních URL při výpadku primárního odkazu.
+
 ## v2.43 (20. 12. 2026)
 
 - **Vytvoření všech 114 zakázek dle přílohy `Zakázky.pdf` (Android i PC/webová PWA, živě synchronizováno přes Cloud Firestore):**

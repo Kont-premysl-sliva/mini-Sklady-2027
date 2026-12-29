@@ -1600,8 +1600,15 @@ tbody tr:hover td { background: #f8e8ed; }
     flex-wrap: wrap;
     padding: 8px 16px;
     background: #f8f4f6;
-    border-bottom: 1px solid #e5e7eb;
+    border-top: 1px solid #e5e7eb;
     font-size: 12px;
+}
+.area-map-footer-sub {
+    padding: 8px 16px;
+    background: #fafafa;
+    border-top: 1px solid #e5e7eb;
+    font-size: 12px;
+    color: #6b7280;
 }
 .area-map-chip {
     display: inline-flex;
@@ -2813,7 +2820,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.50 • Připojování...</span>
+            <span id="syncText">v2.52 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -4200,9 +4207,9 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.50";
-const APP_VERSION_CODE = 51;
-const APP_VERSION_DATE = "21.12.2026";
+const APP_VERSION = "v2.52";
+const APP_VERSION_CODE = 53;
+const APP_VERSION_DATE = "29.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
 let _twoStepDelState = null;
@@ -10064,7 +10071,6 @@ function renderFloorPlan(filteredList, selectedSkladId) {
             <div class="area-map-hdr">
                 <div>
                     <div class="area-map-title">Mapa areálu</div>
-                    <div class="area-map-sub">Měřítko osy X a Y: <strong>${MAPA_GRID_STEP}</strong> • Tažením přesunete kontejner, dvojklikem otevřete detail (${placed.length}/${total} na mapě)</div>
                 </div>
                 <div class="area-map-toolbar">
                     <span class="area-map-legend-pill"><span class="area-map-swatch" style="background:#a6f4a8;"></span> Obsazeno: ${obs}</span>
@@ -10082,7 +10088,6 @@ function renderFloorPlan(filteredList, selectedSkladId) {
                 </div>
             </div>
             ${missingArealHtml}
-            ${unplacedHtml}
             ${inspectorHtml}
             <div class="area-map-scroll">
                 <div class="area-map-stage" style="width:${leftPad + gridW + 20}px;height:${topPad + gridH + 20}px;">
@@ -10094,6 +10099,8 @@ function renderFloorPlan(filteredList, selectedSkladId) {
                     </div>
                 </div>
             </div>
+            <div class="area-map-footer-sub">Měřítko osy X a Y: <strong>${MAPA_GRID_STEP}</strong> • Tažením přesunete kontejner, dvojklikem otevřete detail (${placed.length}/${total} na mapě)</div>
+            ${unplacedHtml}
         </section>
     `;
 

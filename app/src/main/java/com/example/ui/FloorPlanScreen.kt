@@ -288,126 +288,6 @@ fun FloorPlanScreen(
                             )
                         }
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .testTag("floor_plan_photo_legend"),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(10.dp)
-                                .clip(CircleShape)
-                                .background(MapPhotoDotFill)
-                        )
-                        Text(
-                            text = "Zelená tečka v levém rohu = foto doplněno ($photoUnitsCount/${kojeList.size})",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-
-            // 2. Placing mode banner OR Unplaced units bar
-            if (placingKoje != null) {
-                Surface(
-                    color = MaterialTheme.colorScheme.tertiaryContainer,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Text(
-                            text = "Klepněte do mřížky pro umístění kóje ${placingKoje.znaceni} (${placingKoje.effectiveMapaSirka()}×${placingKoje.effectiveMapaVyska()})",
-                            style = MaterialTheme.typography.bodySmall,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TextButton(onClick = { placingKojeId = null }) {
-                            Text("Zrušit")
-                        }
-                    }
-                }
-            } else if (unplacedUnits.isNotEmpty()) {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = "Neumístěné kóje (${unplacedUnits.size}) — klepněte pro umístění",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.weight(1f)
-                            )
-                            FilledTonalButton(
-                                onClick = {
-                                    val layout = computeAutoLayoutForUnplaced(kojeList)
-                                    unplacedUnits.forEach { u ->
-                                        val pos = layout[u.id]
-                                        if (pos != null) {
-                                            viewModel.updateKoje(
-                                                u.copy(
-                                                    mapaX = pos.first,
-                                                    mapaY = pos.second,
-                                                    mapaSirka = u.effectiveMapaSirka(),
-                                                    mapaVyska = u.effectiveMapaVyska()
-                                                )
-                                            )
-                                        }
-                                    }
-                                    Toast.makeText(
-                                        context,
-                                        "Rozmístěno ${unplacedUnits.size} kójí do mřížky (krok $MAPA_GRID_STEP)",
-                                        Toast.LENGTH_SHORT
-                                    ).show()
-                                },
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                modifier = Modifier.testTag("map_auto_place_button")
-                            ) {
-                                Icon(Icons.Default.AutoAwesomeMosaic, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(modifier = Modifier.width(4.dp))
-                                Text("Rozmístit vše", style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .horizontalScroll(rememberScrollState()),
-                            horizontalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            unplacedUnits.forEach { u ->
-                                AssistChip(
-                                    onClick = { placingKojeId = u.id },
-                                    label = {
-                                        Text("${u.znaceni} (${u.effectiveMapaSirka()}×${u.effectiveMapaVyska()})")
-                                    },
-                                    leadingIcon = {
-                                        Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    }
-                                )
-                            }
-                        }
-                    }
                 }
             }
 
@@ -688,6 +568,142 @@ fun FloorPlanScreen(
                                 radius = dotRadius,
                                 center = dotCenter
                             )
+                        }
+                    }
+                }
+            }
+
+            // Bottom footer below the map: photo legend text row + placing/unplaced units bar
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                tonalElevation = 1.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 80.dp, top = 8.dp, bottom = 8.dp)
+                            .testTag("floor_plan_photo_legend"),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(10.dp)
+                                .clip(CircleShape)
+                                .background(MapPhotoDotFill)
+                        )
+                        Text(
+                            text = "Zelená tečka v levém rohu = foto doplněno ($photoUnitsCount/${kojeList.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+
+                    if (placingKoje != null) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 12.dp, end = 80.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Text(
+                                    text = "Klepněte do mřížky pro umístění kóje ${placingKoje.znaceni} (${placingKoje.effectiveMapaSirka()}×${placingKoje.effectiveMapaVyska()})",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TextButton(onClick = { placingKojeId = null }) {
+                                    Text("Zrušit")
+                                }
+                            }
+                        }
+                    } else if (unplacedUnits.isNotEmpty()) {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
+                        Surface(
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = 8.dp, bottom = 8.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = 12.dp, end = 80.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Text(
+                                        text = "Neumístěné kóje (${unplacedUnits.size}) — klepněte pro umístění",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    FilledTonalButton(
+                                        onClick = {
+                                            val layout = computeAutoLayoutForUnplaced(kojeList)
+                                            unplacedUnits.forEach { u ->
+                                                val pos = layout[u.id]
+                                                if (pos != null) {
+                                                    viewModel.updateKoje(
+                                                        u.copy(
+                                                            mapaX = pos.first,
+                                                            mapaY = pos.second,
+                                                            mapaSirka = u.effectiveMapaSirka(),
+                                                            mapaVyska = u.effectiveMapaVyska()
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                            Toast.makeText(
+                                                context,
+                                                "Rozmístěno ${unplacedUnits.size} kójí do mřížky (krok $MAPA_GRID_STEP)",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        },
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                                        modifier = Modifier.testTag("map_auto_place_button")
+                                    ) {
+                                        Icon(Icons.Default.AutoAwesomeMosaic, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("Rozmístit vše", style = MaterialTheme.typography.labelSmall)
+                                    }
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState())
+                                        .padding(start = 12.dp, end = 84.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    unplacedUnits.forEach { u ->
+                                        AssistChip(
+                                            onClick = { placingKojeId = u.id },
+                                            label = {
+                                                Text("${u.znaceni} (${u.effectiveMapaSirka()}×${u.effectiveMapaVyska()})")
+                                            },
+                                            leadingIcon = {
+                                                Icon(Icons.Default.Place, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            }
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }

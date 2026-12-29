@@ -35,6 +35,7 @@ import com.example.BuildConfig
 import com.example.data.FirebaseManager
 import com.example.data.GitHubVersionChecker
 import com.example.data.Koje
+import com.example.data.UpdateNetworkType
 import com.example.data.resolveActiveTenantNameForKoje
 import java.io.File
 import java.io.FileOutputStream
@@ -300,25 +301,43 @@ fun DashboardScreen(
                                 text = "Nainstalováno: v${BuildConfig.VERSION_NAME} (build ${BuildConfig.VERSION_CODE})",
                                 style = MaterialTheme.typography.bodySmall
                             )
+                            val netStatusLabel = when (githubUpdate.networkType) {
+                                UpdateNetworkType.WIFI -> "Wi-Fi (automatické načítání zapnuto)"
+                                UpdateNetworkType.MOBILE -> "Mobilní data (ruční stažení)"
+                                UpdateNetworkType.OFFLINE -> "Offline"
+                            }
+                            Text(
+                                text = "Připojení: $netStatusLabel",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.Medium,
+                                color = when (githubUpdate.networkType) {
+                                    UpdateNetworkType.WIFI -> Color(0xFF1B5E20)
+                                    UpdateNetworkType.MOBILE -> Color(0xFFB45309)
+                                    UpdateNetworkType.OFFLINE -> MaterialTheme.colorScheme.error
+                                }
+                            )
                             val latest = githubUpdate.latestInfo
                             if (latest != null) {
                                 Text(
                                     text = "Nejnovější v repozitáři: ${latest.version} (${latest.sourceLabel})",
                                     style = MaterialTheme.typography.bodySmall
                                 )
-                                val apkLabel = if (latest.apkReady) {
-                                    val sizeMb = if (latest.apkSizeBytes > 0L) {
-                                        String.format(" • %.1f MB", latest.apkSizeBytes / (1024.0 * 1024.0))
-                                    } else ""
-                                    "APK připraveno (${latest.apkVersionName.ifBlank { latest.version }}$sizeMb)"
-                                } else {
-                                    "APK pro ${latest.version} zatím není na GitHub Releases"
+                                val apkLabel = when {
+                                    githubUpdate.downloadedApkPath != null ->
+                                        "APK ${latest.version} je staženo v telefonu a připraveno k instalaci"
+                                    latest.apkReady -> {
+                                        val sizeMb = if (latest.apkSizeBytes > 0L) {
+                                            String.format(" • %.1f MB", latest.apkSizeBytes / (1024.0 * 1024.0))
+                                        } else ""
+                                        "APK připraveno (${latest.apkVersionName.ifBlank { latest.version }}$sizeMb)"
+                                    }
+                                    else -> "APK pro ${latest.version} zatím není na GitHub Releases"
                                 }
                                 Text(
                                     text = apkLabel,
                                     style = MaterialTheme.typography.bodySmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = if (latest.apkReady) Color(0xFF1B5E20) else Color(0xFFB45309)
+                                    color = if (latest.apkReady || githubUpdate.downloadedApkPath != null) Color(0xFF1B5E20) else Color(0xFFB45309)
                                 )
                             }
                             Text(
@@ -409,7 +428,8 @@ fun DashboardScreen(
                         Button(
                             onClick = {
                                 when {
-                                    githubUpdate.needsInstallPermission -> viewModel.retryPendingApkInstall(context)
+                                    githubUpdate.needsInstallPermission || githubUpdate.downloadedApkPath != null ->
+                                        viewModel.retryPendingApkInstall(context)
                                     latest.apkReady -> viewModel.downloadAndInstallGitHubUpdate(context)
                                     else -> uriHandler.openUri(latest.preferredUpdateUrl)
                                 }
@@ -422,7 +442,8 @@ fun DashboardScreen(
                             Text(
                                 when {
                                     githubUpdate.isDownloadingApk -> "Stahuji ${latest.version} (${githubUpdate.downloadProgress} %)..."
-                                    githubUpdate.needsInstallPermission -> "Dokončit instalaci ${latest.version}"
+                                    githubUpdate.needsInstallPermission -> "Povolit a dokončit instalaci ${latest.version}"
+                                    githubUpdate.downloadedApkPath != null -> "Nainstalovat ${latest.version} (staženo)"
                                     latest.apkReady -> "Stáhnout a nainstalovat ${latest.version}"
                                     else -> "Otevřít GitHub Releases"
                                 }
@@ -773,7 +794,8 @@ fun DashboardScreen(
                                 Button(
                                     onClick = {
                                         when {
-                                            githubUpdate.needsInstallPermission -> viewModel.retryPendingApkInstall(context)
+                                            githubUpdate.needsInstallPermission || githubUpdate.downloadedApkPath != null ->
+                                                viewModel.retryPendingApkInstall(context)
                                             info.apkReady -> viewModel.downloadAndInstallGitHubUpdate(context)
                                             else -> showFirebaseConfigDialog = true
                                         }
@@ -786,7 +808,8 @@ fun DashboardScreen(
                                     Text(
                                         when {
                                             githubUpdate.isDownloadingApk -> "Stahuji ${githubUpdate.downloadProgress} %"
-                                            githubUpdate.needsInstallPermission -> "Dokončit instalaci"
+                                            githubUpdate.needsInstallPermission -> "Povolit a nainstalovat"
+                                            githubUpdate.downloadedApkPath != null -> "Nainstalovat ${info.version}"
                                             info.apkReady -> "Aktualizovat"
                                             else -> "Diagnostika"
                                         }

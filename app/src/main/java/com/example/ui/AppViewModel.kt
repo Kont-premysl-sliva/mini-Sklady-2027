@@ -50,6 +50,9 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import java.io.File
 
+import android.net.ConnectivityManager
+import com.example.data.UpdateNetworkType
+
 data class GitHubUpdateUiState(
     val latestInfo: GitHubVersionInfo? = null,
     val isUpdateAvailable: Boolean = false,
@@ -60,8 +63,12 @@ data class GitHubUpdateUiState(
     val downloadProgress: Int = 0,
     val downloadedApkPath: String? = null,
     val needsInstallPermission: Boolean = false,
-    val statusMessage: String? = null
-)
+    val statusMessage: String? = null,
+    val networkType: UpdateNetworkType = UpdateNetworkType.OFFLINE,
+    val isAutoDownloaded: Boolean = false
+) {
+    val isWifiConnected: Boolean get() = networkType == UpdateNetworkType.WIFI
+}
 
 class AppViewModel(
     application: Application,
@@ -183,6 +190,9 @@ class AppViewModel(
     val githubUpdateState: StateFlow<GitHubUpdateUiState> = _githubUpdateState
 
     private val processingSignedTokens = mutableSetOf<String>()
+    private var lastGitHubCheckAtMs: Long = 0L
+    private var wifiNetworkCallback: ConnectivityManager.NetworkCallback? = null
+    private var lastWifiAutoDownloadKey: String? = null
 
     val aktualniUzivatel: String
         get() = currentUser.value?.displayName?.takeIf { it.isNotBlank() }
@@ -191,6 +201,21 @@ class AppViewModel(
 
     init {
         FirebaseManager.resetAgendaStatuses()
+        val appCtx = application.applicationContext
+        _githubUpdateState.value = _githubUpdateState.value.copy(
+            networkType = GitHubVersionChecker.getNetworkType(appCtx)
+        )
+        wifiNetworkCallback = GitHubVersionChecker.registerWifiAvailableCallback(appCtx) {
+            viewModelScope.launch {
+                val prevType = _githubUpdateState.value.networkType
+                val currentType = GitHubVersionChecker.getNetworkType(appCtx)
+                _githubUpdateState.value = _githubUpdateState.value.copy(networkType = currentType)
+                if (currentType == UpdateNetworkType.WIFI && prevType != UpdateNetworkType.WIFI) {
+                    lastGitHubCheckAtMs = 0L
+                    checkGitHubLatestVersion(manual = false)
+                }
+            }
+        }
         checkGitHubLatestVersion(manual = false)
         if (userId.isNotBlank()) {
             // Android is the companion app; PC is master. Pull fresh state for all 7 agendas and run idempotent one-time v2.47 pairing/strip migration.
@@ -216,6 +241,15 @@ class AppViewModel(
             }
             forceRefreshAllAgendas(silent = true)
         }
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        GitHubVersionChecker.unregisterNetworkCallback(
+            getApplication<Application>().applicationContext,
+            wifiNetworkCallback
+        )
+        wifiNetworkCallback = null
     }
 
     private suspend fun syncSignedRequestIntoApp(req: PodpisovaZadost) {
@@ -277,16 +311,28 @@ class AppViewModel(
         }
     }
 
-    private var lastGitHubCheckAtMs: Long = 0L
-
     fun checkGitHubLatestVersion(manual: Boolean = false) {
         val now = System.currentTimeMillis()
         if (!manual && (now - lastGitHubCheckAtMs) < 30_000L) return
         lastGitHubCheckAtMs = now
+        val appContext = getApplication<Application>().applicationContext
+        val netType = GitHubVersionChecker.getNetworkType(appContext)
+        _githubUpdateState.value = _githubUpdateState.value.copy(networkType = netType)
+
+        if (netType == UpdateNetworkType.OFFLINE) {
+            _githubUpdateState.value = _githubUpdateState.value.copy(
+                isChecking = false,
+                errorMessage = if (manual) "Zařízení je offline. Připojte se k Wi-Fi pro kontrolu aktualizací." else null,
+                statusMessage = if (manual) null else _githubUpdateState.value.statusMessage
+            )
+            return
+        }
+
         viewModelScope.launch {
             _githubUpdateState.value = _githubUpdateState.value.copy(
                 isChecking = true,
                 errorMessage = null,
+                networkType = netType,
                 statusMessage = if (manual) "Kontroluji GitHub Releases a GitHub Pages..." else _githubUpdateState.value.statusMessage,
                 isDismissed = if (manual) false else _githubUpdateState.value.isDismissed
             )
@@ -299,8 +345,24 @@ class AppViewModel(
                     localCode = BuildConfig.VERSION_CODE,
                     localVersionName = BuildConfig.VERSION_NAME
                 )
+                val cachedApk = if (newer && info.apkReady) {
+                    GitHubVersionChecker.getCachedApkIfValid(
+                        context = appContext,
+                        expectedVersionCode = info.versionCode,
+                        expectedSha256 = info.apkSha256
+                    )
+                } else null
+                val hasInstallPerm = GitHubVersionChecker.canInstallPackages(appContext)
+
                 val statusMsg = when {
-                    newer && info.apkReady -> "Nová verze ${info.version} je připravena ke stažení (${info.sourceLabel})."
+                    newer && cachedApk != null && hasInstallPerm ->
+                        "Nová verze ${info.version} je stažena a připravena k instalaci."
+                    newer && cachedApk != null && !hasInstallPerm ->
+                        "Nová verze ${info.version} je stažena. Povolte instalaci z této aplikace."
+                    newer && info.apkReady && netType == UpdateNetworkType.WIFI ->
+                        "Nová verze ${info.version} nalezena – automaticky načítám přes Wi-Fi..."
+                    newer && info.apkReady ->
+                        "Nová verze ${info.version} je připravena (${info.sourceLabel}). Připojte se k Wi-Fi pro automatické stažení."
                     newer && !info.apkReady -> info.diagnosticSummary.ifBlank {
                         "V repozitáři je ${info.version}, ale APK na GitHub Releases ještě není sestaveno."
                     }
@@ -312,20 +374,38 @@ class AppViewModel(
                     isUpdateAvailable = newer,
                     isChecking = false,
                     isDismissed = if (manual) false else _githubUpdateState.value.isDismissed,
+                    downloadedApkPath = cachedApk?.absolutePath,
+                    downloadProgress = if (cachedApk != null) 100 else 0,
+                    isAutoDownloaded = cachedApk != null,
+                    needsInstallPermission = cachedApk != null && !hasInstallPerm,
                     errorMessage = if (newer && !info.apkReady && manual) info.diagnosticSummary.takeIf { it.isNotBlank() } else null,
                     statusMessage = statusMsg
                 )
+
+                // Automatic background download over Wi-Fi when a newer APK is ready
+                if (newer && info.apkReady && cachedApk == null && netType == UpdateNetworkType.WIFI) {
+                    val downloadKey = "${info.versionCode}_${info.versionName}"
+                    if (manual || lastWifiAutoDownloadKey != downloadKey) {
+                        lastWifiAutoDownloadKey = downloadKey
+                        downloadAndInstallGitHubUpdate(context = appContext, autoTriggered = true)
+                    }
+                }
             } else {
                 _githubUpdateState.value = _githubUpdateState.value.copy(
                     isChecking = false,
-                    errorMessage = result.exceptionOrNull()?.localizedMessage ?: "Nepodařilo se zkontrolovat verzi na GitHubu",
-                    statusMessage = null
+                    errorMessage = if (manual) {
+                        result.exceptionOrNull()?.localizedMessage ?: "Nepodařilo se zkontrolovat verzi na GitHubu"
+                    } else null,
+                    statusMessage = if (manual) null else _githubUpdateState.value.statusMessage
                 )
             }
         }
     }
 
-    fun downloadAndInstallGitHubUpdate(context: android.content.Context) {
+    fun downloadAndInstallGitHubUpdate(
+        context: android.content.Context,
+        autoTriggered: Boolean = false
+    ) {
         val info = _githubUpdateState.value.latestInfo ?: return
         val apkUrl = info.apkDownloadUrl?.takeIf { it.isNotBlank() }
         if (apkUrl == null) {
@@ -336,23 +416,67 @@ class AppViewModel(
         }
         if (_githubUpdateState.value.isDownloadingApk) return
 
+        val appContext = context.applicationContext
         viewModelScope.launch {
             _githubUpdateState.value = _githubUpdateState.value.copy(
                 isDownloadingApk = true,
                 downloadProgress = 0,
                 errorMessage = null,
                 needsInstallPermission = false,
-                statusMessage = "Stahuji aktualizaci ${info.version} z GitHubu..."
+                statusMessage = if (autoTriggered) {
+                    "Automaticky stahuji aktualizaci ${info.version} přes Wi-Fi..."
+                } else {
+                    "Stahuji aktualizaci ${info.version} z GitHubu..."
+                }
             )
             val res = GitHubVersionChecker.downloadApkToCache(
-                context = context.applicationContext,
+                context = appContext,
                 apkUrl = apkUrl,
+                expectedVersionCode = info.versionCode,
+                expectedSha256 = info.apkSha256,
+                fallbackUrls = info.fallbackApkDownloadUrls,
                 onProgress = { pct ->
                     _githubUpdateState.value = _githubUpdateState.value.copy(downloadProgress = pct)
                 }
             )
             if (res.isSuccess) {
                 val apkFile = res.getOrNull()!!
+                if (autoTriggered) {
+                    val canInstall = GitHubVersionChecker.canInstallPackages(appContext)
+                    val prefs = appContext.getSharedPreferences("minisklady_updater_prefs", android.content.Context.MODE_PRIVATE)
+                    val promptedVersionCode = prefs.getInt("auto_prompted_version_code", -1)
+                    if (canInstall && info.versionCode > 0 && promptedVersionCode != info.versionCode) {
+                        prefs.edit().putInt("auto_prompted_version_code", info.versionCode).apply()
+                        val installResult = GitHubVersionChecker.installDownloadedApk(context, apkFile)
+                        _githubUpdateState.value = _githubUpdateState.value.copy(
+                            isDownloadingApk = false,
+                            downloadProgress = 100,
+                            downloadedApkPath = apkFile.absolutePath,
+                            isAutoDownloaded = true,
+                            needsInstallPermission = false,
+                            statusMessage = if (installResult == ApkInstallResult.LAUNCHED) {
+                                "Nová verze ${info.version} byla automaticky stažena přes Wi-Fi. Potvrďte instalaci."
+                            } else {
+                                "Nová verze ${info.version} je stažena přes Wi-Fi a připravena k instalaci."
+                            }
+                        )
+                    } else {
+                        _githubUpdateState.value = _githubUpdateState.value.copy(
+                            isDownloadingApk = false,
+                            downloadProgress = 100,
+                            downloadedApkPath = apkFile.absolutePath,
+                            isAutoDownloaded = true,
+                            needsInstallPermission = !canInstall,
+                            statusMessage = if (!canInstall) {
+                                "Nová verze ${info.version} byla stažena přes Wi-Fi. Povolte instalaci z této aplikace a klepněte na Dokončit instalaci."
+                            } else {
+                                "Nová verze ${info.version} byla automaticky stažena přes Wi-Fi a je připravena k instalaci."
+                            }
+                        )
+                    }
+                    return@launch
+                }
+
                 val installResult = GitHubVersionChecker.installDownloadedApk(context, apkFile)
                 when (installResult) {
                     ApkInstallResult.LAUNCHED -> {
@@ -360,6 +484,7 @@ class AppViewModel(
                             isDownloadingApk = false,
                             downloadProgress = 100,
                             downloadedApkPath = apkFile.absolutePath,
+                            isAutoDownloaded = true,
                             needsInstallPermission = false,
                             statusMessage = "Instalační okno Androidu bylo otevřeno."
                         )
@@ -369,6 +494,7 @@ class AppViewModel(
                             isDownloadingApk = false,
                             downloadProgress = 100,
                             downloadedApkPath = apkFile.absolutePath,
+                            isAutoDownloaded = true,
                             needsInstallPermission = true,
                             statusMessage = "Povolte instalaci aktualizací z této aplikace v Nastavení Androidu a poté klepněte na Dokončit instalaci."
                         )
@@ -385,8 +511,10 @@ class AppViewModel(
             } else {
                 _githubUpdateState.value = _githubUpdateState.value.copy(
                     isDownloadingApk = false,
-                    errorMessage = res.exceptionOrNull()?.localizedMessage ?: "Stažení APK selhalo.",
-                    statusMessage = null
+                    errorMessage = if (autoTriggered) null else (res.exceptionOrNull()?.localizedMessage ?: "Stažení APK selhalo."),
+                    statusMessage = if (autoTriggered) {
+                        "Nová verze ${info.version} je k dispozici – klepněte na Aktualizovat."
+                    } else null
                 )
             }
         }
@@ -396,7 +524,7 @@ class AppViewModel(
         val path = _githubUpdateState.value.downloadedApkPath ?: return
         val file = File(path)
         if (!file.exists()) {
-            downloadAndInstallGitHubUpdate(context)
+            downloadAndInstallGitHubUpdate(context, autoTriggered = false)
             return
         }
         when (GitHubVersionChecker.installDownloadedApk(context, file)) {

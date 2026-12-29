@@ -331,6 +331,69 @@ class ExampleUnitTest {
                 localVersionName = "2.29"
             )
         )
+
+        val jsonV251 = """
+            {
+              "version": "v2.51",
+              "versionName": "2.51",
+              "versionCode": 52,
+              "apkFile": "Minisklady-aktualni.apk",
+              "apkUrl": "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/latest/download/Minisklady-aktualni.apk",
+              "apkReady": true,
+              "apkSizeBytes": 24117248,
+              "apkSha256": "abc123def456"
+            }
+        """.trimIndent()
+        val parsedV251 = com.example.data.GitHubVersionChecker.parseVersionJson(jsonV251)
+        assertNotNull(parsedV251)
+        assertEquals(52, parsedV251?.versionCode)
+        assertEquals("2.51", parsedV251?.apkVersionName)
+        assertEquals(24117248L, parsedV251?.apkSizeBytes)
+        assertEquals("abc123def456", parsedV251?.apkSha256)
+        assertTrue(parsedV251?.allCandidateApkUrls()?.contains(com.example.data.GitHubVersionChecker.GITHUB_APK_URL) == true)
+
+        val releaseApiJson = """
+            {
+              "tag_name": "v2.51",
+              "name": "Minisklady v2.51 (build 52)",
+              "body": "Automatická Wi-Fi aktualizace z GitHubu",
+              "html_url": "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/tag/v2.51",
+              "published_at": "2026-12-29T10:00:00Z",
+              "assets": [
+                {
+                  "name": "Minisklady-aktualni.apk",
+                  "size": 24117248,
+                  "browser_download_url": "https://github.com/Kont-premysl-sliva/mini-Sklady-2027/releases/download/v2.51/Minisklady-aktualni.apk"
+                }
+              ]
+            }
+        """.trimIndent()
+        val parsedRelease = com.example.data.GitHubVersionChecker.parseGitHubReleaseJson(releaseApiJson)
+        assertNotNull(parsedRelease)
+        assertEquals("v2.51", parsedRelease?.version)
+        assertEquals("2.51", parsedRelease?.versionName)
+        assertEquals(52, parsedRelease?.versionCode)
+        assertTrue(parsedRelease?.apkReady == true)
+        assertEquals(24117248L, parsedRelease?.apkSizeBytes)
+        assertTrue(
+            com.example.data.GitHubVersionChecker.isNewerVersion(
+                remoteCode = parsedRelease!!.versionCode,
+                remoteVersionName = parsedRelease.versionName,
+                localCode = 51,
+                localVersionName = "2.50"
+            )
+        )
+
+        val tmpShaFile = kotlin.io.path.createTempFile("sha_test", ".bin").toFile()
+        try {
+            tmpShaFile.writeText("minisklady")
+            assertEquals(
+                "931262f4b70b43629074dd3c36ef74c0b64ab3111b2de11d2a651063aa67e693",
+                com.example.data.GitHubVersionChecker.computeSha256(tmpShaFile)
+            )
+        } finally {
+            tmpShaFile.delete()
+        }
     }
 
     @Test

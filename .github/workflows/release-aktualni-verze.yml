@@ -304,7 +304,7 @@ jobs:
               "/tmp/release-out/minisklady_pc.html" \
               "/tmp/release-out/Spustit_Minisklady.bat" \
               "/tmp/release-out/Spustit_Minisklady.command" \
-              --title "Minisklady ${VERSION_TAG}" \
+              --title "Minisklady ${VERSION_TAG} (build ${VERSION_CODE})" \
               --notes "${NOTES_TEXT}"
           fi
 
