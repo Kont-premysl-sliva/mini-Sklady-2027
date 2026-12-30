@@ -224,76 +224,7 @@ fun FloorPlanScreen(
                 .padding(paddingValues)
                 .background(MaterialTheme.colorScheme.background)
         ) {
-            // 1. Compact Status Legend & Occupancy Bar
-            Surface(
-                color = MaterialTheme.colorScheme.surface,
-                tonalElevation = 1.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        MapLegendChip(
-                            label = "Obsazeno",
-                            count = occupiedCount,
-                            fill = MapStatusOccupiedFill,
-                            accent = MapLegendOccupiedAccent,
-                            selected = activeStatusFilter == "Obsazeno",
-                            onClick = {
-                                activeStatusFilter = if (activeStatusFilter == "Obsazeno") null else "Obsazeno"
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("legend_filter_occupied")
-                        )
-                        MapLegendChip(
-                            label = "Volná",
-                            count = freeCount,
-                            fill = MapStatusFreeFill,
-                            accent = MapLegendFreeAccent,
-                            selected = activeStatusFilter == "Volná",
-                            onClick = {
-                                activeStatusFilter = if (activeStatusFilter == "Volná") null else "Volná"
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("legend_filter_free")
-                        )
-                        MapLegendChip(
-                            label = "Oprava",
-                            count = repairCount,
-                            fill = MapStatusRepairFill,
-                            accent = MapLegendRepairAccent,
-                            selected = activeStatusFilter == "Oprava",
-                            onClick = {
-                                activeStatusFilter = if (activeStatusFilter == "Oprava") null else "Oprava"
-                            },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("legend_filter_repair")
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(8.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer
-                        ) {
-                            Text(
-                                text = "$occupancyPct%",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
-                            )
-                        }
-                    }
-                }
-            }
-
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-
-            // 3. Interactive XY Coordinate Map Canvas (Scale 200)
+            // 1. Interactive XY Coordinate Map Canvas (Scale 200)
             val density = LocalDensity.current
             val cellDp = (32f * zoomLevel).dp
             val leftRulerDp = 50.dp
@@ -573,7 +504,7 @@ fun FloorPlanScreen(
                 }
             }
 
-            // Bottom footer below the map: photo legend text row + placing/unplaced units bar
+            // Bottom footer below the map: status legend, photo legend row + placing/unplaced units bar
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Surface(
                 color = MaterialTheme.colorScheme.surface,
@@ -584,7 +515,66 @@ fun FloorPlanScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(start = 12.dp, end = 80.dp, top = 8.dp, bottom = 8.dp)
+                            .padding(start = 12.dp, end = 80.dp, top = 8.dp, bottom = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        MapLegendChip(
+                            label = "Obsazeno",
+                            count = occupiedCount,
+                            fill = MapStatusOccupiedFill,
+                            accent = MapLegendOccupiedAccent,
+                            selected = activeStatusFilter == "Obsazeno",
+                            onClick = {
+                                activeStatusFilter = if (activeStatusFilter == "Obsazeno") null else "Obsazeno"
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("legend_filter_occupied")
+                        )
+                        MapLegendChip(
+                            label = "Volná",
+                            count = freeCount,
+                            fill = MapStatusFreeFill,
+                            accent = MapLegendFreeAccent,
+                            selected = activeStatusFilter == "Volná",
+                            onClick = {
+                                activeStatusFilter = if (activeStatusFilter == "Volná") null else "Volná"
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("legend_filter_free")
+                        )
+                        MapLegendChip(
+                            label = "Oprava",
+                            count = repairCount,
+                            fill = MapStatusRepairFill,
+                            accent = MapLegendRepairAccent,
+                            selected = activeStatusFilter == "Oprava",
+                            onClick = {
+                                activeStatusFilter = if (activeStatusFilter == "Oprava") null else "Oprava"
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .testTag("legend_filter_repair")
+                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer
+                        ) {
+                            Text(
+                                text = "$occupancyPct%",
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(start = 12.dp, end = 80.dp, top = 4.dp, bottom = 8.dp)
                             .testTag("floor_plan_photo_legend"),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)

@@ -1,5 +1,15 @@
 # Přehled změn – Minisklady
 
+## v2.56 (30. 12. 2026)
+
+- **Přesun celé legendy i ovládání pod mapu areálu (Android i PC/PWA):**
+  - Stavová legenda (`Obsazeno`, `Volná`, `Oprava`, `Foto`, `Obsazenost %`), měřítko/popis osy, ovládací tlačítka (`Nahrát kóje`, `Krok 200`, lupa `− / 100% / +`), lišta neumístěných kójí i panel vybrané kóje jsou nyní umístěny přehledně až dole pod samotnou mapou areálu.
+
+## v2.55 (29. 12. 2026)
+
+- **Úprava rozložení Mapy areálu (PC/PWA):**
+  - Lišta neumístěných kójí (`Neumístěné kóje` + `Rozmístit vše do mřížky (200)`) i panel souřadnic a rozměrů vybrané kóje (`X`, `Y`, `Vel. X`, `Vel. Y`, `Otočit X↔Y`, předvolby a tlačítka `Uložit pozici` / `Otevřít detail`) byly přesunuty dolů pod mapu areálu.
+
 ## v2.54 (29. 12. 2026)
 
 - Kontrolní navýšení verze Android i PC aplikace na `v2.54` (`versionCode = 55`) pro ověření sestavení APK a automatické aktualizace přes Wi-Fi z GitHubu.

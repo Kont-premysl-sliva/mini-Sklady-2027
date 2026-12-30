@@ -1555,7 +1555,7 @@ tbody tr:hover td { background: #f8e8ed; }
     gap: 12px;
     flex-wrap: wrap;
     padding: 12px 16px;
-    border-bottom: 1px solid #e5e7eb;
+    border-top: 1px solid #e5e7eb;
     background: #fafafa;
 }
 .area-map-title {
@@ -1600,7 +1600,7 @@ tbody tr:hover td { background: #f8e8ed; }
     flex-wrap: wrap;
     padding: 8px 16px;
     background: #f8f4f6;
-    border-bottom: 1px solid #e5e7eb;
+    border-top: 1px solid #e5e7eb;
     font-size: 12px;
 }
 .area-map-chip {
@@ -1628,7 +1628,7 @@ tbody tr:hover td { background: #f8e8ed; }
     flex-wrap: wrap;
     padding: 10px 16px;
     background: #fff9fb;
-    border-bottom: 1px solid #e5d5dc;
+    border-top: 1px solid #e5d5dc;
     font-size: 12px;
 }
 .area-map-inspector label {
@@ -2813,7 +2813,7 @@ tbody tr:hover td { background: #f8e8ed; }
         <div class="app-title">MINISKLADY - SPRÁVA</div>
         <div class="ver-pill" onclick="switchView('nastaveni')" title="Stav cloudové synchronizace">
             <span id="syncDot" class="dot"></span>
-            <span id="syncText">v2.54 • Připojování...</span>
+            <span id="syncText">v2.56 • Připojování...</span>
         </div>
     </div>
     <div class="hdr-right">
@@ -4114,8 +4114,8 @@ Poznámka: Možné prodloužení"></textarea>
  * PRAVIDLO VERZOVÁNÍ: Při každé změně aplikace VŽDY navýšit číslo verze!
  * (Navýšit APP_VERSION zde i versionCode / versionName v app/build.gradle.kts)
  * ========================================================================= */
-const APP_VERSION = "v2.54";
-const APP_VERSION_CODE = 55;
+const APP_VERSION = "v2.56";
+const APP_VERSION_CODE = 57;
 const APP_VERSION_DATE = "29.12.2026";
 
 /* ===== UNIVERSAL 2-STEP DELETE CONFIRMATION ===== */
@@ -9949,6 +9949,16 @@ function renderFloorPlan(filteredList, selectedSkladId) {
 
     wrap.innerHTML = `
         <section class="area-map-card">
+            <div class="area-map-scroll">
+                <div class="area-map-stage" style="width:${leftPad + gridW + 20}px;height:${topPad + gridH + 20}px;">
+                    <span id="areaMapCursorPill" class="area-map-cursor-pill">XY: 0, 0</span>
+                    ${xAxisHtml}
+                    ${yAxisHtml}
+                    <div id="areaMapGridSurface" class="area-map-grid-surface" style="left:${leftPad}px;top:${topPad}px;width:${gridW}px;height:${gridH}px;${gridBg}">
+                        ${tilesHtml}
+                    </div>
+                </div>
+            </div>
             <div class="area-map-hdr">
                 <div>
                     <div class="area-map-title">Mapa areálu</div>
@@ -9972,16 +9982,6 @@ function renderFloorPlan(filteredList, selectedSkladId) {
             ${missingArealHtml}
             ${unplacedHtml}
             ${inspectorHtml}
-            <div class="area-map-scroll">
-                <div class="area-map-stage" style="width:${leftPad + gridW + 20}px;height:${topPad + gridH + 20}px;">
-                    <span id="areaMapCursorPill" class="area-map-cursor-pill">XY: 0, 0</span>
-                    ${xAxisHtml}
-                    ${yAxisHtml}
-                    <div id="areaMapGridSurface" class="area-map-grid-surface" style="left:${leftPad}px;top:${topPad}px;width:${gridW}px;height:${gridH}px;${gridBg}">
-                        ${tilesHtml}
-                    </div>
-                </div>
-            </div>
         </section>
     `;
 
